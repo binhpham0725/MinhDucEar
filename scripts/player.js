@@ -168,6 +168,7 @@ class MinhDucAudioEngine {
     } catch (e) {}
 
     this.initTheme();
+    this.initAppSettings();
     this.initYouTube();
     this.initAudioElement();
     this.bindControls();
@@ -252,6 +253,9 @@ class MinhDucAudioEngine {
     try {
       localStorage.setItem('minhduc_theme', isLight ? 'light' : 'dark');
     } catch (e) {}
+    if (typeof this.syncSettingsThemeButtons === 'function') {
+      this.syncSettingsThemeButtons(isLight ? 'light' : 'dark');
+    }
 
     // Update header toggle icons
     const iconMoon = document.getElementById('theme-icon-moon');
@@ -378,6 +382,9 @@ class MinhDucAudioEngine {
               if (e.data === YT.PlayerState.PLAYING) {
                 this.clearPlaybackWatchdog();
                 this.isPlaying = true;
+                if (this.appSettings && this.appSettings.playbackRate && this.appSettings.playbackRate !== 1) {
+                  this.applyPlaybackRate(this.appSettings.playbackRate, true);
+                }
                 const realDur = Math.floor(this.ytPlayer.getDuration());
                 if (realDur > 0) {
                   this.duration = realDur;
@@ -577,6 +584,9 @@ class MinhDucAudioEngine {
     this.audioEl.addEventListener('play', () => {
       if (this.currentSource === 'audio') {
         this.isPlaying = true;
+        if (this.appSettings && this.appSettings.playbackRate) {
+          this.audioEl.playbackRate = this.appSettings.playbackRate;
+        }
         this.updateUI();
       }
     });
@@ -870,6 +880,10 @@ class MinhDucAudioEngine {
     if (this.repeatMode === 'one') {
       this.seek(0);
       this.play();
+    } else if (this.appSettings && this.appSettings.autoNext === false) {
+      this.pause();
+      this.seek(0);
+      this.showToast('Đã dừng phát (Tự động chuyển bài đang tắt)', 'info');
     } else if (this.repeatMode === 'off' && !this.isShuffle && this.currentTrackIndex === this.tracks.length - 1 && (!this.smartRadioQueue || this.smartRadioQueue.length === 0)) {
       this.pause();
       this.seek(0);
@@ -1013,8 +1027,17 @@ class MinhDucAudioEngine {
     if (this.audioEl) {
       this.audioEl.volume = this.volume;
     }
+    const pct = Math.floor(this.volume * 100);
     const volEl = document.getElementById('volume-bar-inner');
-    if (volEl) volEl.style.width = `${Math.floor(this.volume * 100)}%`;
+    if (volEl) volEl.style.width = `${pct}%`;
+    const slider = document.getElementById('settings-volume-slider');
+    const valLabel = document.getElementById('settings-volume-value');
+    if (slider && Number(slider.value) !== pct) slider.value = String(pct);
+    if (valLabel) valLabel.textContent = `${pct}%`;
+    if (this.appSettings) {
+      this.appSettings.volume = pct;
+      this.saveAppSettings();
+    }
   }
 
   // 5. Timer & Progress Synchronization (Safe 250ms Polling & Subsecond Precision)
@@ -1668,6 +1691,270 @@ class MinhDucAudioEngine {
     this.updateControllerFavoriteUI();
   }
 
+
+  // -------------------------------------------------------------
+  // Quick App Settings Modal (#btn-header-settings -> #modal-app-settings)
+  // -------------------------------------------------------------
+  initAppSettings() {
+    const defaults = {
+      volume: 75,
+      playbackRate: 1,
+      autoNext: true,
+      reduceMotion: false
+    };
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem('minhduc_settings') || '{}') || {};
+    } catch (e) {
+      saved = {};
+    }
+    this.appSettings = Object.assign({}, defaults, saved);
+    this._sleepTimerInterval = null;
+    this._sleepTimerEndsAt = null;
+
+    // Apply persisted initial values
+    this.volume = Math.max(0, Math.min(1, (Number(this.appSettings.volume) || 75) / 100));
+    this.applyReduceMotion(Boolean(this.appSettings.reduceMotion), true);
+
+    const openBtn = document.getElementById('btn-header-settings');
+    const modal = document.getElementById('modal-app-settings');
+    const closeBtn = document.getElementById('btn-close-app-settings');
+    const doneBtn = document.getElementById('btn-done-app-settings');
+    const resetBtn = document.getElementById('btn-reset-app-settings');
+
+    const openModal = () => {
+      if (!modal) return;
+      this.syncSettingsModalUI();
+      modal.classList.remove('hidden');
+    };
+    const closeModal = () => {
+      if (modal) modal.classList.add('hidden');
+    };
+
+    if (openBtn) openBtn.addEventListener('click', openModal);
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
+    if (doneBtn) doneBtn.addEventListener('click', closeModal);
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+    }
+
+    // 1. Theme buttons
+    document.querySelectorAll('.settings-theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const theme = btn.getAttribute('data-setting-theme') || 'dark';
+        this.applyTheme(theme);
+        this.showToast(theme === 'light' ? 'Đã chuyển sang giao diện Sáng' : 'Đã chuyển sang giao diện Tối', 'info');
+      });
+    });
+
+    // 2. Volume slider
+    const volSlider = document.getElementById('settings-volume-slider');
+    if (volSlider) {
+      volSlider.addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        this.setVolume(pct / 100);
+      });
+    }
+
+    // 3. Playback speed buttons
+    document.querySelectorAll('.settings-speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const rate = parseFloat(btn.getAttribute('data-setting-speed') || '1') || 1;
+        this.applyPlaybackRate(rate, false);
+      });
+    });
+
+    // 4. Sleep timer buttons
+    document.querySelectorAll('.settings-sleep-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mins = parseInt(btn.getAttribute('data-setting-sleep') || '0', 10) || 0;
+        this.setSleepTimer(mins);
+      });
+    });
+
+    // 5. Auto-Next toggle
+    const autoNextBtn = document.getElementById('toggle-setting-autonext');
+    if (autoNextBtn) {
+      autoNextBtn.addEventListener('click', () => {
+        this.appSettings.autoNext = !this.appSettings.autoNext;
+        this.saveAppSettings();
+        this.syncSettingsModalUI();
+        this.showToast(this.appSettings.autoNext ? 'Đã bật Tự động chuyển bài' : 'Đã tắt Tự động chuyển bài', 'info');
+      });
+    }
+
+    // 6. Reduce Motion toggle
+    const motionBtn = document.getElementById('toggle-setting-reducemotion');
+    if (motionBtn) {
+      motionBtn.addEventListener('click', () => {
+        this.applyReduceMotion(!this.appSettings.reduceMotion, false);
+      });
+    }
+
+    // 7. Reset defaults
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        this.appSettings = Object.assign({}, defaults);
+        this.saveAppSettings();
+        this.setVolume(0.75);
+        this.applyPlaybackRate(1, true);
+        this.setSleepTimer(0, true);
+        this.applyReduceMotion(false, true);
+        this.applyTheme('dark');
+        this.syncSettingsModalUI();
+        this.showToast('Đã đặt lại cài đặt mặc định', 'success');
+      });
+    }
+
+    this.syncSettingsModalUI();
+  }
+
+  saveAppSettings() {
+    try {
+      localStorage.setItem('minhduc_settings', JSON.stringify(this.appSettings || {}));
+    } catch (e) {}
+  }
+
+  syncSettingsThemeButtons(theme) {
+    document.querySelectorAll('.settings-theme-btn').forEach(btn => {
+      const active = btn.getAttribute('data-setting-theme') === theme;
+      btn.classList.toggle('is-active', active);
+      btn.classList.toggle('bg-secondary', active);
+      btn.classList.toggle('text-black', active);
+      btn.classList.toggle('border-secondary', active);
+      btn.classList.toggle('font-bold', active);
+      btn.classList.toggle('bg-surface-container-high', !active);
+      btn.classList.toggle('text-on-surface-variant', !active);
+      btn.classList.toggle('border-white/15', !active);
+    });
+  }
+
+  applyPlaybackRate(rate, silent = false) {
+    const validRate = [0.75, 1, 1.25, 1.5].includes(rate) ? rate : 1;
+    if (this.appSettings) {
+      this.appSettings.playbackRate = validRate;
+      this.saveAppSettings();
+    }
+    try {
+      if (this.ytPlayer && this.ytReady && typeof this.ytPlayer.setPlaybackRate === 'function') {
+        this.ytPlayer.setPlaybackRate(validRate);
+      }
+      if (this.audioEl) {
+        this.audioEl.playbackRate = validRate;
+      }
+    } catch (e) {}
+    this.syncSettingsModalUI();
+    if (!silent) {
+      this.showToast(`Tốc độ phát: ${validRate}×`, 'info');
+    }
+  }
+
+  applyReduceMotion(enabled, silent = false) {
+    if (this.appSettings) {
+      this.appSettings.reduceMotion = Boolean(enabled);
+      this.saveAppSettings();
+    }
+    document.documentElement.classList.toggle('reduce-motion', Boolean(enabled));
+    this.syncSettingsModalUI();
+    if (!silent) {
+      this.showToast(enabled ? 'Đã bật chế độ Giảm hiệu ứng động' : 'Đã bật lại hiệu ứng động đầy đủ', 'info');
+    }
+  }
+
+  setSleepTimer(minutes, silent = false) {
+    if (this._sleepTimerInterval) {
+      clearInterval(this._sleepTimerInterval);
+      this._sleepTimerInterval = null;
+    }
+    this._sleepTimerEndsAt = null;
+    this._sleepTimerMinutes = minutes || 0;
+
+    const statusEl = document.getElementById('settings-sleep-status');
+    const dotEl = document.getElementById('settings-sleep-dot');
+
+    if (!minutes || minutes <= 0) {
+      if (statusEl) {
+        statusEl.textContent = 'Đang tắt';
+        statusEl.className = 'font-mono text-[11px] font-semibold text-outline';
+      }
+      if (dotEl) dotEl.classList.add('hidden');
+      this.syncSettingsModalUI();
+      if (!silent) this.showToast('Đã tắt hẹn giờ tắt nhạc', 'info');
+      return;
+    }
+
+    this._sleepTimerEndsAt = Date.now() + minutes * 60 * 1000;
+    if (dotEl) dotEl.classList.remove('hidden');
+
+    const updateCountdown = () => {
+      const remainingMs = this._sleepTimerEndsAt - Date.now();
+      if (remainingMs <= 0) {
+        this.setSleepTimer(0, true);
+        this.pause();
+        this.showToast('Hết giờ hẹn — Đã tự động tạm dừng phát nhạc', 'info');
+        return;
+      }
+      const totalSecs = Math.ceil(remainingMs / 1000);
+      const minsLeft = Math.floor(totalSecs / 60);
+      const secsLeft = totalSecs % 60;
+      if (statusEl) {
+        statusEl.textContent = `Còn ${String(minsLeft).padStart(2, '0')}:${String(secsLeft).padStart(2, '0')}`;
+        statusEl.className = 'font-mono text-[11px] font-bold text-secondary';
+      }
+    };
+
+    updateCountdown();
+    this._sleepTimerInterval = setInterval(updateCountdown, 1000);
+    this.syncSettingsModalUI();
+    if (!silent) this.showToast(`Đã hẹn giờ tắt nhạc sau ${minutes} phút`, 'success');
+  }
+
+  syncSettingsModalUI() {
+    const isLight = document.documentElement.classList.contains('light');
+    this.syncSettingsThemeButtons(isLight ? 'light' : 'dark');
+
+    const pct = Math.floor((this.volume ?? 0.75) * 100);
+    const slider = document.getElementById('settings-volume-slider');
+    const valLabel = document.getElementById('settings-volume-value');
+    if (slider) slider.value = String(pct);
+    if (valLabel) valLabel.textContent = `${pct}%`;
+
+    const rate = (this.appSettings && this.appSettings.playbackRate) || 1;
+    const speedLabel = document.getElementById('settings-speed-value');
+    if (speedLabel) speedLabel.textContent = `${Number(rate).toFixed(rate % 1 === 0 ? 1 : 2)}×`;
+    document.querySelectorAll('.settings-speed-btn').forEach(btn => {
+      const active = parseFloat(btn.getAttribute('data-setting-speed')) === rate;
+      btn.classList.toggle('is-active', active);
+      btn.classList.toggle('bg-secondary', active);
+      btn.classList.toggle('text-black', active);
+      btn.classList.toggle('border-secondary', active);
+      btn.classList.toggle('font-bold', active);
+      btn.classList.toggle('bg-surface-container-high', !active);
+      btn.classList.toggle('text-on-surface-variant', !active);
+      btn.classList.toggle('border-white/15', !active);
+    });
+
+    const sleepMins = this._sleepTimerMinutes || 0;
+    document.querySelectorAll('.settings-sleep-btn').forEach(btn => {
+      const active = parseInt(btn.getAttribute('data-setting-sleep') || '0', 10) === sleepMins;
+      btn.classList.toggle('is-active', active);
+      btn.classList.toggle('bg-secondary', active);
+      btn.classList.toggle('text-black', active);
+      btn.classList.toggle('border-secondary', active);
+      btn.classList.toggle('font-bold', active);
+      btn.classList.toggle('bg-surface-container-high', !active);
+      btn.classList.toggle('text-on-surface-variant', !active);
+      btn.classList.toggle('border-white/15', !active);
+    });
+
+    const autoNextBtn = document.getElementById('toggle-setting-autonext');
+    if (autoNextBtn) autoNextBtn.setAttribute('aria-checked', String(this.appSettings?.autoNext !== false));
+
+    const motionBtn = document.getElementById('toggle-setting-reducemotion');
+    if (motionBtn) motionBtn.setAttribute('aria-checked', String(Boolean(this.appSettings?.reduceMotion)));
+  }
 
   // -------------------------------------------------------------
   // Vevioz Downloader Integration & Direct Audio Pipeline
@@ -8544,6 +8831,7 @@ class MinhDucAudioEngine {
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         const modalIds = [
+          'modal-app-settings',
           'modal-vevioz-download',
           'modal-music-taste',
           'modal-add-to-playlist',

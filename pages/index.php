@@ -12,6 +12,17 @@
         document.documentElement.classList.add('dark');
       }
     } catch(e) {}
+    function syncAppHeight() {
+      var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+      if (h > 0) document.documentElement.style.setProperty('--app-height', Math.floor(h) + 'px');
+    }
+    syncAppHeight();
+    window.addEventListener('resize', syncAppHeight, { passive: true });
+    window.addEventListener('orientationchange', syncAppHeight, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncAppHeight, { passive: true });
+      window.visualViewport.addEventListener('scroll', syncAppHeight, { passive: true });
+    }
   })();
 </script>
 
@@ -33,7 +44,7 @@
   <script src="https://www.youtube.com/iframe_api"></script>
   <!-- Bootstrap 5.3.3 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Press+Start+2P&amp;family=Silkscreen:wght@400;700&amp;family=VT323&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet">
+<meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Press+Start+2P&amp;family=Silkscreen:wght@400;700&amp;family=VT323&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
   darkMode: "class",
   theme: {
@@ -334,13 +345,36 @@ html.light [role="button"]:focus-visible {
 #btn-close-floating-lyrics { color: rgba(255, 255, 255, 0.75) !important; }
 #btn-close-floating-lyrics:hover { color: #ffffff !important; background: rgba(255, 255, 255, 0.1) !important; }
 
+/* ── Mobile Dynamic Viewport & Bottom Bar Safe-Area Protection ── */
+html, body {
+  height: 100vh;
+  height: 100dvh;
+  height: var(--app-height, 100dvh);
+  max-height: var(--app-height, 100dvh);
+}
+#app-player-footer {
+  min-height: 4rem;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (max-width: 639px) {
+  #app-player-footer {
+    height: auto !important;
+    min-height: 4.25rem;
+    padding-top: 0.45rem;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.65rem);
+  }
+  #mobile-player-offcanvas .offcanvas-body {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 /* ── Bootstrap 5 Offcanvas Harmonization ────────────────── */
 #mobile-player-offcanvas,
 .offcanvas.offcanvas-bottom#mobile-player-offcanvas {
-  --bs-offcanvas-height: 96vh !important;
-  height: 96vh !important;
-  max-height: 96vh !important;
-  top: 4vh !important;
+  --bs-offcanvas-height: calc(var(--app-height, 100dvh) * 0.96) !important;
+  height: calc(var(--app-height, 100dvh) * 0.96) !important;
+  max-height: calc(var(--app-height, 100dvh) * 0.96) !important;
+  top: calc(var(--app-height, 100dvh) * 0.04) !important;
   bottom: 0 !important;
   border-top-left-radius: 1.5rem !important;
   border-top-right-radius: 1.5rem !important;
@@ -412,6 +446,7 @@ html.light .bg-surface-container,
 html.light .bg-surface-container\/80 { background-color: #f4f2fb !important; }
 html.light .bg-surface-container-high,
 html.light .bg-surface-container-high\/40,
+html.light .bg-surface-container-high\/50,
 html.light .bg-surface-container-high\/60,
 html.light .bg-surface-container-high\/80,
 html.light .bg-surface-container-high\/90 {
@@ -826,6 +861,75 @@ html.light .custom-scroll::-webkit-scrollbar-thumb { background: rgba(124, 58, 2
 html.light .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(124, 58, 237, 0.45); }
 html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
 
+/* ── App Settings Modal (Dark & Light Mode Polish) ──────── */
+html.reduce-motion .animate-spin-slow,
+html.reduce-motion .animate-pulse,
+html.reduce-motion .animate-ping,
+html.reduce-motion .animate-bounce,
+html.reduce-motion .trending-eq-bar {
+  animation: none !important;
+}
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  transition-duration: 0.06s !important;
+}
+.settings-toggle-track {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.settings-toggle-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #e5e1e5;
+  transition: transform 0.18s ease, background-color 0.18s ease;
+}
+.settings-toggle-track[aria-checked="true"] {
+  background: rgba(84, 216, 232, 0.28);
+  border-color: #54d8e8;
+}
+.settings-toggle-track[aria-checked="true"]::after {
+  transform: translateX(18px);
+  background: #54d8e8;
+}
+html.light .settings-toggle-track {
+  background: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+}
+html.light .settings-toggle-track::after {
+  background: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+}
+html.light .settings-toggle-track[aria-checked="true"] {
+  background: #7c3aed !important;
+  border-color: #6d28d9 !important;
+}
+html.light .settings-seg-btn.is-active {
+  background-color: #0891b2 !important;
+  color: #ffffff !important;
+  border-color: #0e7490 !important;
+}
+html.light .settings-seg-btn:not(.is-active) {
+  background-color: #f4f2fb !important;
+  color: #334155 !important;
+  border-color: rgba(203, 213, 225, 0.9) !important;
+}
+html.light #modal-app-settings kbd {
+  background-color: #ede9fe !important;
+  color: #5b21b6 !important;
+  border-color: rgba(124, 58, 237, 0.25) !important;
+}
+
 /* ── Respect Reduced Motion Preferences ─────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .animate-spin-slow,
@@ -841,7 +945,7 @@ html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
   }
 }
 </style>
-</head><body class="bg-surface font-body-md text-on-surface selection:bg-primary-container selection:text-on-primary relative h-screen w-full overflow-hidden flex flex-col"><div class="fixed inset-0 pointer-events-none z-0 overflow-hidden"><div class="absolute -top-40 left-60 w-[500px] h-[500px] rounded-full bg-primary-container/10 blur-[130px]"></div><div class="absolute top-1/2 -right-20 w-[450px] h-[450px] rounded-full bg-secondary/10 blur-[140px]"></div><div class="absolute bottom-10 left-1/3 w-[600px] h-[300px] rounded-full bg-tertiary-container/10 blur-[150px]"></div></div><header class="relative h-14 shrink-0 border-b border-outline-variant/30 bg-surface-dim/70 backdrop-blur-2xl px-2.5 sm:px-space-lg flex items-center justify-between z-40 w-full max-w-full overflow-hidden">
+</head><body class="bg-surface font-body-md text-on-surface selection:bg-primary-container selection:text-on-primary relative h-[100dvh] w-full overflow-hidden flex flex-col"><div class="fixed inset-0 pointer-events-none z-0 overflow-hidden"><div class="absolute -top-40 left-60 w-[500px] h-[500px] rounded-full bg-primary-container/10 blur-[130px]"></div><div class="absolute top-1/2 -right-20 w-[450px] h-[450px] rounded-full bg-secondary/10 blur-[140px]"></div><div class="absolute bottom-10 left-1/3 w-[600px] h-[300px] rounded-full bg-tertiary-container/10 blur-[150px]"></div></div><header class="relative h-14 shrink-0 border-b border-outline-variant/30 bg-surface-dim/70 backdrop-blur-2xl px-2.5 sm:px-space-lg flex items-center justify-between z-40 w-full max-w-full overflow-hidden">
   <!-- Left: Logo & Brand -->
   <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial mr-2">
     <!-- Mobile Hamburger Menu Button -->
@@ -947,7 +1051,7 @@ html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
         <rect fill="#cac4d4" height="2" width="4" x="6" y="12"></rect>
       </svg>
     </button>
-    <button type="button" class="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 cursor-pointer" title="Cài đặt / Settings" aria-label="Cài đặt">
+    <button type="button" id="btn-header-settings" aria-haspopup="dialog" aria-controls="modal-app-settings" class="relative w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-secondary rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 pixel-btn cursor-pointer transition-colors" title="Cài đặt nhanh / Settings" aria-label="Cài đặt nhanh">
       <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
         <rect fill="currentColor" height="2" width="4" x="6" y="0"></rect>
         <rect fill="currentColor" height="2" width="4" x="6" y="14"></rect>
@@ -961,6 +1065,7 @@ html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
         <rect fill="#1c1b1e" height="4" width="4" x="6" y="6"></rect>
         <rect fill="#54d8e8" height="2" width="2" x="7" y="7"></rect>
       </svg>
+      <span id="settings-sleep-dot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-secondary border border-surface shadow-[0_0_6px_#54d8e8]"></span>
     </button>
   </div>
 </header>
@@ -2330,7 +2435,7 @@ html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
 <!-- ============================================================= -->
 <!-- GLOBAL BOTTOM PLAYER FOOTER BAR                               -->
 <!-- ============================================================= -->
-<footer class="h-16 shrink-0 bg-surface-container-lowest/90 backdrop-blur-3xl border-t border-outline-variant/30 px-2.5 sm:px-space-lg flex items-center justify-between z-50 w-full max-w-full">
+<footer id="app-player-footer" class="min-h-16 sm:h-16 shrink-0 bg-surface-container-lowest/90 backdrop-blur-3xl border-t border-outline-variant/30 px-2.5 sm:px-space-lg flex items-center justify-between z-50 w-full max-w-full">
   <!-- Track Info & Vinyl Animation (Clickable to open Right Media Player) -->
   <div id="footer-track-info-container" class="flex items-center gap-2 sm:gap-space-sm min-w-0 flex-1 sm:w-1/4 sm:flex-initial cursor-pointer group hover:opacity-90 select-none transition-all" title="Bấm để mở Media Player & Lời bài hát bên phải">
     <div id="footer-vinyl-container" class="relative w-12 h-12 shrink-0 flex items-center justify-center select-none group-hover:scale-105 transition-transform">
@@ -2584,7 +2689,7 @@ html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
 </footer>
 
 <!-- BOOTSTRAP 5 OFFCANVAS: FULL MOBILE PLAYER & SYNCED LYRICS BOTTOM SHEET -->
-<div class="offcanvas offcanvas-bottom bg-[#121218] text-[#e5e1e5] border-t border-outline-variant/30 z-[1070] rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.8)]" tabindex="-1" id="mobile-player-offcanvas" aria-labelledby="mobilePlayerTitle" style="height: 96vh !important; max-height: 96vh !important; --bs-offcanvas-height: 96vh !important; top: 4vh !important;">
+<div class="offcanvas offcanvas-bottom bg-[#121218] text-[#e5e1e5] border-t border-outline-variant/30 z-[1070] rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.8)]" tabindex="-1" id="mobile-player-offcanvas" aria-labelledby="mobilePlayerTitle" style="height: 96dvh !important; max-height: 96dvh !important; --bs-offcanvas-height: 96dvh !important; top: 4dvh !important;">
   <!-- Header with Drag Indicator and Close Button -->
   <div class="offcanvas-header py-2.5 px-4 border-b border-white/10 flex items-center justify-between shrink-0">
     <div class="flex items-center gap-2">
@@ -3039,6 +3144,117 @@ html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
       <span class="text-[9px] text-gray-500 font-silkscreen">Ấn nút chuyển đổi để tải thẳng về hàng đợi tải</span>
       <button type="button" id="btn-cancel-vevioz" class="px-3 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 text-[10px] font-silkscreen transition-colors cursor-pointer">
         ĐÓNG
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CÀI ĐẶT NHANH HỆ THỐNG (APP SETTINGS) -->
+<div id="modal-app-settings" role="dialog" aria-modal="true" aria-label="Cài đặt hệ thống" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
+  <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.2)] relative text-on-surface flex flex-col gap-4 max-h-[90vh] overflow-y-auto custom-scroll">
+    <!-- Header -->
+    <div class="flex items-center justify-between pb-3 border-b border-white/10">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-secondary/15 text-secondary border border-secondary/40 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
+            <rect fill="currentColor" height="2" width="4" x="6" y="0"></rect>
+            <rect fill="currentColor" height="2" width="4" x="6" y="14"></rect>
+            <rect fill="currentColor" height="4" width="2" x="0" y="6"></rect>
+            <rect fill="currentColor" height="4" width="2" x="14" y="6"></rect>
+            <rect fill="currentColor" height="10" width="10" x="3" y="3"></rect>
+            <rect fill="#14141d" height="4" width="4" x="6" y="6"></rect>
+            <rect fill="#54d8e8" height="2" width="2" x="7" y="7"></rect>
+          </svg>
+        </div>
+        <div>
+          <h3 class="font-cyber-vi text-sm text-secondary font-bold uppercase tracking-wider">CÀI ĐẶT NHANH</h3>
+          <p class="text-[11px] text-on-surface-variant font-sans">Tùy chỉnh giao diện, âm thanh &amp; hành vi phát nhạc</p>
+        </div>
+      </div>
+      <button type="button" id="btn-close-app-settings" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer text-base" aria-label="Đóng cài đặt">✕</button>
+    </div>
+
+    <!-- 1. Giao diện (Dark / Light) -->
+    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/40 border border-white/10">
+      <div class="min-w-0">
+        <div class="font-cyber-vi text-xs font-bold text-on-surface">GIAO DIỆN HIỂN THỊ</div>
+        <div class="text-[11px] text-on-surface-variant">Chuyển nhanh chế độ Sáng / Tối</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Chọn giao diện">
+        <button type="button" data-setting-theme="dark" class="settings-seg-btn settings-theme-btn is-active px-2.5 py-1.5 min-h-[30px] rounded-lg text-[11px] font-cyber-vi font-bold border border-secondary bg-secondary text-black transition-colors cursor-pointer">Tối</button>
+        <button type="button" data-setting-theme="light" class="settings-seg-btn settings-theme-btn px-2.5 py-1.5 min-h-[30px] rounded-lg text-[11px] font-cyber-vi font-semibold border border-white/15 bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">Sáng</button>
+      </div>
+    </div>
+
+    <!-- 2. Âm lượng (Volume Slider) -->
+    <div class="flex flex-col gap-2 p-3 rounded-xl bg-black/40 border border-white/10">
+      <div class="flex items-center justify-between">
+        <label for="settings-volume-slider" class="font-cyber-vi text-xs font-bold text-on-surface">ÂM LƯỢNG PHÁT</label>
+        <span id="settings-volume-value" class="font-mono text-xs font-bold text-secondary">75%</span>
+      </div>
+      <input id="settings-volume-slider" type="range" min="0" max="100" step="1" value="75" class="w-full h-2 accent-[#54d8e8] cursor-pointer" aria-label="Điều chỉnh âm lượng phát">
+    </div>
+
+    <!-- 3. Tốc độ phát (Playback Speed) -->
+    <div class="flex flex-col gap-2 p-3 rounded-xl bg-black/40 border border-white/10">
+      <div class="flex items-center justify-between">
+        <span class="font-cyber-vi text-xs font-bold text-on-surface">TỐC ĐỘ PHÁT NHẠC</span>
+        <span id="settings-speed-value" class="font-mono text-[11px] font-semibold text-primary">1.0×</span>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Chọn tốc độ phát">
+        <button type="button" data-setting-speed="0.75" class="settings-seg-btn settings-speed-btn py-1.5 min-h-[30px] rounded-lg text-[11px] font-mono font-semibold border border-white/15 bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">0.75×</button>
+        <button type="button" data-setting-speed="1" class="settings-seg-btn settings-speed-btn is-active py-1.5 min-h-[30px] rounded-lg text-[11px] font-mono font-bold border border-secondary bg-secondary text-black transition-colors cursor-pointer">1×</button>
+        <button type="button" data-setting-speed="1.25" class="settings-seg-btn settings-speed-btn py-1.5 min-h-[30px] rounded-lg text-[11px] font-mono font-semibold border border-white/15 bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">1.25×</button>
+        <button type="button" data-setting-speed="1.5" class="settings-seg-btn settings-speed-btn py-1.5 min-h-[30px] rounded-lg text-[11px] font-mono font-semibold border border-white/15 bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">1.5×</button>
+      </div>
+    </div>
+
+    <!-- 4. Hẹn giờ tắt nhạc (Sleep Timer) -->
+    <div class="flex flex-col gap-2 p-3 rounded-xl bg-black/40 border border-white/10">
+      <div class="flex items-center justify-between">
+        <span class="font-cyber-vi text-xs font-bold text-on-surface">HẸN GIỜ TẮT NHẠC</span>
+        <span id="settings-sleep-status" class="font-mono text-[11px] font-semibold text-outline">Đang tắt</span>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Chọn thời gian hẹn giờ tắt nhạc">
+        <button type="button" data-setting-sleep="0" class="settings-seg-btn settings-sleep-btn is-active py-1.5 min-h-[30px] rounded-lg text-[11px] font-cyber-vi font-bold border border-secondary bg-secondary text-black transition-colors cursor-pointer">Tắt</button>
+        <button type="button" data-setting-sleep="15" class="settings-seg-btn settings-sleep-btn py-1.5 min-h-[30px] rounded-lg text-[11px] font-mono font-semibold border border-white/15 bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">15p</button>
+        <button type="button" data-setting-sleep="30" class="settings-seg-btn settings-sleep-btn py-1.5 min-h-[30px] rounded-lg text-[11px] font-mono font-semibold border border-white/15 bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">30p</button>
+        <button type="button" data-setting-sleep="60" class="settings-seg-btn settings-sleep-btn py-1.5 min-h-[30px] rounded-lg text-[11px] font-mono font-semibold border border-white/15 bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">60p</button>
+      </div>
+    </div>
+
+    <!-- 5 & 6. Toggles: Auto-Next & Reduce Motion -->
+    <div class="flex flex-col divide-y divide-white/10 rounded-xl bg-black/40 border border-white/10 px-3">
+      <div class="flex items-center justify-between gap-3 py-2.5">
+        <div class="min-w-0">
+          <div class="font-cyber-vi text-xs font-bold text-on-surface">TỰ ĐỘNG CHUYỂN BÀI</div>
+          <div class="text-[11px] text-on-surface-variant">Phát bài tiếp theo khi kết thúc bài hiện tại</div>
+        </div>
+        <button type="button" id="toggle-setting-autonext" role="switch" aria-checked="true" aria-label="Tự động chuyển bài" class="settings-toggle-track"></button>
+      </div>
+      <div class="flex items-center justify-between gap-3 py-2.5">
+        <div class="min-w-0">
+          <div class="font-cyber-vi text-xs font-bold text-on-surface">GIẢM HIỆU ỨNG ĐỘNG</div>
+          <div class="text-[11px] text-on-surface-variant">Tắt xoay đĩa than &amp; sóng nhịp tiết kiệm pin</div>
+        </div>
+        <button type="button" id="toggle-setting-reducemotion" role="switch" aria-checked="false" aria-label="Giảm hiệu ứng động" class="settings-toggle-track"></button>
+      </div>
+    </div>
+
+    <!-- Compact Shortcuts Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg bg-surface-container-high/50 border border-outline-variant/30 text-[10px] text-on-surface-variant font-mono">
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-on-surface">Space</kbd> Phát/Dừng</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-on-surface">Ctrl+K</kbd> Tìm kiếm</span>
+      <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-on-surface">Alt+T</kbd> Đổi nền</span>
+    </div>
+
+    <!-- Footer Actions -->
+    <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+      <button type="button" id="btn-reset-app-settings" class="px-3 py-1.5 min-h-[32px] rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-[11px] font-cyber-vi font-semibold transition-colors cursor-pointer">
+        ĐẶT LẠI MẶC ĐỊNH
+      </button>
+      <button type="button" id="btn-done-app-settings" class="px-4 py-1.5 min-h-[32px] rounded-lg bg-secondary text-black font-bold text-[11px] font-cyber-vi pixel-btn pixel-border-sm hover:brightness-110 tracking-wider cursor-pointer">
+        XONG
       </button>
     </div>
   </div>

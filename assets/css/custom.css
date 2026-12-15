@@ -433,7 +433,23 @@ html.light .right-lyric-line.active-lyric {
   font-weight: 700 !important;
 }
 
-/* Respect user reduced-motion preferences */
+/* Respect user reduced-motion preferences & manual setting */
+html.reduce-motion .animate-spin-slow,
+html.reduce-motion .animate-pulse,
+html.reduce-motion .animate-ping,
+html.reduce-motion .animate-bounce,
+html.reduce-motion .animate-pulse-glow,
+html.reduce-motion .eq-bar-loop,
+html.reduce-motion .eq-bar-1,
+html.reduce-motion .eq-bar-2,
+html.reduce-motion .eq-bar-3,
+html.reduce-motion .eq-bar-4,
+html.reduce-motion .trending-eq-bar {
+  animation: none !important;
+}
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  transition-duration: 0.06s !important;
+}
 @media (prefers-reduced-motion: reduce) {
   .animate-spin-slow,
   .animate-pulse,
