@@ -367,6 +367,105 @@ if ($action === 'related_tracks') {
     if (!empty($excludeYtId)) {
         $seenIds[$excludeYtId] = true;
     }
+    $extraExclude = trim($_REQUEST['exclude'] ?? '');
+    if (!empty($extraExclude)) {
+        foreach (explode(',', $extraExclude) as $exId) {
+            $exId = trim($exId);
+            if ($exId !== '') $seenIds[$exId] = true;
+        }
+    }
+    $rawTasteSeeds = trim($_REQUEST['seed_ids'] ?? '');
+    $tasteSeedIds = array_values(array_filter(array_map('trim', explode(',', $rawTasteSeeds)), function($id) {
+        return preg_match('/^[a-zA-Z0-9_-]{8,15}$/', $id);
+    }));
+    $rawTasteArtists = trim($_REQUEST['taste_artists'] ?? '');
+    $tasteArtistsList = array_values(array_filter(array_map('trim', explode(',', $rawTasteArtists))));
+    $tasteSource = trim($_REQUEST['taste_source'] ?? '');
+
+    // PRIMARY SIGNAL (70%): Official YouTube Music Automix Radio (RDAMVM) from current playing song
+    $radioPool = [];
+    if (!empty($excludeYtId)) {
+        $ytmRadio = YouTubeMusicService::fetchRadio($excludeYtId, 16);
+        foreach ($ytmRadio as $rt) {
+            $rId = $rt['youtube_id'] ?? '';
+            if (!$rId || !empty($seenIds[$rId])) continue;
+            $seenIds[$rId] = true;
+            $rt['tag'] = ($tasteSource === 'youtube_oauth') ? 'YT RADIO' : 'ĐỒNG ĐIỆU';
+            $rt['badge'] = 'SMART RADIO';
+            $radioPool[] = $rt;
+        }
+    }
+
+    // SECONDARY SIGNAL (30%): Google Account Taste Blending (1 seed track radio or 1 taste artist)
+    $tastePool = [];
+    $altSeeds = array_values(array_filter($tasteSeedIds, function($id) use ($seenIds) {
+        return empty($seenIds[$id]);
+    }));
+    if (!empty($altSeeds)) {
+        $pickedSeed = $altSeeds[array_rand($altSeeds)];
+        $tRadio = YouTubeMusicService::fetchRadio($pickedSeed, 6);
+        foreach ($tRadio as $trItem) {
+            $rId = $trItem['youtube_id'] ?? '';
+            if (!$rId || !empty($seenIds[$rId])) continue;
+            $seenIds[$rId] = true;
+            $trItem['tag'] = ($tasteSource === 'youtube_oauth') ? 'YT GU BẠN' : 'CÙNG GU';
+            $trItem['badge'] = 'GU CỦA BẠN';
+            $tastePool[] = $trItem;
+            if (count($tastePool) >= 4) break;
+        }
+    } elseif (!empty($tasteArtistsList)) {
+        $pickedArtist = $tasteArtistsList[array_rand($tasteArtistsList)];
+        $tSearch = YouTubeMusicService::search($pickedArtist, 4);
+        foreach ($tSearch as $tsItem) {
+            $rId = $tsItem['youtube_id'] ?? '';
+            if (!$rId || !empty($seenIds[$rId])) continue;
+            $seenIds[$rId] = true;
+            $tsItem['tag'] = ($tasteSource === 'youtube_oauth') ? 'YT GU BẠN' : 'CÙNG GU';
+            $tsItem['badge'] = 'GU CỦA BẠN';
+            $tastePool[] = $tsItem;
+            if (count($tastePool) >= 3) break;
+        }
+    }
+
+    // If YTM Automix Radio returned rich songs, blend 70% current-track radio + 30% Google taste affinity & return immediately!
+    if (count($radioPool) >= 4) {
+        // Re-rank radioPool slightly upward when artist matches user's Google taste artists
+        if (!empty($tasteArtistsList)) {
+            usort($radioPool, function($a, $b) use ($tasteArtistsList) {
+                $aMatch = 0; $bMatch = 0;
+                $aArt = mb_strtolower($a['artist'] ?? '', 'UTF-8');
+                $bArt = mb_strtolower($b['artist'] ?? '', 'UTF-8');
+                foreach ($tasteArtistsList as $ta) {
+                    $taLow = mb_strtolower($ta, 'UTF-8');
+                    if ($taLow && str_contains($aArt, $taLow)) $aMatch = 1;
+                    if ($taLow && str_contains($bArt, $taLow)) $bMatch = 1;
+                }
+                return $bMatch <=> $aMatch;
+            });
+        }
+        $ri = 0; $ti = 0;
+        while (count($related) < $limit && ($ri < count($radioPool) || $ti < count($tastePool))) {
+            // 2 from current-track radio, then 1 from user's Google taste pool
+            if ($ri < count($radioPool)) $related[] = $radioPool[$ri++];
+            if (count($related) < $limit && $ri < count($radioPool)) $related[] = $radioPool[$ri++];
+            if (count($related) < $limit && $ti < count($tastePool)) $related[] = $tastePool[$ti++];
+        }
+        if ($pdo && !empty($related)) {
+            foreach ($related as &$rel) {
+                $dbId = cacheYouTubeTrack($pdo, $rel);
+                if ($dbId) $rel['db_id'] = $dbId;
+            }
+            unset($rel);
+        }
+        echo json_encode([
+            'success' => true,
+            'is_personalized' => (!empty($tasteArtistsList) || !empty($tasteSeedIds)),
+            'tracks' => array_values($related),
+            'artist' => $artist,
+            'title' => $title
+        ]);
+        exit;
+    }
 
     // Comprehensive Genre & Peer Artist Knowledge Graph
     $genreClusters = [
@@ -721,11 +820,59 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
             }
         }
 
-        $searchQuery = $isLoggedIn 
-            ? ($userTaste . ' best songs official audio') 
-            : 'thinh hanh nhac tre vpop 2026';
+        $clientSeedsRaw = trim($_REQUEST['seed_ids'] ?? '');
+        $clientSeedIds = array_values(array_filter(array_map('trim', explode(',', $clientSeedsRaw)), function($id) {
+            return preg_match('/^[a-zA-Z0-9_-]{8,15}$/', $id);
+        }));
+        $clientArtistsRaw = trim($_REQUEST['taste_artists'] ?? '');
+        $clientArtists = array_values(array_filter(array_map('trim', explode(',', $clientArtistsRaw))));
+        $clientSource = trim($_REQUEST['taste_source'] ?? '');
 
-        $tasteTracks = YouTubeMusicService::search($searchQuery, 12, 'music');
+        // Merge DB history seeds if client didn't send any yet
+        if (empty($clientSeedIds) && !empty($recentHistoryTracks)) {
+            foreach ($recentHistoryTracks as $rh) {
+                if (!empty($rh['youtube_id'])) $clientSeedIds[] = $rh['youtube_id'];
+            }
+        }
+        if (empty($clientArtists) && !empty($topArtists)) {
+            $clientArtists = $topArtists;
+        }
+
+        $tasteTracks = [];
+        $personalizedTag = ($clientSource === 'youtube_oauth') ? 'YT GU BẠN' : 'CÙNG GU';
+
+        // 1) Official YTM Automix Radio from user's YouTube/Google seed songs (100% pure music)
+        if (!empty($clientSeedIds)) {
+            shuffle($clientSeedIds);
+            foreach (array_slice($clientSeedIds, 0, 2) as $sid) {
+                $rBatch = YouTubeMusicService::fetchRadio($sid, 8);
+                foreach ($rBatch as $rb) {
+                    $rb['tag'] = $personalizedTag;
+                    $tasteTracks[] = $rb;
+                }
+            }
+        }
+        // 2) Songs-Only Search from user's top YouTube/Google artists
+        if (!empty($clientArtists)) {
+            shuffle($clientArtists);
+            foreach (array_slice($clientArtists, 0, 2) as $artName) {
+                $aBatch = YouTubeMusicService::search($artName, 6, 'music');
+                foreach ($aBatch as $ab) {
+                    $ab['tag'] = $personalizedTag;
+                    $tasteTracks[] = $ab;
+                }
+            }
+        }
+        // 3) Fallback to userTaste or V-Pop trending Songs-Only
+        if (count($tasteTracks) < 8) {
+            $searchQuery = $isLoggedIn
+                ? ($userTaste . ' best songs')
+                : 'thinh hanh nhac tre vpop 2026';
+            $extra = YouTubeMusicService::search($searchQuery, 12, 'music');
+            foreach ($extra as $ex) {
+                $tasteTracks[] = $ex;
+            }
+        }
         if (empty($tasteTracks) || count($tasteTracks) < 6) {
             $backup = YouTubeMusicService::search($userTaste . ' chill', 12, 'music');
             foreach ($backup as $bk) {

@@ -2788,7 +2788,7 @@ html.light #modal-app-settings kbd {
 
 
 
-<script src="assets/js/player.js?v=5.3.0"></script>
+<script src="assets/js/player.js?v=5.4.0"></script>
   <!-- YouTube Audio Engine & HTML5 Audio (Positioned off-screen so it never occludes footer UI) -->
   <div id="yt-player-container" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0.001;pointer-events:none;z-index:-1;overflow:hidden">
     <div id="yt-player"></div>
@@ -3057,6 +3057,26 @@ html.light #modal-app-settings kbd {
 
     <!-- Alert -->
     <div id="alert-taste-msg" class="hidden p-2.5 rounded-lg text-xs font-cyber-vi border"></div>
+
+    <!-- Auto-Sync Music-Only Taste from Google/YouTube Account -->
+    <div class="p-3.5 rounded-xl bg-black/50 border border-secondary/35 flex flex-col gap-2.5">
+      <div class="flex items-start justify-between gap-2.5">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-secondary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>
+            <span class="font-cyber-vi text-xs font-bold text-secondary uppercase tracking-wider">ĐỒNG BỘ GU NHẠC TỪ YOUTUBE</span>
+          </div>
+          <p class="text-[11px] text-on-surface-variant font-sans mt-0.5 leading-snug">Tự động học bài hát bạn đã Thích &amp; Kênh ca sĩ trên YouTube (chỉ lọc nhạc <code>Music</code>, bỏ qua vlog/game) cho cả Trang chủ và nút Next.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span id="yt-taste-sync-status" class="font-mono text-[10px] text-outline truncate">Chế độ hiện tại: Hybrid (Lịch sử nghe MinhDucEar)</span>
+        <button type="button" id="btn-sync-youtube-taste" class="px-3 py-1.5 min-h-[30px] rounded-lg bg-secondary/15 hover:bg-secondary/25 text-secondary border border-secondary/45 font-cyber-vi text-[11px] font-bold tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 shrink-0">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span>ĐỒNG BỘ YOUTUBE</span>
+        </button>
+      </div>
+    </div>
 
     <!-- Taste Genre Options -->
     <div class="flex flex-col gap-2">

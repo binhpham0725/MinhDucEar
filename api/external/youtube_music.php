@@ -224,6 +224,132 @@ class YouTubeMusicService {
     }
 
     /**
+     * Official YouTube Music Automix Radio (youtubei/v1/next with RDAMVM<videoId>)
+     * Returns genuinely similar pure songs (45s-720s, strictly filtered music-only).
+     */
+    public static function fetchRadio($seedVideoId, $limit = 15) {
+        $seed = trim((string)$seedVideoId);
+        if (empty($seed) || !preg_match('/^[a-zA-Z0-9_-]{8,15}$/', $seed)) {
+            return [];
+        }
+
+        if (!is_dir(self::$cacheDir)) {
+            @mkdir(self::$cacheDir, 0777, true);
+        }
+
+        $cacheKey = md5('ytm_radio_' . $seed);
+        $cacheFile = self::$cacheDir . "/yt_radio_{$cacheKey}.json";
+        if (file_exists($cacheFile) && (time() - filemtime($cacheFile) < 900)) {
+            $cached = json_decode(@file_get_contents($cacheFile), true);
+            if (!empty($cached) && is_array($cached)) {
+                return array_slice($cached, 0, $limit);
+            }
+        }
+
+        $postData = json_encode([
+            'context' => [
+                'client' => [
+                    'clientName' => 'WEB_REMIX',
+                    'clientVersion' => '1.20240401.01.00',
+                    'hl' => 'vi',
+                    'gl' => 'VN'
+                ]
+            ],
+            'videoId' => $seed,
+            'playlistId' => 'RDAMVM' . $seed,
+            'isAudioOnly' => true
+        ]);
+
+        $ch = curl_init('https://music.youtube.com/youtubei/v1/next');
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $postData);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 6);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 4);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, [
+            'Content-Type: application/json',
+            'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Referer: https://music.youtube.com/'
+        ]);
+
+        $res = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $results = [];
+        if ($res && $httpCode === 200) {
+            $data = json_decode($res, true);
+            $items = [];
+            self::extractPanelVideosRecursively($data, $items);
+
+            $seen = [$seed => true];
+            foreach ($items as $item) {
+                $videoId = $item['videoId'] ?? null;
+                if (!$videoId || isset($seen[$videoId])) continue;
+
+                $title = '';
+                foreach (($item['title']['runs'] ?? []) as $r) $title .= $r['text'] ?? '';
+                $title = trim($title);
+
+                $artist = '';
+                foreach (($item['shortBylineText']['runs'] ?? []) as $r) $artist .= $r['text'] ?? '';
+                $artist = trim($artist) ?: 'YouTube Music';
+
+                $durationText = '';
+                foreach (($item['lengthText']['runs'] ?? []) as $r) $durationText .= $r['text'] ?? '';
+                $durationText = trim($durationText) ?: '03:30';
+                $durationSeconds = self::parseDurationSeconds($durationText);
+
+                if (empty($title) || self::isNonMusicTitle($title, $artist)) continue;
+                if ($durationSeconds < 45 || $durationSeconds > 720) continue;
+
+                $thumbs = $item['thumbnail']['thumbnails'] ?? [];
+                $cover = !empty($thumbs) ? end($thumbs)['url'] : '';
+                if (empty($cover) || strpos($cover, 'googleusercontent') !== false || strpos($cover, 'sqp=') !== false) {
+                    $cover = "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg";
+                }
+
+                $results[] = [
+                    'id' => 'yt_' . $videoId,
+                    'youtube_id' => $videoId,
+                    'title' => $title,
+                    'artist' => $artist,
+                    'album' => 'YouTube Music Radio',
+                    'duration' => $durationSeconds,
+                    'duration_str' => $durationText,
+                    'cover_url' => $cover,
+                    'source_type' => 'youtube',
+                    'format' => 'YT AUDIO 320k'
+                ];
+                $seen[$videoId] = true;
+                if (count($results) >= 24) break;
+            }
+        }
+
+        if (!empty($results)) {
+            @file_put_contents($cacheFile, json_encode($results, JSON_UNESCAPED_UNICODE));
+        }
+
+        return array_slice($results, 0, $limit);
+    }
+
+    private static function extractPanelVideosRecursively($data, &$results) {
+        if (!is_array($data)) return;
+        if (isset($data['playlistPanelVideoRenderer'])) {
+            $results[] = $data['playlistPanelVideoRenderer'];
+            return;
+        }
+        foreach ($data as $val) {
+            if (is_array($val)) {
+                self::extractPanelVideosRecursively($val, $results);
+            }
+        }
+    }
+
+    /**
      * Search official YouTube Music API via Innertube WEB_REMIX endpoint
      */
     private static function searchYouTubeMusic($query) {
@@ -251,7 +377,8 @@ class YouTubeMusicService {
                     'gl' => 'VN'
                 ]
             ],
-            'query' => $query
+            'query' => $query,
+            'params' => 'EgWKAQIIAWoMEAMQBBAJEAoQBRAV'
         ]);
 
         $ch = curl_init('https://music.youtube.com/youtubei/v1/search');

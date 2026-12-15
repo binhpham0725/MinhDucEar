@@ -60,6 +60,7 @@ class MinhDucAudioEngine {
     this.repeatMode = 'off'; // 'off' | 'all' | 'one'
     this.isHeroHovered = false;
     this.smartRadioQueue = [];
+    this.sessionPlayedIds = [];
     this.isFetchingRadio = false;
     this.activeRadioSourceId = null;
     this.currentRadioPromise = null;
@@ -808,6 +809,10 @@ class MinhDucAudioEngine {
     }
 
     this.isPlaying = true;
+    const playedYt = track.youtube_id || (typeof track.id === 'string' && track.id.startsWith('yt_') ? track.id.substring(3) : '');
+    if (playedYt) {
+      this.sessionPlayedIds = [playedYt, ...(this.sessionPlayedIds || []).filter(x => x !== playedYt)].slice(0, 40);
+    }
     this.recordHistory(track);
     if (resetRadio) {
       this.smartRadioQueue = [];
@@ -820,7 +825,7 @@ class MinhDucAudioEngine {
     this.updateUI();
   }
 
-  // Smart Radio Recommendations (Same Artist & Genre-Matched Peers)
+  // Smart Radio Recommendations (70% Current Track YTM Automix + 30% Google Account Music Taste + Anti-Repeat)
   async fetchRelatedRadioTracks(track, isNewSource = true) {
     if (!track || (!track.title && !track.artist)) return [];
     const artist = (track.artist || '').trim();
@@ -829,12 +834,30 @@ class MinhDucAudioEngine {
     const trackKey = ytId || track.id || title;
 
     try {
-      const res = await fetch(`api/endpoints/tracks.php?action=related_tracks&artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}&youtube_id=${encodeURIComponent(ytId)}&limit=10`);
+      const vector = this.buildUserTasteVector();
+      const excludeSet = new Set([...(this.sessionPlayedIds || [])]);
+      if (ytId) excludeSet.add(ytId);
+      if (!isNewSource && Array.isArray(this.smartRadioQueue)) {
+        this.smartRadioQueue.forEach(q => { if (q.youtube_id) excludeSet.add(q.youtube_id); });
+      }
+      const params = new URLSearchParams({
+        action: 'related_tracks',
+        artist,
+        title,
+        youtube_id: ytId,
+        limit: '12'
+      });
+      if (excludeSet.size > 0) params.set('exclude', Array.from(excludeSet).slice(0, 30).join(','));
+      if (vector.seed_ids.length > 0) params.set('seed_ids', vector.seed_ids.slice(0, 8).join(','));
+      if (vector.taste_artists.length > 0) params.set('taste_artists', vector.taste_artists.slice(0, 8).join(','));
+      if (vector.taste_source) params.set('taste_source', vector.taste_source);
+
+      const res = await fetch(`api/endpoints/tracks.php?${params.toString()}`);
       const data = await res.json();
       if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
         const freshTracks = data.tracks.filter(t => {
           const tYt = t.youtube_id || (typeof t.id === 'string' && t.id.startsWith('yt_') ? t.id.substring(3) : '');
-          return tYt && tYt !== ytId && t.title !== title;
+          return tYt && tYt !== ytId && !excludeSet.has(tYt) && t.title !== title;
         }).map(t => ({
           id: t.id || ('yt_' + t.youtube_id),
           db_id: t.db_id,
@@ -848,7 +871,7 @@ class MinhDucAudioEngine {
           source_type: 'youtube',
           youtube_id: t.youtube_id,
           badge: t.badge || 'SMART RADIO',
-          tag: t.tag || '[ĐỒNG ĐIỆU]'
+          tag: t.tag || 'ĐỒNG ĐIỆU'
         }));
 
         if (isNewSource) {
@@ -914,12 +937,18 @@ class MinhDucAudioEngine {
       }
     }
 
-    // 2. Smart Radio Queue: If fetch is in-flight, wait briefly for it!
+    // 2. Smart Radio Queue: Wait for in-flight fetch OR trigger on-demand Songs-Only Radio for current song
+    const activeTrackForRadio = this.currentTrack || (this.tracks ? this.tracks[this.currentTrackIndex] : null);
+    if ((!this.smartRadioQueue || this.smartRadioQueue.length === 0) && !this.currentRadioPromise && activeTrackForRadio) {
+      const tKey = activeTrackForRadio.youtube_id || activeTrackForRadio.id || activeTrackForRadio.title;
+      this.activeRadioSourceId = tKey;
+      this.currentRadioPromise = this.fetchRelatedRadioTracks(activeTrackForRadio, true);
+    }
     if ((!this.smartRadioQueue || this.smartRadioQueue.length === 0) && this.currentRadioPromise) {
       try {
         await Promise.race([
           this.currentRadioPromise,
-          new Promise(resolve => setTimeout(resolve, 1800))
+          new Promise(resolve => setTimeout(resolve, 2500))
         ]);
       } catch (e) {}
     }
@@ -8506,9 +8535,22 @@ class MinhDucAudioEngine {
 
       const cloudUid = this.getCloudUid();
       const uidParam = cloudUid || this.currentUser?.id || this.currentUser?.email || '';
-      const userParam = uidParam ? `&user_id=${encodeURIComponent(uidParam)}` : '';
+      const feedParams = new URLSearchParams({
+        action: 'initial_feed',
+        category: moodCategory
+      });
+      if (uidParam) feedParams.set('user_id', uidParam);
 
-      const res = await fetch(`api/endpoints/tracks.php?action=initial_feed&category=${encodeURIComponent(moodCategory)}${userParam}`, {
+      // Attach Google Account / YouTube Music-Only Taste Vector for personalized 'all' / 'supermix' shelves
+      if (moodCategory === 'all' || moodCategory === 'supermix') {
+        const vector = this.buildUserTasteVector();
+        if (vector.seed_ids.length > 0) feedParams.set('seed_ids', vector.seed_ids.slice(0, 10).join(','));
+        if (vector.taste_artists.length > 0) feedParams.set('taste_artists', vector.taste_artists.slice(0, 10).join(','));
+        if (vector.taste_genres.length > 0) feedParams.set('taste_genres', vector.taste_genres.slice(0, 6).join(','));
+        if (vector.taste_source) feedParams.set('taste_source', vector.taste_source);
+      }
+
+      const res = await fetch(`api/endpoints/tracks.php?${feedParams.toString()}`, {
         credentials: 'include'
       });
       const data = await res.json();
@@ -8554,6 +8596,13 @@ class MinhDucAudioEngine {
           displayList.slice(0, 8).forEach((t, idx) => {
             madeForYouGrid.appendChild(this.createYtMusicCard(t, idx, 'made_for_you'));
           });
+          if (moodCategory === 'all') {
+            const mTitle = document.getElementById('home-made-for-you-title');
+            const ytProfile = this.getYouTubeTasteProfile();
+            if (mTitle && ytProfile && ytProfile.source === 'youtube_oauth' && ytProfile.liked_music_count > 0) {
+              mTitle.innerHTML = `<span class="w-2 h-2 bg-secondary shrink-0"></span>ĐỀ XUẤT THEO GU YOUTUBE CỦA BẠN (${ytProfile.liked_music_count} BÀI NHẠC)`;
+            }
+          }
         }
       }
     } catch (err) {
@@ -8767,6 +8816,352 @@ class MinhDucAudioEngine {
     });
   }
 
+  // -------------------------------------------------------------
+  // Google Account YouTube Music-Only Taste Sync & Hybrid Vector Engine
+  // Strictly filters categoryId === "10" (Music), 45s-720s, zero vlogs/gaming
+  // -------------------------------------------------------------
+  getYouTubeTasteStorageKey() {
+    const uid = (typeof this.getCloudUid === 'function' ? this.getCloudUid() : '') || this.currentUser?.email || this.currentUser?.id || 'guest';
+    return 'minhduc_yt_taste_' + String(uid).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  }
+
+  getYouTubeTasteProfile() {
+    try {
+      const raw = localStorage.getItem(this.getYouTubeTasteStorageKey());
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  saveYouTubeTasteProfile(profile) {
+    try {
+      localStorage.setItem(this.getYouTubeTasteStorageKey(), JSON.stringify(profile));
+    } catch (e) {}
+    this.updateYouTubeTasteSyncStatusUI();
+  }
+
+  updateYouTubeTasteSyncStatusUI() {
+    const el = document.getElementById('yt-taste-sync-status');
+    if (!el) return;
+    const p = this.getYouTubeTasteProfile();
+    if (p && p.source === 'youtube_oauth' && (p.liked_music_count > 0 || (p.top_artists && p.top_artists.length > 0))) {
+      const topPreview = (p.top_artists || []).slice(0, 3).join(', ');
+      el.textContent = `Đã đồng bộ ${p.liked_music_count || p.seed_video_ids?.length || 0} bài nhạc · ${topPreview || 'YouTube Music'}`;
+      el.className = 'font-mono text-[10px] font-bold text-secondary truncate';
+    } else {
+      const vec = this.buildUserTasteVector();
+      if (vec.seed_ids.length > 0 || vec.taste_artists.length > 0) {
+        el.textContent = `Chế độ Hybrid: Đang học từ ${vec.seed_ids.length} bài đã nghe/thích`;
+      } else {
+        el.textContent = 'Chưa đồng bộ YouTube · Bấm nút bên cạnh để kết nối';
+      }
+      el.className = 'font-mono text-[10px] text-outline truncate';
+    }
+  }
+
+  parseIso8601Duration(iso = '') {
+    const m = String(iso).match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+    if (!m) return 210;
+    return (parseInt(m[1] || '0', 10) * 3600) + (parseInt(m[2] || '0', 10) * 60) + parseInt(m[3] || '0', 10);
+  }
+
+  cleanYouTubeArtistName(channelTitle = '') {
+    return String(channelTitle || '')
+      .replace(/\s*-\s*Topic$/i, '')
+      .replace(/\s*Official(\s*Channel|\s*Music|\s*Artist)?$/i, '')
+      .replace(/VEVO$/i, '')
+      .trim();
+  }
+
+  isStrictMusicItem(title = '', channel = '', durationSec = 210) {
+    if (durationSec < 45 || durationSec > 720) return false;
+    const text = `${title} ${channel}`.toLowerCase();
+    const blocked = [
+      /\bgameplay\b/i, /\bgaming\b/i, /\blivestream\b/i, /\blive\s*stream\b/i,
+      /\bvlog\b/i, /\breview\b/i, /\bpodcast\b/i, /\breaction\b/i,
+      /\binterview\b/i, /\bphỏng\s*vấn\b/i, /\bhậu\s*trường\b/i, /\bbehind\s*the\s*scenes\b/i,
+      /\btrailer\b/i, /\bphim\b/i, /\btập\s*\d+\b/i, /\btin\s*tức\b/i,
+      /\bthời\s*sự\b/i, /\bunboxing\b/i, /\btutorial\b/i, /\baudiobook\b/i,
+      /\bsách\s*nói\b/i, /\bthuyết\s*pháp\b/i, /\b#shorts\b/i
+    ];
+    return !blocked.some(rx => rx.test(text));
+  }
+
+  /**
+   * Builds a unified weighted taste vector for the logged-in Google account:
+   * Weight 5: YouTube OAuth Liked Music & Playlists (strictly categoryId === "10")
+   * Weight 4: MinhDucEar Favorites
+   * Weight 3: MinhDucEar Listening History
+   * Weight 2: Manual Music Taste genres & custom artists
+   */
+  buildUserTasteVector() {
+    const seedIds = [];
+    const seenSeeds = new Set();
+    const artistWeights = new Map();
+    const genres = [];
+    let tasteSource = '';
+
+    const addSeed = (id) => {
+      if (id && /^[a-zA-Z0-9_-]{8,15}$/.test(id) && !seenSeeds.has(id)) {
+        seenSeeds.add(id);
+        seedIds.push(id);
+      }
+    };
+    const addArtist = (name, weight) => {
+      const clean = this.cleanYouTubeArtistName(name);
+      if (!clean || clean.length < 2 || /^(youtube music|nghệ sĩ|nghệ sĩ youtube|unknown artist|minhducear)$/i.test(clean)) return;
+      artistWeights.set(clean, (artistWeights.get(clean) || 0) + weight);
+    };
+
+    // 1. YouTube OAuth Synced Music-Only Profile (Highest Weight)
+    const ytProfile = this.getYouTubeTasteProfile();
+    if (ytProfile && ytProfile.source === 'youtube_oauth') {
+      tasteSource = 'youtube_oauth';
+      (ytProfile.seed_video_ids || []).forEach(addSeed);
+      (ytProfile.top_artists || []).forEach((a, i) => addArtist(a, Math.max(3, 8 - i * 0.4)));
+    }
+
+    // 2. MinhDucEar Favorites (Weight 4)
+    try {
+      const favKey = typeof this.getFavoritesStorageKey === 'function' ? this.getFavoritesStorageKey() : 'minhduc_local_favorites';
+      const favs = (Array.isArray(this.currentFavoritesList) && this.currentFavoritesList.length > 0)
+        ? this.currentFavoritesList
+        : JSON.parse(localStorage.getItem(favKey) || '[]');
+      (favs || []).slice(0, 12).forEach(f => {
+        const yId = f.youtube_id || (typeof f.id === 'string' && f.id.startsWith('yt_') ? f.id.substring(3) : '');
+        addSeed(yId);
+        addArtist(f.artist, 4);
+      });
+    } catch (e) {}
+
+    // 3. MinhDucEar Recent Listening History (Weight 3)
+    try {
+      const histKey = typeof this.getHistoryStorageKey === 'function' ? this.getHistoryStorageKey() : 'minhduc_recent_history';
+      const hist = (Array.isArray(this.allHistoryList) && this.allHistoryList.length > 0)
+        ? this.allHistoryList
+        : JSON.parse(localStorage.getItem(histKey) || '[]');
+      (hist || []).slice(0, 15).forEach(h => {
+        const yId = h.youtube_id || (typeof h.id === 'string' && h.id.startsWith('yt_') ? h.id.substring(3) : '');
+        addSeed(yId);
+        addArtist(h.artist, 3);
+      });
+    } catch (e) {}
+
+    // 4. Manual Music Taste Settings (Weight 2)
+    try {
+      const knownGenres = new Set(['lofi', 'synthwave', 'chillhop', 'ballad', 'acoustic', 'anime', 'vpop', 'edm', 'jazz', 'usuk', 'chill']);
+      const rawTaste = (this.currentUser && this.currentUser.music_taste)
+        || localStorage.getItem('minhduc_taste_' + (typeof this.getUserId === 'function' ? this.getUserId() : 'guest'))
+        || '';
+      rawTaste.split(',').map(s => s.trim()).filter(Boolean).forEach(item => {
+        if (knownGenres.has(item.toLowerCase())) {
+          genres.push(item.toLowerCase());
+        } else {
+          addArtist(item, 2.5);
+        }
+      });
+    } catch (e) {}
+
+    const sortedArtists = Array.from(artistWeights.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(entry => entry[0])
+      .slice(0, 12);
+
+    if (!tasteSource && (seedIds.length > 0 || sortedArtists.length > 0)) {
+      tasteSource = 'hybrid_history';
+    }
+
+    return {
+      seed_ids: seedIds.slice(0, 15),
+      taste_artists: sortedArtists,
+      taste_genres: [...new Set(genres)],
+      taste_source: tasteSource
+    };
+  }
+
+  /**
+   * User-initiated YouTube OAuth Music-Only Taste Sync (scope: youtube.readonly)
+   * Reads ONLY Music items (categoryId === "10") from Liked Videos, Music Playlists & Music Channels.
+   */
+  async syncYouTubeMusicTaste(btnEl = null) {
+    const clientId = window.__GOOGLE_CLIENT_ID__ || '682003556218-uinu1m45sorg1r7hqtchpv33l6c8l6vl.apps.googleusercontent.com';
+    const alertBox = document.getElementById('alert-taste-msg');
+
+    const showNotice = (msg, isError = false) => {
+      if (alertBox) {
+        alertBox.className = isError
+          ? 'p-2.5 rounded-lg text-xs font-cyber-vi border bg-red-500/15 border-red-500/40 text-red-300'
+          : 'p-2.5 rounded-lg text-xs font-cyber-vi border bg-secondary/15 border-secondary/40 text-secondary';
+        alertBox.textContent = msg;
+        alertBox.classList.remove('hidden');
+      }
+      this.showToast(msg, isError ? 'error' : 'info');
+    };
+
+    if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+      showNotice('Thư viện Google OAuth đang tải. Vui lòng thử lại sau vài giây!', true);
+      return;
+    }
+
+    const origHtml = btnEl ? btnEl.innerHTML : '';
+    const setBusy = (busy) => {
+      if (!btnEl) return;
+      btnEl.disabled = busy;
+      btnEl.innerHTML = busy
+        ? '<span class="w-3.5 h-3.5 border-2 border-secondary border-t-transparent animate-spin rounded-full"></span><span>ĐANG QUÉT NHẠC...</span>'
+        : origHtml;
+    };
+
+    setBusy(true);
+    try {
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/youtube.readonly',
+        callback: async (tokenResp) => {
+          if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
+            setBusy(false);
+            showNotice('Bạn chưa cấp quyền đọc nhạc YouTube. Hệ thống vẫn dùng chế độ Hybrid tự học từ lịch sử nghe.', true);
+            return;
+          }
+
+          try {
+            const headers = { Authorization: `Bearer ${tokenResp.access_token}` };
+            const seedIds = [];
+            const seenSeed = new Set();
+            const artistScore = new Map();
+
+            const registerMusicVideo = (vid, weight = 5) => {
+              if (!vid || !vid.id || !vid.snippet) return false;
+              // STRICT LAYER 1: Official YouTube Music category ONLY (categoryId === "10")
+              if (String(vid.snippet.categoryId) !== '10') return false;
+              const dur = this.parseIso8601Duration(vid.contentDetails?.duration || '');
+              const title = vid.snippet.title || '';
+              const channel = vid.snippet.channelTitle || '';
+              // STRICT LAYER 2: Duration 45s-720s + non-music keyword filter
+              if (!this.isStrictMusicItem(title, channel, dur)) return false;
+
+              if (!seenSeed.has(vid.id)) {
+                seenSeed.add(vid.id);
+                seedIds.push(vid.id);
+              }
+              const cleanArtist = this.cleanYouTubeArtistName(channel);
+              if (cleanArtist && cleanArtist.length >= 2) {
+                artistScore.set(cleanArtist, (artistScore.get(cleanArtist) || 0) + weight);
+              }
+              return true;
+            };
+
+            // A) Fetch Liked Videos & filter strictly for categoryId === "10" (Music)
+            const likedRes = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&myRating=like&maxResults=50', { headers });
+            if (!likedRes.ok) {
+              const errJson = await likedRes.json().catch(() => ({}));
+              const reason = errJson?.error?.message || `HTTP ${likedRes.status}`;
+              throw new Error(`Không thể đọc YouTube Data API (${reason}). Hãy đảm bảo YouTube Data API v3 đã được bật trong Google Cloud Console.`);
+            }
+            const likedData = await likedRes.json();
+            let musicCount = 0;
+            (likedData.items || []).forEach(v => {
+              if (registerMusicVideo(v, 5)) musicCount++;
+            });
+
+            // B) Fetch user's Music Playlists (up to 2 playlists -> verify each item categoryId === "10")
+            try {
+              const plRes = await fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=10', { headers });
+              if (plRes.ok) {
+                const plData = await plRes.json();
+                const playlists = (plData.items || []).slice(0, 2);
+                const candidateIds = [];
+                for (const pl of playlists) {
+                  const itemsRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(pl.id)}&maxResults=25`, { headers });
+                  if (itemsRes.ok) {
+                    const itemsData = await itemsRes.json();
+                    (itemsData.items || []).forEach(it => {
+                      const vidId = it.contentDetails?.videoId;
+                      if (vidId && !seenSeed.has(vidId)) candidateIds.push(vidId);
+                    });
+                  }
+                }
+                if (candidateIds.length > 0) {
+                  const batchIds = candidateIds.slice(0, 40).join(',');
+                  const verifyRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${encodeURIComponent(batchIds)}`, { headers });
+                  if (verifyRes.ok) {
+                    const verifyData = await verifyRes.json();
+                    (verifyData.items || []).forEach(v => {
+                      if (registerMusicVideo(v, 4)) musicCount++;
+                    });
+                  }
+                }
+              }
+            } catch (_) {}
+
+            // C) Fetch Subscribed Music Channels (- Topic / Official / VEVO / Music)
+            try {
+              const subRes = await fetch('https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&mine=true&maxResults=50', { headers });
+              if (subRes.ok) {
+                const subData = await subRes.json();
+                (subData.items || []).forEach(s => {
+                  const chTitle = s.snippet?.title || '';
+                  if (/(- Topic|VEVO|Music|Records|Entertainment|Official)/i.test(chTitle)) {
+                    const cleanCh = this.cleanYouTubeArtistName(chTitle);
+                    if (cleanCh && cleanCh.length >= 2) {
+                      artistScore.set(cleanCh, (artistScore.get(cleanCh) || 0) + 2.5);
+                    }
+                  }
+                });
+              }
+            } catch (_) {}
+
+            const topArtists = Array.from(artistScore.entries())
+              .sort((a, b) => b[1] - a[1])
+              .map(e => e[0])
+              .slice(0, 12);
+
+            if (seedIds.length === 0 && topArtists.length === 0) {
+              setBusy(false);
+              showNotice('Tài khoản YouTube này chưa có bài nhạc nào được Thích (Music). Hãy chọn thêm thể loại/nghệ sĩ bên dưới!', true);
+              return;
+            }
+
+            const profile = {
+              synced_at: Date.now(),
+              source: 'youtube_oauth',
+              seed_video_ids: seedIds.slice(0, 15),
+              top_artists: topArtists,
+              liked_music_count: musicCount
+            };
+            this.saveYouTubeTasteProfile(profile);
+
+            // Populate artists input so user can see what was detected
+            const artistInput = document.getElementById('input-taste-artists');
+            if (artistInput && topArtists.length > 0) {
+              artistInput.value = topArtists.slice(0, 6).join(', ');
+            }
+
+            showNotice(`✅ Đã lọc & đồng bộ ${musicCount} bài nhạc thuần từ YouTube (${topArtists.slice(0, 4).join(', ')}). Đang cập nhật Trang chủ & Smart Radio...`, false);
+
+            // Immediately refresh Home feed AND Smart-Next Radio Queue!
+            this.loadInitialFeed('all');
+            if (this.currentTrack) {
+              this.smartRadioQueue = [];
+              this.currentRadioPromise = this.fetchRelatedRadioTracks(this.currentTrack, true);
+            }
+          } catch (apiErr) {
+            console.warn('[YouTube OAuth Sync Error]:', apiErr);
+            showNotice(apiErr.message || 'Lỗi đồng bộ YouTube Data API.', true);
+          } finally {
+            setBusy(false);
+          }
+        }
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    } catch (e) {
+      setBusy(false);
+      showNotice('Không thể khởi tạo cửa sổ cấp quyền Google OAuth.', true);
+    }
+  }
+
   // 14. Music Taste Modal (Tùy chỉnh gu âm nhạc tài khoản Google)
   bindMusicTasteModal() {
     const openBtn = document.getElementById('btn-open-taste-modal');
@@ -8782,11 +9177,17 @@ class MinhDucAudioEngine {
       if (modal) modal.classList.add('hidden');
     };
 
+    const ytSyncBtn = document.getElementById('btn-sync-youtube-taste');
+    if (ytSyncBtn) {
+      ytSyncBtn.addEventListener('click', () => this.syncYouTubeMusicTaste(ytSyncBtn));
+    }
+
     if (openBtn) {
       openBtn.addEventListener('click', () => {
         if (!modal) return;
         modal.classList.remove('hidden');
         if (alertBox) alertBox.classList.add('hidden');
+        this.updateYouTubeTasteSyncStatusUI();
 
         // Prepopulate currently selected genres & artists
         let currentTasteStr = '';
