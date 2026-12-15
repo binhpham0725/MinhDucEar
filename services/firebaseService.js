@@ -119,6 +119,13 @@ class FirebaseService {
     try {
       const redirectResult = await modules.authMethods.getRedirectResult(modules.auth);
       if (redirectResult && redirectResult.user) {
+        try {
+          const cred = modules.authMethods.GoogleAuthProvider.credentialFromResult(redirectResult);
+          if (cred && cred.accessToken) {
+            sessionStorage.setItem('minhduc_yt_oauth_token', cred.accessToken);
+            redirectResult.user._ytAccessToken = cred.accessToken;
+          }
+        } catch (_) {}
         await this.saveUserProfile(redirectResult.user);
         console.info('[Firebase] Redirect sign-in success:', redirectResult.user.email);
       }
@@ -143,6 +150,9 @@ class FirebaseService {
     const modules = await loadFirebaseModules();
     if (!modules) throw new Error('Firebase chưa sẵn sàng');
     const provider = new modules.authMethods.GoogleAuthProvider();
+    // Request read-only YouTube scope in the SAME login popup so music taste syncs automatically for every account
+    provider.addScope('https://www.googleapis.com/auth/youtube.readonly');
+    provider.setCustomParameters({ prompt: 'select_account' });
 
     // On mobile browsers, skip popup entirely and use redirect directly
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -154,7 +164,16 @@ class FirebaseService {
     // Desktop: try popup first, fall back to redirect on any technical failure
     try {
       const result = await modules.authMethods.signInWithPopup(modules.auth, provider);
-      if (result.user) await this.saveUserProfile(result.user);
+      if (result.user) {
+        try {
+          const cred = modules.authMethods.GoogleAuthProvider.credentialFromResult(result);
+          if (cred && cred.accessToken) {
+            sessionStorage.setItem('minhduc_yt_oauth_token', cred.accessToken);
+            result.user._ytAccessToken = cred.accessToken;
+          }
+        } catch (_) {}
+        await this.saveUserProfile(result.user);
+      }
       return result.user;
     } catch (popupErr) {
       // Only rethrow if user explicitly closed/cancelled — everything else → redirect

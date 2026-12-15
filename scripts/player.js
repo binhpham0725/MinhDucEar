@@ -185,6 +185,7 @@ class MinhDucAudioEngine {
     this.loadFeaturedAlbums();
     if (typeof this.loadAlbumsView === 'function') this.loadAlbumsView(true);
     this.loadInitialFeed();
+    this.consumePendingYouTubeOAuthSync();
     this.loadWeeklyStats();
     this.renderSidebarRecentTracks();
     this.updateUI();
@@ -7012,27 +7013,7 @@ class MinhDucAudioEngine {
     const btnFirebaseGoogleAuth = document.getElementById('btn-firebase-google-auth');
     if (btnFirebaseGoogleAuth) {
       btnFirebaseGoogleAuth.addEventListener('click', async () => {
-        if (window.__firebaseService && typeof window.__firebaseService.signInWithGoogle === 'function') {
-          try {
-            this.showGoogleModalAlert('Đang mở cửa sổ đăng nhập Google...', 'info');
-            const fbUser = await window.__firebaseService.signInWithGoogle();
-            if (fbUser && fbUser.email) {
-              await this.performGoogleLogin(
-                fbUser.email,
-                fbUser.displayName || fbUser.email.split('@')[0],
-                fbUser.photoURL,
-                fbUser.uid
-              );
-            }
-          } catch(err) {
-            console.warn('[Firebase Google Auth Notice]:', err);
-            if (err && (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request')) {
-              this.showGoogleModalAlert('Bạn đã đóng cửa sổ đăng nhập.', 'info');
-            } else {
-              this.showGoogleModalAlert('Vui lòng hoàn tất đăng nhập trong popup hoặc nhập email phía dưới.', 'info');
-            }
-          }
-        }
+        await this.startUnifiedGoogleLoginWithYouTubeSync();
       });
     }
 
@@ -7920,6 +7901,8 @@ class MinhDucAudioEngine {
     }
     const cloudUid = this.getCloudUid();
     if (cloudUid && window.__firebaseService) {
+      // Pull cloud-synced YouTube music taste profile across devices (PC <-> Phone)
+      this.loadCloudYouTubeTasteProfile(cloudUid).catch(() => {});
       try {
         const favKey = this.getFavoritesStorageKey();
         let localFavs = JSON.parse(localStorage.getItem(favKey) || '[]');
@@ -8076,7 +8059,7 @@ class MinhDucAudioEngine {
     return Math.abs(hash);
   }
 
-  async performGoogleLogin(email, name = '', picture = null, googleId = null) {
+  async performGoogleLogin(email, name = '', picture = null, googleId = null, ytAccessToken = '') {
     if (!email || !email.includes('@')) {
       this.showGoogleModalAlert('Vui lòng nhập địa chỉ email Google hợp lệ!', 'danger');
       return false;
@@ -8112,8 +8095,9 @@ class MinhDucAudioEngine {
         const modal = document.getElementById('google-signin-modal');
         if (modal) modal.classList.add('hidden');
         if (typeof this.showToast === 'function') {
-          this.showToast(`Xin chào, ${this.currentUser.display_name || this.currentUser.name}! Đã đăng nhập Google thành công.`, 'success');
+          this.showToast(`Xin chào, ${this.currentUser.display_name || this.currentUser.name}! Đang đồng bộ gu âm nhạc cho tài khoản...`, 'success');
         }
+        this.autoSyncAfterAccountLogin(ytAccessToken);
         return true;
       }
     } catch(err) {
@@ -8142,60 +8126,89 @@ class MinhDucAudioEngine {
     const modal = document.getElementById('google-signin-modal');
     if (modal) modal.classList.add('hidden');
     if (typeof this.showToast === 'function') {
-      this.showToast(`Xin chào, ${this.currentUser.display_name}! Đã đăng nhập Google thành công.`, 'success');
+      this.showToast(`Xin chào, ${this.currentUser.display_name}! Đang đồng bộ gu âm nhạc cho tài khoản...`, 'success');
     }
+    this.autoSyncAfterAccountLogin(ytAccessToken);
     return true;
   }
 
   initGoogleGsi() {
-    const slot = document.getElementById('google-gsi-button-slot');
-    if (!slot) return;
+    // Keep the unified #btn-firebase-google-auth button so 1 click logs in AND requests youtube.readonly in a single popup!
+    const btn = document.getElementById('btn-firebase-google-auth');
+    if (btn && !btn.dataset.unifiedBound) {
+      btn.dataset.unifiedBound = '1';
+    }
+  }
 
+  /**
+   * Unified 1-Click Google Login + Automatic YouTube Music-Only Taste Sync (Works for EVERY Google Account)
+   */
+  async startUnifiedGoogleLoginWithYouTubeSync() {
     const clientId = window.__GOOGLE_CLIENT_ID__ || '682003556218-uinu1m45sorg1r7hqtchpv33l6c8l6vl.apps.googleusercontent.com';
 
-    // 1. If Google Identity Services (GSI) SDK is loaded, render official Google OAuth button
-    if (window.google && window.google.accounts && window.google.accounts.id) {
+    // Path A: Firebase GoogleAuthProvider with youtube.readonly scope in ONE single popup
+    if (window.__firebaseService && typeof window.__firebaseService.signInWithGoogle === 'function') {
       try {
-        window.google.accounts.id.initialize({
-          client_id: clientId,
-          callback: (response) => this.handleGoogleCredentialResponse(response)
-        });
-        slot.innerHTML = '';
-        window.google.accounts.id.renderButton(slot, {
-          theme: 'filled_black',
-          size: 'large',
-          shape: 'rectangular',
-          text: 'signin_with',
-          width: 280
-        });
-        return;
+        this.showGoogleModalAlert('Đang mở Google (Đăng nhập & tự đồng bộ Gu Nhạc YouTube)...', 'info');
+        const fbUser = await window.__firebaseService.signInWithGoogle();
+        if (fbUser && fbUser.email) {
+          const ytToken = fbUser._ytAccessToken || sessionStorage.getItem('minhduc_yt_oauth_token') || '';
+          await this.performGoogleLogin(
+            fbUser.email,
+            fbUser.displayName || fbUser.email.split('@')[0],
+            fbUser.photoURL,
+            fbUser.uid,
+            ytToken
+          );
+          return;
+        }
       } catch (err) {
-        console.warn('Google GSI setup notice:', err);
+        console.warn('[Firebase Unified Google Auth Notice]:', err);
+        if (err && (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request')) {
+          this.showGoogleModalAlert('Bạn đã đóng cửa sổ đăng nhập.', 'info');
+          return;
+        }
       }
     }
 
-    // 2. Fallback if GSI script is still loading from CDN
-    slot.innerHTML = `
-      <div class="text-xs text-gray-400 py-2 flex items-center justify-center gap-2">
-        <svg class="w-4 h-4 animate-spin text-secondary" viewBox="0 0 24 24" fill="none">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-        </svg>
-        <span>Đang nạp Google OAuth...</span>
-      </div>
-    `;
+    // Path B: Direct Google OAuth2 Token Client (openid + email + profile + youtube.readonly in ONE popup!)
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+      this.showGoogleModalAlert('Đang kết nối Google & đồng bộ Gu Nhạc YouTube...', 'info');
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'openid email profile https://www.googleapis.com/auth/youtube.readonly',
+        callback: async (tokenResp) => {
+          if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
+            this.showGoogleModalAlert('Chưa hoàn tất đăng nhập Google. Bạn có thể thử lại hoặc nhập email bên dưới.', 'info');
+            return;
+          }
+          try {
+            const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+              headers: { Authorization: `Bearer ${tokenResp.access_token}` }
+            });
+            const profile = infoRes.ok ? await infoRes.json() : null;
+            if (profile && profile.email) {
+              await this.performGoogleLogin(
+                profile.email,
+                profile.name || profile.email.split('@')[0],
+                profile.picture || null,
+                profile.sub || null,
+                tokenResp.access_token
+              );
+            } else {
+              this.showGoogleModalAlert('Không đọc được thông tin tài khoản Google.', 'danger');
+            }
+          } catch (e) {
+            console.warn('[GSI OAuth2 Unified Login Error]:', e);
+            this.showGoogleModalAlert('Lỗi kết nối Google OAuth. Vui lòng thử lại.', 'danger');
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'select_account' });
+      return;
+    }
 
-    // Retry when GSI library finishes loading
-    let retries = 0;
-    const retryInterval = setInterval(() => {
-      retries++;
-      if (window.google && window.google.accounts && window.google.accounts.id) {
-        clearInterval(retryInterval);
-        this.initGoogleGsi();
-      } else if (retries > 10) {
-        clearInterval(retryInterval);
-      }
-    }, 500);
+    this.showGoogleModalAlert('Google OAuth đang tải, vui lòng đợi 2 giây rồi bấm lại hoặc nhập email phía dưới.', 'info');
   }
 
   async handleGoogleCredentialResponse(response) {
@@ -8283,6 +8296,7 @@ class MinhDucAudioEngine {
       const modal = document.getElementById('google-signin-modal');
       if (modal) modal.classList.add('hidden');
       this.showInpageAlert(`Đăng nhập Google thành công! Chào mừng ${this.currentUser.display_name || this.currentUser.name}!`, 'success');
+      this.autoSyncAfterAccountLogin('');
     } catch (err) {
       console.error('Google credential login error:', err);
       this.showGoogleModalAlert(err && err.message ? 'Lỗi: ' + err.message : 'Lỗi kết nối máy chủ!');
@@ -8839,6 +8853,231 @@ class MinhDucAudioEngine {
       localStorage.setItem(this.getYouTubeTasteStorageKey(), JSON.stringify(profile));
     } catch (e) {}
     this.updateYouTubeTasteSyncStatusUI();
+    // Persist taste profile to Cloud Firestore so this Google account keeps its synced taste on every device
+    this.saveCloudYouTubeTasteProfile(profile).catch(() => {});
+  }
+
+  async saveCloudYouTubeTasteProfile(profile) {
+    try {
+      const uid = typeof this.getCloudUid === 'function' ? this.getCloudUid() : '';
+      const cfg = window.__FIREBASE_CONFIG__;
+      if (!uid || uid === 'guest' || !cfg || !cfg.projectId || !cfg.apiKey) return;
+      const cleanUid = String(uid).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/users/${cleanUid}/preferences/yt_taste?key=${cfg.apiKey}`;
+      const fields = {
+        source: { stringValue: String(profile.source || 'youtube_oauth') },
+        synced_at: { integerValue: String(profile.synced_at || Date.now()) },
+        liked_music_count: { integerValue: String(profile.liked_music_count || 0) },
+        seed_video_ids: { arrayValue: { values: (profile.seed_video_ids || []).map(id => ({ stringValue: String(id) })) } },
+        top_artists: { arrayValue: { values: (profile.top_artists || []).map(a => ({ stringValue: String(a) })) } }
+      };
+      await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields })
+      });
+    } catch (e) {}
+  }
+
+  async loadCloudYouTubeTasteProfile(uid) {
+    try {
+      const cfg = window.__FIREBASE_CONFIG__;
+      if (!uid || uid === 'guest' || !cfg || !cfg.projectId || !cfg.apiKey) return null;
+      const cleanUid = String(uid).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      const url = `https://firestore.googleapis.com/v1/projects/${cfg.projectId}/databases/(default)/documents/users/${cleanUid}/preferences/yt_taste?key=${cfg.apiKey}`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const doc = await res.json();
+      if (!doc || !doc.fields) return null;
+      const f = doc.fields;
+      const remoteProfile = {
+        source: f.source?.stringValue || 'youtube_oauth',
+        synced_at: parseInt(f.synced_at?.integerValue || '0', 10) || Date.now(),
+        liked_music_count: parseInt(f.liked_music_count?.integerValue || '0', 10) || 0,
+        seed_video_ids: (f.seed_video_ids?.arrayValue?.values || []).map(v => v.stringValue).filter(Boolean),
+        top_artists: (f.top_artists?.arrayValue?.values || []).map(v => v.stringValue).filter(Boolean)
+      };
+      const localP = this.getYouTubeTasteProfile();
+      if (!localP || (remoteProfile.synced_at > (localP.synced_at || 0))) {
+        localStorage.setItem(this.getYouTubeTasteStorageKey(), JSON.stringify(remoteProfile));
+        this.updateYouTubeTasteSyncStatusUI();
+        if (remoteProfile.seed_video_ids.length > 0 || remoteProfile.top_artists.length > 0) {
+          this.loadInitialFeed('all');
+        }
+      }
+      return remoteProfile;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /**
+   * Consumes a YouTube OAuth access token left in sessionStorage (e.g. from auth.html or mobile redirect)
+   */
+  async consumePendingYouTubeOAuthSync() {
+    try {
+      const pendingToken = sessionStorage.getItem('minhduc_yt_oauth_token');
+      if (pendingToken) {
+        sessionStorage.removeItem('minhduc_yt_oauth_token');
+        await this.syncYouTubeMusicTasteWithAccessToken(pendingToken, true);
+      }
+    } catch (e) {}
+  }
+
+  /**
+   * Automatic post-login hook for EVERY account:
+   * 1) If OAuth accessToken was granted during Google sign-in -> immediately syncs YouTube Music-Only taste
+   * 2) Loads Cloud Firestore favorites/history/taste for that account
+   * 3) Immediately refreshes Home recommendations & Smart-Next Radio queue
+   */
+  async autoSyncAfterAccountLogin(ytAccessToken = '') {
+    try {
+      const token = ytAccessToken || sessionStorage.getItem('minhduc_yt_oauth_token') || '';
+      if (token) {
+        sessionStorage.removeItem('minhduc_yt_oauth_token');
+        await this.syncYouTubeMusicTasteWithAccessToken(token, true);
+        return;
+      }
+
+      // No YouTube token yet: pull Firestore cloud data (including any previously synced yt_taste) & refresh feed
+      const uid = typeof this.getCloudUid === 'function' ? this.getCloudUid() : '';
+      if (uid && uid !== 'guest') {
+        await this.loadCloudYouTubeTasteProfile(uid);
+      }
+      if (typeof this.onFirebaseReady === 'function') {
+        await this.onFirebaseReady().catch(() => {});
+      }
+      this.loadInitialFeed('all');
+      if (this.currentTrack) {
+        this.smartRadioQueue = [];
+        this.currentRadioPromise = this.fetchRelatedRadioTracks(this.currentTrack, true);
+      }
+    } catch (e) {
+      console.warn('[AutoSync Login Notice]:', e);
+    }
+  }
+
+  /**
+   * Core YouTube Data API v3 Music-Only Sync using a valid OAuth access_token.
+   * Strictly filters categoryId === "10" (Music) + 45s-720s + non-music blocklist.
+   */
+  async syncYouTubeMusicTasteWithAccessToken(accessToken, silent = false) {
+    if (!accessToken) return null;
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    const seedIds = [];
+    const seenSeed = new Set();
+    const artistScore = new Map();
+
+    const registerMusicVideo = (vid, weight = 5) => {
+      if (!vid || !vid.id || !vid.snippet) return false;
+      if (String(vid.snippet.categoryId) !== '10') return false;
+      const dur = this.parseIso8601Duration(vid.contentDetails?.duration || '');
+      const title = vid.snippet.title || '';
+      const channel = vid.snippet.channelTitle || '';
+      if (!this.isStrictMusicItem(title, channel, dur)) return false;
+
+      if (!seenSeed.has(vid.id)) {
+        seenSeed.add(vid.id);
+        seedIds.push(vid.id);
+      }
+      const cleanArtist = this.cleanYouTubeArtistName(channel);
+      if (cleanArtist && cleanArtist.length >= 2) {
+        artistScore.set(cleanArtist, (artistScore.get(cleanArtist) || 0) + weight);
+      }
+      return true;
+    };
+
+    const likedRes = await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&myRating=like&maxResults=50', { headers });
+    if (!likedRes.ok) {
+      const errJson = await likedRes.json().catch(() => ({}));
+      const reason = errJson?.error?.message || `HTTP ${likedRes.status}`;
+      if (!silent) throw new Error(`Không thể đọc YouTube Data API (${reason}).`);
+      // Silent fallback to hybrid Firestore/local taste
+      this.loadInitialFeed('all');
+      return null;
+    }
+
+    const likedData = await likedRes.json();
+    let musicCount = 0;
+    (likedData.items || []).forEach(v => {
+      if (registerMusicVideo(v, 5)) musicCount++;
+    });
+
+    // Scan up to 2 user playlists & verify categoryId === "10"
+    try {
+      const plRes = await fetch('https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=10', { headers });
+      if (plRes.ok) {
+        const plData = await plRes.json();
+        const playlists = (plData.items || []).slice(0, 2);
+        const candidateIds = [];
+        for (const pl of playlists) {
+          const itemsRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&playlistId=${encodeURIComponent(pl.id)}&maxResults=25`, { headers });
+          if (itemsRes.ok) {
+            const itemsData = await itemsRes.json();
+            (itemsData.items || []).forEach(it => {
+              const vidId = it.contentDetails?.videoId;
+              if (vidId && !seenSeed.has(vidId)) candidateIds.push(vidId);
+            });
+          }
+        }
+        if (candidateIds.length > 0) {
+          const verifyRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${encodeURIComponent(candidateIds.slice(0, 40).join(','))}`, { headers });
+          if (verifyRes.ok) {
+            const verifyData = await verifyRes.json();
+            (verifyData.items || []).forEach(v => {
+              if (registerMusicVideo(v, 4)) musicCount++;
+            });
+          }
+        }
+      }
+    } catch (_) {}
+
+    // Scan subscribed Music / Official Artist / Topic channels
+    try {
+      const subRes = await fetch('https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&mine=true&maxResults=50', { headers });
+      if (subRes.ok) {
+        const subData = await subRes.json();
+        (subData.items || []).forEach(s => {
+          const chTitle = s.snippet?.title || '';
+          if (/(- Topic|VEVO|Music|Records|Entertainment|Official)/i.test(chTitle)) {
+            const cleanCh = this.cleanYouTubeArtistName(chTitle);
+            if (cleanCh && cleanCh.length >= 2) {
+              artistScore.set(cleanCh, (artistScore.get(cleanCh) || 0) + 2.5);
+            }
+          }
+        });
+      }
+    } catch (_) {}
+
+    const topArtists = Array.from(artistScore.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(e => e[0])
+      .slice(0, 12);
+
+    const profile = {
+      synced_at: Date.now(),
+      source: 'youtube_oauth',
+      seed_video_ids: seedIds.slice(0, 15),
+      top_artists: topArtists,
+      liked_music_count: musicCount
+    };
+
+    if (seedIds.length > 0 || topArtists.length > 0) {
+      this.saveYouTubeTasteProfile(profile);
+      const artistInput = document.getElementById('input-taste-artists');
+      if (artistInput && topArtists.length > 0) {
+        artistInput.value = topArtists.slice(0, 6).join(', ');
+      }
+      this.showToast(`Đã tự động đồng bộ ${musicCount} bài nhạc từ YouTube (${topArtists.slice(0, 3).join(', ') || 'Music'})!`, 'success');
+    }
+
+    // Immediately refresh Home & Smart-Next Radio with the synced taste!
+    this.loadInitialFeed('all');
+    if (this.currentTrack) {
+      this.smartRadioQueue = [];
+      this.currentRadioPromise = this.fetchRelatedRadioTracks(this.currentTrack, true);
+    }
+    return profile;
   }
 
   updateYouTubeTasteSyncStatusUI() {

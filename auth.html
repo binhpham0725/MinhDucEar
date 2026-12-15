@@ -465,10 +465,13 @@
             try {
               localStorage.setItem('minhduc_current_user', JSON.stringify(userToSave));
               localStorage.setItem('minhduc_sync_stats', JSON.stringify(statsToSave));
+              if (fbUser && fbUser._ytAccessToken) {
+                sessionStorage.setItem('minhduc_yt_oauth_token', fbUser._ytAccessToken);
+              }
             } catch(e) {}
 
-            showAlert('Đăng nhập Google thành công! Thư viện nhạc YouTube đã đồng bộ.', true);
-            setTimeout(() => { window.location.href = accountUrl; }, 600);
+            showAlert('Đăng nhập Google thành công! Đang tự động đồng bộ Gu Nhạc YouTube...', true);
+            setTimeout(() => { window.location.href = 'index.html'; }, 600);
             return;
           }
         }
