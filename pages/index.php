@@ -1,4 +1,4 @@
-<!DOCTYPE html><html class="dark" lang="en" style=""><head>
+<!DOCTYPE html><html class="dark" lang="vi"><head>
 <script>
   (function() {
     try {
@@ -33,883 +33,8 @@
   <script src="https://www.youtube.com/iframe_api"></script>
   <!-- Bootstrap 5.3.3 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"><style>
-/* ══════════════════════════════════════════════════════════
-   LIGHT MODE DESIGN SYSTEM – MinhDucEar Pro
-   Palette matched directly to user reference image:
-     Primary   : Electric Violet #7c3aed / #8b5cf6
-     Secondary : Vibrant Cyan/Teal #0891b2 / #06b6d4
-     Tertiary  : Rose Pink #e11d48 / #f43f5e
-     Surface   : Clean Pure White #ffffff & Soft Pearl Lavender #f8f7fd
-     Sub-panel : Crisp White #ffffff / Tint #f4f2fb
-     Text Main : Slate-900 Navy #0f172a / #1e1b4b
-     Text Sub  : Slate-600 #475569 / #64748b
-     Borders   : Soft Lavender-Gray rgba(216, 210, 240, 0.7) / rgba(226, 232, 240, 0.8)
-   ══════════════════════════════════════════════════════════ */
-
-html.light {
-  color-scheme: light;
-}
-
-/* ── Page Background ─────────────────────────────────────── */
-html.light body {
-  background: #f8f7fd !important;
-  color: #0f172a !important;
-}
-
-/* ── Ambient decorative blobs ────────────────────────────── */
-html.light .bg-primary-container\/10 {
-  background-color: rgba(124, 58, 237, 0.05) !important;
-}
-html.light .bg-secondary\/10 {
-  background-color: rgba(6, 182, 212, 0.05) !important;
-}
-html.light .bg-tertiary-container\/10 {
-  background-color: rgba(244, 63, 94, 0.04) !important;
-}
-
-/* ── Header ──────────────────────────────────────────────── */
-html.light header {
-  background: rgba(255, 255, 255, 0.94) !important;
-  backdrop-filter: blur(20px) !important;
-  border-bottom-color: rgba(226, 232, 240, 0.8) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
-}
-
-/* ── Sidebar (Left) ──────────────────────────────────────── */
-html.light aside:not(.w-80) {
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(20px) !important;
-  border-right-color: rgba(226, 232, 240, 0.8) !important;
-  box-shadow: 2px 0 12px rgba(124, 58, 237, 0.03) !important;
-}
-
-/* ── Player Footer ───────────────────────────────────────── */
-html.light footer {
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: blur(24px) !important;
-  border-top-color: rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 -4px 20px rgba(124, 58, 237, 0.05) !important;
-}
-
-/* ── Surface tokens & Tailwind opacity overrides ─────────── */
-html.light .bg-surface,
-html.light .bg-surface-dim,
-html.light .bg-surface-dim\/30,
-html.light .bg-surface-dim\/40,
-html.light .bg-surface-dim\/70 {
-  background-color: #f8f7fd !important;
-}
-
-html.light .bg-surface-container-lowest,
-html.light .bg-surface-container-lowest\/90 {
-  background-color: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.7) !important;
-}
-
-html.light .bg-surface-container-low,
-html.light .bg-surface-container-low\/80,
-html.light .bg-surface-container-low\/90 {
-  background-color: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-}
-
-html.light .bg-surface-container,
-html.light .bg-surface-container\/80 {
-  background-color: #f8f7fd !important;
-}
-
-html.light .bg-surface-container-high,
-html.light .bg-surface-container-high\/60,
-html.light .bg-surface-container-high\/80 {
-  background-color: #fcfbff !important;
-  border-color: rgba(226, 232, 240, 0.9) !important;
-}
-
-html.light .bg-surface-container-highest {
-  background-color: #f1f0fa !important;
-}
-
-/* ── Black/dark translucent overrides (Fix black box bug) ── */
-html.light .bg-black,
-html.light .bg-black\/20,
-html.light .bg-black\/30,
-html.light .bg-black\/40,
-html.light .bg-black\/50,
-html.light .bg-black\/60,
-html.light .bg-black\/70,
-html.light .bg-black\/85,
-html.light .bg-black\/90 {
-  background-color: #f8f7fd !important;
-  border-color: rgba(216, 210, 240, 0.7) !important;
-}
-
-/* ── Typography hierarchy ────────────────────────────────── */
-html.light .text-on-surface,
-html.light h1, html.light h2, html.light h3, html.light h4 {
-  color: #0f172a !important;
-}
-html.light .text-on-surface-variant {
-  color: #475569 !important;
-}
-html.light .text-outline {
-  color: #64748b !important;
-}
-html.light .text-white {
-  color: #0f172a !important;
-}
-html.light .text-gray-400 {
-  color: #64748b !important;
-}
-html.light .text-gray-300 {
-  color: #475569 !important;
-}
-html.light .text-gray-500 {
-  color: #8b80a8 !important;
-}
-html.light p {
-  color: #475569 !important;
-}
-
-/* ── Brand accent tokens ─────────────────────────────────── */
-html.light .text-primary { color: #7c3aed !important; }
-html.light .text-primary\/70 { color: rgba(124, 58, 237, 0.7) !important; }
-html.light .text-primary-container { color: #6d28d9 !important; }
-html.light .text-on-primary-container { color: #5b21b6 !important; }
-html.light .text-inverse-primary { color: #8b5cf6 !important; }
-html.light .text-secondary { color: #0891b2 !important; }
-html.light .text-secondary-container { color: #0e7490 !important; }
-html.light font[color="#54d8e8"] { color: #0891b2 !important; }
-html.light .text-tertiary { color: #e11d48 !important; }
-html.light .text-tertiary-container { color: #be185d !important; }
-
-/* ── Background accents ──────────────────────────────────── */
-html.light .bg-primary { background-color: #7c3aed !important; }
-html.light .bg-primary-container {
-  background: linear-gradient(135deg, #7c3aed, #8b5cf6) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35) !important;
-}
-html.light .bg-primary-container text,
-html.light .bg-primary-container span,
-html.light .bg-primary-container svg {
-  color: #ffffff !important;
-  fill: #ffffff !important;
-}
-html.light .bg-primary-container\/20,
-html.light .bg-primary-container\/30 {
-  background-color: #f3e8ff !important;
-  color: #7c3aed !important;
-  border-color: rgba(124, 58, 237, 0.25) !important;
-}
-html.light .bg-primary\/10 {
-  background-color: #f3e8ff !important;
-  color: #7c3aed !important;
-  border-color: rgba(124, 58, 237, 0.25) !important;
-}
-html.light .bg-primary\/20 { background-color: rgba(124, 58, 237, 0.12) !important; }
-html.light .bg-secondary { background-color: #0891b2 !important; }
-html.light .bg-secondary\/10,
-html.light .bg-secondary\/15,
-html.light .bg-secondary\/20 {
-  background-color: #ccfbf1 !important;
-  color: #0d9488 !important;
-  border-color: rgba(13, 148, 136, 0.3) !important;
-}
-html.light .bg-secondary\/40,
-html.light .bg-secondary\/50,
-html.light .bg-secondary\/60 {
-  background-color: #06b6d4 !important;
-}
-html.light .bg-secondary-container {
-  background-color: #ccfbf1 !important;
-  color: #0d9488 !important;
-}
-html.light .bg-tertiary\/10,
-html.light .bg-tertiary-container\/10 {
-  background-color: #ffe4e6 !important;
-  color: #e11d48 !important;
-  border-color: rgba(225, 29, 72, 0.3) !important;
-}
-
-/* ── Border tokens ───────────────────────────────────────── */
-html.light .border-primary { border-color: #7c3aed !important; }
-html.light .border-primary\/30,
-html.light .border-primary\/40,
-html.light .border-primary\/50 {
-  border-color: rgba(124, 58, 237, 0.30) !important;
-}
-html.light .border-secondary { border-color: #0891b2 !important; }
-html.light .border-secondary\/40,
-html.light .border-secondary\/50 {
-  border-color: rgba(8, 145, 178, 0.35) !important;
-}
-html.light .border-outline-variant\/30,
-html.light .border-outline-variant\/40 {
-  border-color: rgba(226, 232, 240, 0.8) !important;
-}
-html.light .border-white\/5,
-html.light .border-white\/10,
-html.light .border-white\/15 {
-  border-color: rgba(226, 232, 240, 0.8) !important;
-}
-
-/* ── Pixel aesthetic ─────────────────────────────────────── */
-html.light .pixel-btn {
-  box-shadow: 2px 2px 0px 0px rgba(124, 58, 237, 0.18) !important;
-}
-html.light .pixel-btn:hover {
-  box-shadow: 3px 3px 0px 0px rgba(124, 58, 237, 0.25) !important;
-}
-html.light .pixel-border {
-  border-color: rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 2px 2px 0px 0px rgba(124, 58, 237, 0.08) !important;
-}
-html.light .pixel-border-sm {
-  border-color: rgba(216, 210, 240, 0.7) !important;
-  box-shadow: none !important;
-}
-
-/* ── Master Play Button ──────────────────────────────────── */
-html.light .text-on-primary { color: #ffffff !important; }
-html.light #btn-master-play {
-  background: linear-gradient(135deg, #7c3aed, #8b5cf6) !important;
-  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4) !important;
-  border: none !important;
-}
-html.light #btn-master-play polygon,
-html.light #btn-master-play rect { fill: #ffffff !important; }
-html.light #hero-play-btn polygon,
-html.light #hero-play-btn rect   { fill: #ffffff !important; }
-
-/* ── Featured Hero Section ───────────────────────────────── */
-html.light section.rounded-xl {
-  background: #ffffff !important;
-  border: 1px solid rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.05) !important;
-}
-
-/* Hero Rank & Indicators Bar */
-html.light section.rounded-xl .bg-surface-container-lowest\/90 {
-  background-color: #f8f7fd !important;
-  border: 1px solid rgba(216, 210, 240, 0.7) !important;
-}
-html.light section.rounded-xl .bg-surface-container-high {
-  background-color: #ede9fe !important;
-  border: 1px solid rgba(167, 139, 250, 0.3) !important;
-}
-html.light #hero-trending-rank {
-  color: #0891b2 !important;
-}
-html.light #hero-play-btn {
-  background: linear-gradient(135deg, #7c3aed, #8b5cf6) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35) !important;
-}
-html.light #hero-save-album-btn {
-  background: #ffffff !important;
-  border: 1px solid rgba(216, 210, 240, 0.9) !important;
-  color: #475569 !important;
-}
-html.light #hero-save-album-btn:hover {
-  background: #f8fafc !important;
-  color: #0f172a !important;
-}
-html.light .hero-album-dot.bg-white\/20 {
-  background-color: rgba(148, 163, 184, 0.3) !important;
-}
-html.light .hero-album-dot.bg-secondary {
-  background-color: #06b6d4 !important;
-  box-shadow: 0 0 8px rgba(6, 182, 212, 0.6) !important;
-}
-
-/* ── Music Cards ─────────────────────────────────────────── */
-html.light .music-card-item {
-  background: #ffffff !important;
-  border: 1px solid rgba(226, 232, 240, 0.9) !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
-  backdrop-filter: none !important;
-}
-html.light .music-card-item:hover {
-  background: #ffffff !important;
-  border-color: rgba(124, 58, 237, 0.5) !important;
-  box-shadow: 0 8px 25px rgba(124, 58, 237, 0.12) !important;
-  transform: translateY(-2px);
-}
-html.light .music-card-item .border-white\/5,
-html.light .music-card-item .border-white\/10 {
-  border-color: rgba(226, 232, 240, 0.8) !important;
-}
-html.light .music-card-item .bg-white\/5 {
-  background-color: #f1f5f9 !important;
-  color: #475569 !important;
-  border-color: rgba(203, 213, 225, 0.6) !important;
-}
-
-/* ── Explore, Album, Favorites, History cards ────────────── */
-html.light .explore-trend-card,
-html.light .album-card {
-  background: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
-}
-html.light .explore-trend-card:hover,
-html.light .album-card:hover {
-  border-color: #7c3aed !important;
-  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.12) !important;
-}
-html.light .explore-artist-btn {
-  background-color: #f8f7fd !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-  color: #475569 !important;
-}
-html.light .explore-artist-btn:hover {
-  background-color: #f3e8ff !important;
-  border-color: #7c3aed !important;
-  color: #7c3aed !important;
-}
-html.light .fav-track-row,
-html.light .history-track-row {
-  background: #ffffff !important;
-  border-color: rgba(226, 232, 240, 0.8) !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02) !important;
-}
-html.light .fav-track-row:hover,
-html.light .history-track-row:hover {
-  background: #f8f7fd !important;
-  border-color: rgba(124, 58, 237, 0.4) !important;
-}
-
-/* ── Track rows (album detail) ───────────────────────────── */
-html.light .track-row-item {
-  background: #ffffff !important;
-  border-color: rgba(226, 232, 240, 0.8) !important;
-}
-html.light .track-row-item:hover {
-  background: #f8f7fd !important;
-  border-color: rgba(124, 58, 237, 0.3) !important;
-}
-
-/* ── Right sidebar panel (w-80) ──────────────────────────── */
-html.light aside.w-80 {
-  background: rgba(255, 255, 255, 0.75) !important;
-  backdrop-filter: blur(20px) !important;
-  border-left: 1px solid rgba(226, 232, 240, 0.8) !important;
-}
-html.light aside.w-80 > div {
-  background: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03) !important;
-}
-
-/* Weekly chart inside stats widget */
-html.light aside.w-80 .bg-surface-container-lowest\/90 {
-  background-color: #ffffff !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-}
-html.light aside.w-80 .bg-black\/70 {
-  background-color: #f8f7fd !important;
-  border: 1px solid rgba(216, 210, 240, 0.7) !important;
-}
-
-/* TOP 3 list inside right sidebar */
-html.light aside.w-80 .bg-surface-container-high\/60 {
-  background-color: #ffffff !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-}
-html.light aside.w-80 .bg-surface-container-high\/60:hover {
-  background-color: #f8f7fd !important;
-}
-
-/* VỪA PHÁT list items */
-html.light aside.w-80 .overflow-y-auto .flex.items-center.justify-between {
-  background-color: #ffffff !important;
-  border: 1px solid rgba(226, 232, 240, 0.8) !important;
-}
-html.light aside.w-80 .overflow-y-auto .flex.items-center.justify-between:hover {
-  background-color: #f8f7fd !important;
-}
-
-/* ── Sidebar Nav active & hover ──────────────────────────── */
-html.light .sidebar-nav-item.bg-primary-container,
-html.light a.bg-primary-container {
-  background: linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35) !important;
-}
-html.light .sidebar-nav-item.bg-primary-container span,
-html.light .sidebar-nav-item.bg-primary-container svg {
-  color: #ffffff !important;
-  fill: #ffffff !important;
-}
-html.light .sidebar-nav-item:hover:not(.bg-primary-container) {
-  background-color: rgba(124, 58, 237, 0.06) !important;
-  color: #7c3aed !important;
-}
-
-/* Inactive nav icon colors matched to user image */
-html.light #nav-home:not(.bg-primary-container) span { color: #7c3aed !important; }
-html.light #nav-explore:not(.bg-primary-container) span { color: #0891b2 !important; }
-html.light #nav-search:not(.bg-primary-container) span { color: #64748b !important; }
-html.light #nav-favorites:not(.bg-primary-container) span { color: #e11d48 !important; }
-html.light #nav-history:not(.bg-primary-container) span { color: #0891b2 !important; }
-html.light #nav-albums:not(.bg-primary-container) span { color: #7c3aed !important; }
-
-/* ── Sidebar labels & playlists ──────────────────────────── */
-html.light #sidebar-playlists-container a { color: #475569 !important; }
-html.light #sidebar-playlists-container a:hover {
-  background-color: rgba(124, 58, 237, 0.06) !important;
-  color: #7c3aed !important;
-}
-html.light #sidebar-user-profile-btn {
-  background: #f4f2fb !important;
-  border: 1px solid rgba(216, 210, 240, 0.8) !important;
-}
-html.light #sidebar-user-profile-btn:hover {
-  background: #ede9fe !important;
-}
-
-/* ── Search bar ──────────────────────────────────────────── */
-html.light input#global-search-input {
-  background-color: #f1f4f9 !important;
-  color: #0f172a !important;
-  border: 1px solid rgba(203, 213, 225, 0.8) !important;
-  box-shadow: none !important;
-}
-html.light input#global-search-input::placeholder { color: #94a3b8 !important; }
-html.light input#global-search-input:focus {
-  border-color: #7c3aed !important;
-  background-color: #ffffff !important;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12) !important;
-}
-html.light #search-quick-dropdown {
-  background: #ffffff !important;
-  border: 1px solid rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08) !important;
-}
-html.light #view-search { background-color: #f8f7fd !important; }
-html.light #view-search-input {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border: 1px solid rgba(203, 213, 225, 0.8) !important;
-}
-
-/* ── Album Hero Banner ───────────────────────────────────── */
-html.light #view-album-detail .p-6.rounded-2xl {
-  background: #ffffff !important;
-  border: 1px solid rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.05) !important;
-}
-
-/* ── Views backgrounds ───────────────────────────────────── */
-html.light #view-explore,
-html.light #view-favorites,
-html.light #view-history,
-html.light #view-albums,
-html.light #view-album-detail {
-  background: #f8f7fd !important;
-}
-
-/* ── Player controls ─────────────────────────────────────── */
-html.light #player-seekbar { background-color: #ede9fe !important; }
-html.light #player-volume-bar { background-color: #ede9fe !important; }
-html.light #footer-vinyl {
-  background-color: #ffffff !important;
-  border-color: rgba(124, 58, 237, 0.4) !important;
-  box-shadow: 0 0 15px rgba(124, 58, 237, 0.2) !important;
-}
-html.light #footer-track-badge {
-  background-color: #f3e8ff !important;
-  color: #7c3aed !important;
-  border: 1px solid rgba(124, 58, 237, 0.25) !important;
-}
-
-/* ── Account & Modal areas ───────────────────────────────── */
-html.light #view-account { background-color: #f8f7fd !important; }
-html.light #view-account .bg-\[\#121217\],
-html.light #view-account .bg-\[\#181822\],
-html.light #view-account .bg-\[\#1e1e2c\],
-html.light #view-account .bg-\[\#1e1e28\] {
-  background-color: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.04) !important;
-}
-html.light #view-account .text-white { color: #0f172a !important; }
-html.light #view-account .text-gray-300 { color: #475569 !important; }
-html.light #view-account .text-gray-400 { color: #64748b !important; }
-html.light #view-account .bg-black\/40,
-html.light #view-account .bg-black\/50,
-html.light #view-account .bg-black\/60 {
-  background-color: #f8f7fd !important;
-  border-color: rgba(216, 210, 240, 0.7) !important;
-}
-html.light #view-account input {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: rgba(203, 213, 225, 0.8) !important;
-}
-html.light #view-account input:focus {
-  border-color: #7c3aed !important;
-  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15) !important;
-}
-html.light #view-account .border-white\/10,
-html.light #view-account .border-white\/15 {
-  border-color: rgba(226, 232, 240, 0.8) !important;
-}
-
-/* ── Google Sign-in Modal ────────────────────────────────── */
-html.light #google-signin-modal .bg-\[\#14141d\] {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12) !important;
-}
-html.light #google-signin-modal .text-white { color: #0f172a !important; }
-html.light #google-signin-modal .text-gray-300,
-html.light #google-signin-modal .text-gray-400 { color: #64748b !important; }
-html.light #google-signin-modal input {
-  background-color: #f8f7fd !important;
-  color: #0f172a !important;
-  border-color: rgba(203, 213, 225, 0.8) !important;
-}
-
-/* ── Playlist Add Modal ──────────────────────────────────── */
-html.light #modal-add-to-playlist .bg-\[\#14141d\] {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12) !important;
-}
-html.light #modal-add-to-playlist .text-white { color: #0f172a !important; }
-
-/* ── Bootstrap modals ────────────────────────────────────── */
-html.light .modal-content.cyber-modal {
-  background: #ffffff !important;
-  border: 2px solid rgba(124, 58, 237, 0.3) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08) !important;
-  color: #0f172a !important;
-}
-
-/* ── Cyber inputs ────────────────────────────────────────── */
-html.light .cyber-input {
-  background: #ffffff !important;
-  border-color: rgba(203, 213, 225, 0.8) !important;
-  color: #0f172a !important;
-}
-html.light .cyber-input:focus {
-  border-color: #7c3aed !important;
-  box-shadow: 0 0 8px rgba(124, 58, 237, 0.2) !important;
-}
-
-/* ── Offcanvas ───────────────────────────────────────────── */
-html.light .offcanvas.cyber-offcanvas {
-  background: #ffffff !important;
-  border-right: 2px solid rgba(216, 210, 240, 0.8) !important;
-  color: #0f172a !important;
-}
-
-/* ── Custom scrollbar ────────────────────────────────────── */
-html.light .custom-scroll::-webkit-scrollbar-track { background: #f8f7fd; }
-html.light .custom-scroll::-webkit-scrollbar-thumb { background: rgba(124, 58, 237, 0.25); border-radius: 3px; }
-html.light .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(124, 58, 237, 0.45); }
-
-/* ── Mobile bottom dock ──────────────────────────────────── */
-html.light .mobile-bottom-dock {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border-top: 1px solid rgba(226, 232, 240, 0.8) !important;
-}
-html.light .mobile-dock-btn { color: #64748b !important; }
-html.light .mobile-dock-btn.active,
-html.light .mobile-dock-btn:hover { color: #7c3aed !important; }
-
-/* ── Mobile mini player ──────────────────────────────────── */
-html.light .mobile-mini-player {
-  background: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.1) !important;
-}
-
-/* ── Global dark bg hex overrides ────────────────────────── */
-html.light .bg-\[\#0e0e10\],
-html.light .bg-\[\#0e0e12\],
-html.light .bg-\[\#121217\],
-html.light .bg-\[\#14141d\],
-html.light .bg-\[\#14141e\]\/95,
-html.light .bg-\[\#15151b\],
-html.light .bg-\[\#15151e\]\/80,
-html.light .bg-\[\#181822\],
-html.light .bg-\[\#1c1c28\],
-html.light .bg-\[\#1e1e28\],
-html.light .bg-\[\#1e1e2c\],
-html.light .bg-\[\#252538\],
-html.light .bg-\[\#282836\] {
-  background-color: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-}
-
-/* ── Lyric line highlight ────────────────────────────────── */
-html.light .lyric-line.active {
-  color: #0891b2 !important;
-  background: rgba(8, 145, 178, 0.08) !important;
-  text-shadow: none !important;
-}
-
-/* ── Right Media Player, Lyrics & Floating Lyrics Pill ─────────────────── */
-#right-player-lyrics-status {
-  display: none !important;
-}
-
-/* Dark mode styling for right lyrics lines */
-.right-lyric-line {
-  margin: 3px 6px !important;
-  padding: 6px 14px !important;
-  border-radius: 12px !important;
-  border: 1.5px solid transparent !important;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
-  line-height: 1.45 !important;
-  color: rgba(255, 255, 255, 0.72) !important;
-  font-size: 13.5px !important;
-  font-weight: 500 !important;
-}
-
-.right-lyric-line:hover {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-}
-
-.right-lyric-line.active-lyric {
-  color: #ffffff !important;
-  background: rgba(84, 216, 232, 0.22) !important;
-  border: 1.5px solid rgba(84, 216, 232, 0.85) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 0 18px rgba(84, 216, 232, 0.4), inset 0 0 6px rgba(84, 216, 232, 0.15) !important;
-  text-shadow: 0 0 12px rgba(84, 216, 232, 0.9), 0 0 24px rgba(84, 216, 232, 0.5) !important;
-  font-weight: 800 !important;
-  font-size: 14.5px !important;
-}
-
-/* Light mode styling for Right Media Player rectangular card */
-html.light #right-player-media-card,
-html.light .right-player-card {
-  background: rgba(255, 255, 255, 0.94) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  border: 1.5px solid rgba(216, 210, 240, 0.85) !important;
-  box-shadow: 0 10px 30px -5px rgba(124, 58, 237, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04) !important;
-}
-
-html.light #right-player-title {
-  color: #0f172a !important;
-}
-
-html.light #right-player-artist {
-  color: #7c3aed !important;
-}
-
-html.light #right-player-curtime,
-html.light #right-player-duration {
-  color: #64748b !important;
-}
-
-html.light #right-player-progressbar {
-  background-color: rgba(124, 58, 237, 0.12) !important;
-}
-
-html.light #right-player-media-card .border-t {
-  border-color: rgba(226, 232, 240, 0.8) !important;
-}
-
-html.light #sidebar-media-player .border-b {
-  border-color: rgba(226, 232, 240, 0.8) !important;
-}
-
-html.light #btn-close-right-player {
-  background: rgba(0, 0, 0, 0.05) !important;
-  color: #64748b !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
-}
-html.light #btn-close-right-player:hover {
-  background: rgba(0, 0, 0, 0.1) !important;
-  color: #0f172a !important;
-}
-
-/* Light mode styling for Right Lyrics Box */
-html.light .right-player-lyrics-box,
-html.light #sidebar-media-player .min-h-\[200px\],
-html.light #sidebar-media-player > div.flex-1 {
-  background: rgba(255, 255, 255, 0.94) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  border: 1.5px solid rgba(216, 210, 240, 0.85) !important;
-  box-shadow: 0 10px 30px -5px rgba(124, 58, 237, 0.08), 0 4px 12px rgba(0, 0, 0, 0.04) !important;
-}
-
-html.light .right-player-lyrics-box .border-b {
-  border-color: rgba(226, 232, 240, 0.8) !important;
-}
-
-html.light .right-lyric-line {
-  color: #64748b !important;
-}
-
-html.light .right-lyric-line:hover {
-  color: #0f172a !important;
-  background: rgba(124, 58, 237, 0.04) !important;
-}
-
-html.light .right-lyric-line.active-lyric {
-  color: #7c3aed !important;
-  background: rgba(124, 58, 237, 0.09) !important;
-  border: 1.5px solid rgba(124, 58, 237, 0.45) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.14) !important;
-  text-shadow: none !important;
-  font-weight: 700 !important;
-}
-
-/* Dark mode styling for Floating Lyrics Pill (Mini Karaoke Bar) */
-#floating-lyrics-panel {
-  position: fixed !important;
-  left: 50% !important;
-  transform: translateX(-50%) translateY(16px);
-  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
-  z-index: 999 !important;
-  max-width: min(94vw, 600px) !important;
-  background: rgba(18, 18, 24, 0.96) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  border: 1.5px solid rgba(84, 216, 232, 0.75) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), 0 0 22px rgba(84, 216, 232, 0.4) !important;
-}
-
-#floating-lyrics-panel.translate-y-0 {
-  transform: translateX(-50%) translateY(0) !important;
-}
-
-#floating-lyrics-panel.translate-y-4 {
-  transform: translateX(-50%) translateY(16px) !important;
-}
-
-#floating-lyrics-single-line {
-  color: #ffffff !important;
-  font-weight: 700 !important;
-  font-size: 14px !important;
-  letter-spacing: 0.02em !important;
-  text-shadow: 0 0 12px rgba(84, 216, 232, 0.9), 0 0 24px rgba(84, 216, 232, 0.45) !important;
-}
-
-#btn-close-floating-lyrics {
-  color: rgba(255, 255, 255, 0.75) !important;
-}
-#btn-close-floating-lyrics:hover {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.1) !important;
-}
-
-/* Light mode styling for Floating Lyrics Pill (Mini Karaoke Bar) */
-html.light #floating-lyrics-panel {
-  background: rgba(255, 255, 255, 0.94) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  border: 1.5px solid rgba(124, 58, 237, 0.35) !important;
-  box-shadow: 0 12px 36px -4px rgba(124, 58, 237, 0.18), 0 4px 16px rgba(0, 0, 0, 0.08) !important;
-  color: #0f172a !important;
-}
-
-html.light #floating-lyrics-single-line {
-  color: #7c3aed !important;
-  font-weight: 700 !important;
-  drop-shadow: 0 1px 2px rgba(124, 58, 237, 0.15) !important;
-  text-shadow: none !important;
-}
-
-html.light #btn-close-floating-lyrics {
-  color: #64748b !important;
-  background: rgba(0, 0, 0, 0.05) !important;
-  border-radius: 9999px !important;
-  padding: 2px 6px !important;
-}
-html.light #btn-close-floating-lyrics:hover {
-  color: #0f172a !important;
-  background: rgba(0, 0, 0, 0.1) !important;
-}
-
-/* ── Smooth global transitions ───────────────────────────── */
-header, aside, footer, main, section,
-.music-card-item, .album-card, .explore-trend-card,
-.fav-track-row, .history-track-row, .track-row-item,
-button, input, .sidebar-nav-item,
-#right-player-media-card, .right-player-lyrics-box, #floating-lyrics-panel {
-  transition:
-    background-color 0.2s ease,
-    background 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease !important;
-}
-
-/* ── Bootstrap 5 Harmonization & Mobile Utilities ───────── */
-#mobile-player-offcanvas,
-.offcanvas.offcanvas-bottom#mobile-player-offcanvas {
-  --bs-offcanvas-height: 96vh !important;
-  height: 96vh !important;
-  max-height: 96vh !important;
-  top: 4vh !important;
-  bottom: 0 !important;
-  border-top-left-radius: 1.5rem !important;
-  border-top-right-radius: 1.5rem !important;
-  background-color: #131316 !important;
-  color: #e5e1e5 !important;
-  border-color: rgba(73, 69, 82, 0.4) !important;
-}
-a {
-  text-decoration: none !important;
-  color: inherit !important;
-}
-p, h1, h2, h3, h4, h5, h6 {
-  margin-bottom: 0;
-}
-button:focus, input:focus, select:focus, textarea:focus {
-  outline: none !important;
-  box-shadow: none !important;
-}
-.offcanvas {
-  background-color: #131316 !important;
-  color: #e5e1e5 !important;
-  border-color: rgba(73, 69, 82, 0.4) !important;
-}
-html.light .offcanvas {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-}
-.offcanvas-backdrop.show {
-  opacity: 0.75 !important;
-  backdrop-filter: blur(8px) !important;
-  background-color: rgba(0, 0, 0, 0.6) !important;
-}
-html.light .offcanvas-backdrop.show {
-  background-color: rgba(15, 23, 42, 0.4) !important;
-}
-.btn-close-white {
-  filter: invert(1) grayscale(100%) brightness(200%);
-}
-html.light .btn-close-white {
-  filter: none !important;
-}
-.mobile-dock-btn.active {
-  color: #54d8e8 !important;
-}
-html.light .mobile-dock-btn.active {
-  color: #7c3aed !important;
-}
-html.light #mobile-bottom-dock {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-}
-
-</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+<meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0" name="viewport"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Press+Start+2P&amp;family=Silkscreen:wght@400;700&amp;family=VT323&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
   darkMode: "class",
   theme: {
     extend: {
@@ -1011,40 +136,82 @@ html.light #mobile-bottom-dock {
       }
     }
   }
-}</script><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;family=Silkscreen:wght@400;700&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=VT323&amp;display=swap" rel="stylesheet"><style>.font-vt323{font-family:'VT323',monospace;image-rendering:pixelated;}.pixel-icon{shape-rendering:crispEdges;image-rendering:pixelated;display:inline-block;vertical-align:middle;}.pixel-btn{box-shadow:3px 3px 0px 0px #000;image-rendering:pixelated;transition:all 0.1s steps(2);}.pixel-btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0px 0px #000;}.pixel-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0px 0px #000;}</style><style>.font-pixel{font-family:'Press Start 2P',monospace;image-rendering:pixelated;}.font-silkscreen{font-family:'Silkscreen',monospace;}.pixel-border{box-shadow:3px 3px 0px 0px rgba(0,0,0,0.8),3px 3px 0px 1px rgba(167,139,250,0.4);border:2px solid #353437;image-rendering:pixelated;}.pixel-border-sm{box-shadow:2px 2px 0px 0px #000;border:1px solid #494552;}.pixel-border-primary{box-shadow:3px 3px 0px 0px #000,4px 4px 0px 0px #a78bfa;border:2px solid #cebdff;}.pixel-border-secondary{box-shadow:3px 3px 0px 0px #000,4px 4px 0px 0px #54d8e8;border:2px solid #54d8e8;}</style>
+}</script>
 <style>
-@keyframes bounceEQ {
-  0% { height: 4px; }
-  50% { height: 18px; }
-  100% { height: 26px; }
-}
-.eq-bar-anim { transition: height 0.15s ease; }
-</style>
+/* ══════════════════════════════════════════════════════════
+   MINHDUCEAR PRO – UNIFIED DESIGN SYSTEM (IMPECCABLE + UNSLOP)
+   Preserves Retro-Pixel Cyberpunk Dark Glassmorphism + Crisp Light Mode
+   ══════════════════════════════════════════════════════════ */
 
-<style>
+/* ── Typography & Pixel Primitives ──────────────────────── */
+.font-vt323 { font-family: 'VT323', monospace; image-rendering: pixelated; }
+.font-pixel { font-family: 'Press Start 2P', monospace; image-rendering: pixelated; }
+.font-silkscreen { font-family: 'Silkscreen', 'JetBrains Mono', monospace; }
+.font-cyber-vi {
+  font-family: 'Chakra Petch', 'JetBrains Mono', 'Inter', sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.pixel-icon { shape-rendering: crispEdges; image-rendering: pixelated; display: inline-block; vertical-align: middle; }
+.pixel-btn {
+  box-shadow: 3px 3px 0px 0px #000;
+  image-rendering: pixelated;
+  transition: transform 0.1s steps(2), box-shadow 0.1s steps(2), background-color 0.15s ease, border-color 0.15s ease;
+}
+.pixel-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0px 0px #000; }
+.pixel-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px 0px #000; }
+.pixel-border {
+  box-shadow: 3px 3px 0px 0px rgba(0, 0, 0, 0.8), 3px 3px 0px 1px rgba(167, 139, 250, 0.35);
+  border: 2px solid #353437;
+  image-rendering: pixelated;
+}
+.pixel-border-sm { box-shadow: 2px 2px 0px 0px #000; border: 1px solid #494552; }
+.pixel-border-primary { box-shadow: 3px 3px 0px 0px #000, 4px 4px 0px 0px #a78bfa; border: 2px solid #cebdff; }
+.pixel-border-secondary { box-shadow: 3px 3px 0px 0px #000, 4px 4px 0px 0px #54d8e8; border: 2px solid #54d8e8; }
+
+/* ── Bootstrap Harmonization & Accessible Keyboard Focus ── */
+a { text-decoration: none !important; color: inherit !important; }
+p, h1, h2, h3, h4, h5, h6 { margin-bottom: 0; }
+button:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid #54d8e8 !important;
+  outline-offset: 2px !important;
+}
+html.light button:focus-visible,
+html.light input:focus-visible,
+html.light select:focus-visible,
+html.light textarea:focus-visible,
+html.light a:focus-visible,
+html.light [role="button"]:focus-visible {
+  outline-color: #7c3aed !important;
+}
+
+/* ── GPU-Composited Animations (No Layout Thrashing) ────── */
 @keyframes spinSlow {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-.animate-spin-slow {
-  animation: spinSlow 12s linear infinite;
-}
-.vinyl-paused {
-  animation-play-state: paused !important;
-}
-.vinyl-running {
-  animation-play-state: running !important;
-}
-</style>
+.animate-spin-slow { animation: spinSlow 12s linear infinite; }
+.vinyl-paused { animation-play-state: paused !important; }
+.vinyl-running { animation-play-state: running !important; }
 
-<style>
 @keyframes waveEQ {
-  0% { height: 4px; }
-  35% { height: 22px; }
-  70% { height: 10px; }
-  100% { height: 26px; }
+  0%   { transform: scaleY(0.22); }
+  35%  { transform: scaleY(0.88); }
+  70%  { transform: scaleY(0.45); }
+  100% { transform: scaleY(1); }
 }
-
 .trending-eq-bar {
   animation: waveEQ 1.3s ease-in-out infinite alternate !important;
   transform-origin: bottom;
@@ -1056,538 +223,28 @@ html.light #mobile-bottom-dock {
 .trending-eq-bar:nth-child(5) { animation-delay: 0.4s !important; }
 .trending-eq-bar:nth-child(6) { animation-delay: 0.65s !important; }
 
-/* Custom Sleek Scrollbar for Main Workspace */
-.custom-scroll::-webkit-scrollbar {
-  display: block !important;
-  width: 6px;
-}
-.custom-scroll::-webkit-scrollbar-track {
-  background: rgba(19, 19, 22, 0.4);
-}
-.custom-scroll::-webkit-scrollbar-thumb {
-  background: rgba(167, 139, 250, 0.35);
-  border-radius: 9999px;
-}
-.custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(167, 139, 250, 0.65);
-}
-</style>
+.eq-bar-anim { transition: transform 0.15s ease; transform-origin: bottom; }
 
-<style>
-/* ══════════════════════════════════════════════════════════
-   LIGHT MODE DESIGN SYSTEM – MinhDucEar Pro
-   Palette extracted from dark mode hues:
-     Primary  : Violet  #6d28d9 / #7c3aed / #a78bfa
-     Secondary: Teal    #0891b2 / #0ea5e9 / #22d3ee
-     Tertiary : Rose    #be185d / #ec4899 / #f9a8d4
-     Surface  : Warm pearl whites & soft lavender
-     Text     : Deep navy #1a1730 / #2d2747
-   ══════════════════════════════════════════════════════════ */
+/* ── Scrollbars & Mood Filter Bar ───────────────────────── */
+.custom-scroll::-webkit-scrollbar { display: block !important; width: 6px; height: 6px; }
+.custom-scroll::-webkit-scrollbar-track { background: rgba(19, 19, 22, 0.4); }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.35); border-radius: 9999px; }
+.custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(167, 139, 250, 0.65); }
 
-html.light {
-  color-scheme: light;
+.mood-scroll-bar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.mood-scroll-bar::-webkit-scrollbar {
+  display: none;
+  height: 0;
 }
 
-/* ── Page Background ─────────────────────────────────────── */
-html.light body {
-  background: linear-gradient(145deg, #f3f0ff 0%, #eef2ff 30%, #f0fafb 60%, #fdf4ff 100%) !important;
-  color: #1a1730 !important;
-}
+/* Generous invisible touch hit area for compact hero dots */
+.hero-album-dot { position: relative; }
+.hero-album-dot::after { content: ''; position: absolute; inset: -10px -4px; }
 
-/* ── Ambient decorative blobs ────────────────────────────── */
-html.light .bg-primary-container\/10 {
-  background-color: rgba(109, 40, 217, 0.07) !important;
-}
-html.light .bg-secondary\/10 {
-  background-color: rgba(8, 145, 178, 0.07) !important;
-}
-html.light .bg-tertiary-container\/10 {
-  background-color: rgba(190, 24, 93, 0.05) !important;
-}
-
-/* ── Header ──────────────────────────────────────────────── */
-html.light header {
-  background: rgba(250, 249, 255, 0.90) !important;
-  backdrop-filter: blur(24px) !important;
-  border-bottom-color: rgba(167, 139, 250, 0.25) !important;
-  box-shadow: 0 1px 0 rgba(109, 40, 217, 0.08), 0 4px 20px rgba(109, 40, 217, 0.04) !important;
-}
-
-/* ── Sidebar ─────────────────────────────────────────────── */
-html.light aside {
-  background: rgba(248, 246, 255, 0.94) !important;
-  backdrop-filter: blur(20px) !important;
-  border-right-color: rgba(167, 139, 250, 0.22) !important;
-  box-shadow: 2px 0 20px rgba(109, 40, 217, 0.04) !important;
-}
-
-/* ── Player Footer ───────────────────────────────────────── */
-html.light footer {
-  background: rgba(252, 251, 255, 0.97) !important;
-  backdrop-filter: blur(24px) !important;
-  border-top-color: rgba(167, 139, 250, 0.28) !important;
-  box-shadow: 0 -4px 30px rgba(109, 40, 217, 0.07), 0 -1px 0 rgba(167, 139, 250, 0.15) !important;
-}
-
-/* ── Surface tokens ──────────────────────────────────────── */
-html.light .bg-surface-dim,
-html.light .bg-surface-dim\/30 {
-  background-color: #f0edfb !important;
-}
-html.light .bg-surface-container-lowest {
-  background-color: #ffffff !important;
-}
-html.light .bg-surface-container-low {
-  background-color: #faf9ff !important;
-}
-html.light .bg-surface-container {
-  background-color: #f3f0fb !important;
-}
-html.light .bg-surface-container-high {
-  background-color: #e9e4f7 !important;
-}
-html.light .bg-surface-container-highest {
-  background-color: #ddd6f3 !important;
-}
-
-/* ── Typography hierarchy ────────────────────────────────── */
-html.light .text-on-surface,
-html.light h1, html.light h2, html.light h3, html.light h4 {
-  color: #1a1730 !important;
-}
-html.light .text-on-surface-variant {
-  color: #3d3558 !important;
-}
-html.light .text-outline {
-  color: #6b5f8c !important;
-}
-html.light .text-white {
-  color: #1a1730 !important;
-}
-html.light .text-gray-400 {
-  color: #5b5080 !important;
-}
-html.light .text-gray-300 {
-  color: #3d3558 !important;
-}
-html.light .text-gray-500 {
-  color: #6b5f8c !important;
-}
-html.light p {
-  color: #3d3558 !important;
-}
-
-/* ── Brand accent tokens ─────────────────────────────────── */
-html.light .text-primary { color: #6d28d9 !important; }
-html.light .text-primary\/70 { color: rgba(109, 40, 217, 0.7) !important; }
-html.light .text-primary-container { color: #4c1d95 !important; }
-html.light .text-on-primary-container { color: #5b21b6 !important; }
-html.light .text-inverse-primary { color: #7c3aed !important; }
-html.light .text-secondary { color: #0891b2 !important; }
-html.light .text-secondary-container { color: #0e7490 !important; }
-html.light font[color="#54d8e8"] { color: #0891b2 !important; }
-html.light .text-tertiary { color: #be185d !important; }
-html.light .text-tertiary-container { color: #9d174d !important; }
-
-/* ── Background accents ──────────────────────────────────── */
-html.light .bg-primary { background-color: #6d28d9 !important; }
-html.light .bg-primary-container {
-  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 16px rgba(109, 40, 217, 0.35) !important;
-}
-html.light .bg-primary-container text,
-html.light .bg-primary-container span,
-html.light .bg-primary-container svg {
-  color: #ffffff !important;
-  fill: #ffffff !important;
-}
-html.light .bg-primary-container\/20 {
-  background-color: rgba(109, 40, 217, 0.10) !important;
-  color: #5b21b6 !important;
-  border-color: rgba(109, 40, 217, 0.25) !important;
-}
-html.light .bg-primary\/10 { background-color: rgba(109, 40, 217, 0.08) !important; }
-html.light .bg-primary\/20 { background-color: rgba(109, 40, 217, 0.14) !important; }
-html.light .bg-primary\/30 { background-color: rgba(109, 40, 217, 0.20) !important; }
-html.light .bg-secondary { background-color: #0891b2 !important; }
-html.light .bg-secondary\/10 {
-  background-color: rgba(8, 145, 178, 0.10) !important;
-  color: #0e7490 !important;
-  border-color: rgba(8, 145, 178, 0.28) !important;
-}
-html.light .bg-secondary\/20 { background-color: rgba(8, 145, 178, 0.14) !important; }
-html.light .bg-secondary\/40 { background-color: rgba(8, 145, 178, 0.35) !important; }
-html.light .bg-secondary\/50 { background-color: rgba(8, 145, 178, 0.45) !important; }
-html.light .bg-secondary\/60 { background-color: rgba(8, 145, 178, 0.55) !important; }
-html.light .bg-secondary-container { background-color: rgba(8, 145, 178, 0.15) !important; }
-html.light .bg-tertiary\/10 {
-  background-color: rgba(190, 24, 93, 0.10) !important;
-  color: #9d174d !important;
-  border-color: rgba(190, 24, 93, 0.28) !important;
-}
-html.light .bg-tertiary-container\/10 { background-color: rgba(190, 24, 93, 0.07) !important; }
-
-/* ── Border tokens ───────────────────────────────────────── */
-html.light .border-primary { border-color: #7c3aed !important; }
-html.light .border-primary\/30 { border-color: rgba(109, 40, 217, 0.30) !important; }
-html.light .border-primary\/40 { border-color: rgba(109, 40, 217, 0.40) !important; }
-html.light .border-primary\/50 { border-color: rgba(109, 40, 217, 0.50) !important; }
-html.light .border-secondary { border-color: #0891b2 !important; }
-html.light .border-secondary\/40 { border-color: rgba(8, 145, 178, 0.40) !important; }
-html.light .border-secondary\/50 { border-color: rgba(8, 145, 178, 0.50) !important; }
-html.light .border-outline-variant\/30 { border-color: rgba(139, 92, 246, 0.20) !important; }
-html.light .border-outline-variant\/40 { border-color: rgba(139, 92, 246, 0.28) !important; }
-html.light .border-white\/5  { border-color: rgba(109, 40, 217, 0.10) !important; }
-html.light .border-white\/10 { border-color: rgba(109, 40, 217, 0.15) !important; }
-html.light .border-white\/15 { border-color: rgba(109, 40, 217, 0.18) !important; }
-
-/* ── Pixel aesthetic ─────────────────────────────────────── */
-html.light .pixel-btn {
-  box-shadow: 3px 3px 0px 0px rgba(109, 40, 217, 0.18) !important;
-}
-html.light .pixel-btn:hover {
-  box-shadow: 4px 4px 0px 0px rgba(109, 40, 217, 0.22) !important;
-}
-html.light .pixel-border {
-  border-color: #c4b5fd !important;
-  box-shadow: 3px 3px 0px 0px rgba(109, 40, 217, 0.15), 3px 3px 0px 1px rgba(109, 40, 217, 0.08) !important;
-}
-html.light .pixel-border-sm {
-  border-color: #c4b5fd !important;
-  box-shadow: 2px 2px 0px 0px rgba(109, 40, 217, 0.12) !important;
-}
-
-/* ── Master Play Button ──────────────────────────────────── */
-html.light .text-on-primary { color: #ffffff !important; }
-html.light #btn-master-play {
-  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
-  box-shadow: 0 4px 20px rgba(109, 40, 217, 0.45), 3px 3px 0px 0px rgba(167, 139, 250, 0.5) !important;
-}
-html.light #btn-master-play polygon,
-html.light #btn-master-play rect { fill: #ffffff !important; }
-html.light #hero-play-btn polygon,
-html.light #hero-play-btn rect   { fill: #ffffff !important; }
-
-/* ── Featured Hero Section ───────────────────────────────── */
-html.light section.rounded-xl {
-  background: linear-gradient(135deg, rgba(255,255,255,0.97) 0%, rgba(243,240,255,0.95) 50%, rgba(240,249,255,0.95) 100%) !important;
-  border: 1px solid rgba(139, 92, 246, 0.22) !important;
-  box-shadow: 0 8px 32px rgba(109, 40, 217, 0.07), 0 2px 8px rgba(8, 145, 178, 0.04) !important;
-}
-
-/* ── Music Cards ─────────────────────────────────────────── */
-html.light .music-card-item {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border: 1px solid rgba(167, 139, 250, 0.20) !important;
-  box-shadow: 0 4px 20px rgba(109, 40, 217, 0.06), 0 1px 4px rgba(109, 40, 217, 0.04) !important;
-  backdrop-filter: blur(8px) !important;
-}
-html.light .music-card-item:hover {
-  background: rgba(255, 255, 255, 0.99) !important;
-  border-color: rgba(124, 58, 237, 0.50) !important;
-  box-shadow: 0 12px 32px rgba(109, 40, 217, 0.16), 0 0 0 1px rgba(109, 40, 217, 0.10) !important;
-  transform: translateY(-3px);
-}
-html.light .music-card-item .border-white\/5,
-html.light .music-card-item .border-white\/10 {
-  border-color: rgba(167, 139, 250, 0.22) !important;
-}
-html.light .music-card-item .bg-white\/5 {
-  background-color: rgba(109, 40, 217, 0.06) !important;
-}
-
-/* ── Explore, Album, Favorites, History cards ────────────── */
-html.light .explore-trend-card,
-html.light .album-card {
-  background: rgba(255, 255, 255, 0.93) !important;
-  border-color: rgba(167, 139, 250, 0.22) !important;
-  box-shadow: 0 4px 18px rgba(109, 40, 217, 0.07) !important;
-}
-html.light .explore-trend-card:hover,
-html.light .album-card:hover {
-  border-color: #7c3aed !important;
-  box-shadow: 0 10px 30px rgba(109, 40, 217, 0.16) !important;
-}
-html.light .explore-artist-btn {
-  background-color: #f5f2ff !important;
-  border-color: rgba(167, 139, 250, 0.35) !important;
-}
-html.light .explore-artist-btn:hover {
-  background-color: #ede8ff !important;
-  border-color: #7c3aed !important;
-}
-html.light .fav-track-row,
-html.light .history-track-row {
-  background: rgba(255, 255, 255, 0.90) !important;
-  border-color: rgba(167, 139, 250, 0.18) !important;
-  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.04) !important;
-}
-html.light .fav-track-row:hover,
-html.light .history-track-row:hover {
-  background: #f5f2ff !important;
-  border-color: rgba(109, 40, 217, 0.40) !important;
-}
-
-/* ── Track rows (album detail) ───────────────────────────── */
-html.light .track-row-item {
-  background: rgba(255, 255, 255, 0.85) !important;
-  border-color: rgba(167, 139, 250, 0.15) !important;
-}
-html.light .track-row-item:hover {
-  background: rgba(109, 40, 217, 0.05) !important;
-  border-color: rgba(109, 40, 217, 0.30) !important;
-}
-
-/* ── Charts & Stats widget ───────────────────────────────── */
-html.light .bg-black\/70,
-html.light .bg-black\/40,
-html.light .bg-black\/30 {
-  background-color: rgba(243, 240, 255, 0.85) !important;
-  border-color: rgba(167, 139, 250, 0.22) !important;
-}
-html.light .bg-black\/90 {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  color: #1a1730 !important;
-}
-html.light .bg-black\/20 { background-color: rgba(109, 40, 217, 0.06) !important; }
-html.light .bg-black\/50 { background-color: rgba(243, 240, 255, 0.88) !important; }
-
-/* ── Right stats panel ───────────────────────────────────── */
-html.light .w-80 {
-  background: rgba(248, 246, 255, 0.92) !important;
-  backdrop-filter: blur(20px) !important;
-  border-left: 1px solid rgba(167, 139, 250, 0.20) !important;
-}
-
-/* ── Sidebar Nav active & hover ──────────────────────────── */
-html.light .sidebar-nav-item.bg-primary-container,
-html.light a.bg-primary-container {
-  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 16px rgba(109, 40, 217, 0.35), 3px 3px 0 rgba(109, 40, 217, 0.18) !important;
-}
-html.light .sidebar-nav-item:hover:not(.bg-primary-container) {
-  background-color: rgba(109, 40, 217, 0.07) !important;
-  color: #4c1d95 !important;
-}
-
-/* ── Sidebar labels & playlists ──────────────────────────── */
-html.light #sidebar-playlists-container a { color: #3d3558 !important; }
-html.light #sidebar-playlists-container a:hover {
-  background-color: rgba(109, 40, 217, 0.07) !important;
-  color: #4c1d95 !important;
-}
-html.light #sidebar-user-profile-btn {
-  background: rgba(243, 240, 255, 0.88) !important;
-  border-color: rgba(167, 139, 250, 0.35) !important;
-}
-
-/* ── Search bar ──────────────────────────────────────────── */
-html.light input#global-search-input {
-  background-color: rgba(255, 255, 255, 0.95) !important;
-  color: #1a1730 !important;
-  border-color: rgba(139, 92, 246, 0.28) !important;
-  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.06), inset 0 1px 3px rgba(109, 40, 217, 0.04) !important;
-}
-html.light input#global-search-input::placeholder { color: #8b7db5 !important; }
-html.light input#global-search-input:focus {
-  border-color: rgba(109, 40, 217, 0.55) !important;
-  box-shadow: 0 0 0 2px rgba(109, 40, 217, 0.12), 0 4px 16px rgba(109, 40, 217, 0.10) !important;
-}
-html.light #search-quick-dropdown {
-  background: rgba(255, 255, 255, 0.98) !important;
-  border-color: rgba(167, 139, 250, 0.35) !important;
-  box-shadow: 0 16px 48px rgba(109, 40, 217, 0.16), 0 4px 16px rgba(8, 145, 178, 0.06) !important;
-}
-html.light #view-search { background-color: rgba(243, 240, 255, 0.65) !important; }
-html.light #view-search-input {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  color: #1a1730 !important;
-  border-color: rgba(139, 92, 246, 0.30) !important;
-}
-
-/* ── Album Hero Banner ───────────────────────────────────── */
-html.light #view-album-detail .p-6.rounded-2xl {
-  background: linear-gradient(135deg, rgba(243,240,255,0.97) 0%, rgba(255,255,255,0.97) 50%, rgba(240,249,255,0.95) 100%) !important;
-  border-color: rgba(139, 92, 246, 0.28) !important;
-  box-shadow: 0 12px 40px rgba(109, 40, 217, 0.12), 0 2px 8px rgba(8, 145, 178, 0.06) !important;
-}
-
-/* ── Views backgrounds ───────────────────────────────────── */
-html.light #view-explore,
-html.light #view-favorites,
-html.light #view-history,
-html.light #view-albums,
-html.light #view-album-detail {
-  background: rgba(243, 240, 255, 0.50) !important;
-}
-
-/* ── Player controls ─────────────────────────────────────── */
-html.light #player-seekbar { background-color: #ddd6f3 !important; }
-html.light #player-volume-bar { background-color: #ddd6f3 !important; }
-html.light #footer-vinyl {
-  background-color: #ffffff !important;
-  border-color: rgba(109, 40, 217, 0.45) !important;
-  box-shadow: 0 0 20px rgba(109, 40, 217, 0.25), 0 0 10px rgba(8, 145, 178, 0.12) !important;
-}
-html.light #footer-track-badge { color: #0891b2 !important; }
-
-/* ── Account & Modal areas ───────────────────────────────── */
-html.light #view-account { background-color: rgba(243, 240, 255, 0.65) !important; }
-html.light #view-account .bg-\[\#121217\],
-html.light #view-account .bg-\[\#181822\],
-html.light #view-account .bg-\[\#1e1e2c\],
-html.light #view-account .bg-\[\#1e1e28\] {
-  background-color: rgba(255, 255, 255, 0.97) !important;
-  border-color: rgba(167, 139, 250, 0.28) !important;
-  box-shadow: 0 12px 40px rgba(109, 40, 217, 0.10) !important;
-}
-html.light #view-account .text-white  { color: #1a1730 !important; }
-html.light #view-account .text-gray-300 { color: #3d3558 !important; }
-html.light #view-account .text-gray-400 { color: #5b5080 !important; }
-html.light #view-account .bg-black\/40,
-html.light #view-account .bg-black\/50,
-html.light #view-account .bg-black\/60 {
-  background-color: rgba(243, 240, 255, 0.85) !important;
-  border-color: rgba(167, 139, 250, 0.25) !important;
-}
-html.light #view-account input {
-  background-color: rgba(255, 255, 255, 0.98) !important;
-  color: #1a1730 !important;
-  border-color: rgba(139, 92, 246, 0.30) !important;
-}
-html.light #view-account input:focus {
-  border-color: #7c3aed !important;
-  box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.15) !important;
-}
-html.light #view-account .border-white\/10,
-html.light #view-account .border-white\/15 { border-color: rgba(167, 139, 250, 0.22) !important; }
-
-/* ── Google Sign-in Modal ────────────────────────────────── */
-html.light #google-signin-modal .bg-\[\#14141d\] {
-  background-color: rgba(255, 255, 255, 0.99) !important;
-  color: #1a1730 !important;
-  border-color: rgba(109, 40, 217, 0.30) !important;
-  box-shadow: 0 24px 60px rgba(109, 40, 217, 0.18), 0 8px 24px rgba(8, 145, 178, 0.08) !important;
-}
-html.light #google-signin-modal .text-white { color: #1a1730 !important; }
-html.light #google-signin-modal .text-gray-300,
-html.light #google-signin-modal .text-gray-400 { color: #5b5080 !important; }
-html.light #google-signin-modal input {
-  background-color: rgba(248, 246, 255, 0.99) !important;
-  color: #1a1730 !important;
-  border-color: rgba(139, 92, 246, 0.28) !important;
-}
-
-/* ── Playlist Add Modal ──────────────────────────────────── */
-html.light #modal-add-to-playlist .bg-\[\#14141d\] {
-  background-color: rgba(255, 255, 255, 0.99) !important;
-  color: #1a1730 !important;
-  border-color: rgba(167, 139, 250, 0.30) !important;
-  box-shadow: 0 20px 50px rgba(109, 40, 217, 0.16) !important;
-}
-html.light #modal-add-to-playlist .text-white { color: #1a1730 !important; }
-
-/* ── Bootstrap modals ────────────────────────────────────── */
-html.light .modal-content.cyber-modal {
-  background: rgba(255, 255, 255, 0.99) !important;
-  border: 2px solid rgba(109, 40, 217, 0.35) !important;
-  box-shadow: 0 0 40px rgba(109, 40, 217, 0.16), 5px 5px 0px rgba(167, 139, 250, 0.35) !important;
-  color: #1a1730 !important;
-}
-
-/* ── Cyber inputs ────────────────────────────────────────── */
-html.light .cyber-input {
-  background: rgba(255, 255, 255, 0.98) !important;
-  border-color: rgba(167, 139, 250, 0.35) !important;
-  color: #1a1730 !important;
-}
-html.light .cyber-input:focus {
-  border-color: #7c3aed !important;
-  box-shadow: 0 0 10px rgba(109, 40, 217, 0.22) !important;
-}
-
-/* ── Offcanvas ───────────────────────────────────────────── */
-html.light .offcanvas.cyber-offcanvas {
-  background: rgba(248, 246, 255, 0.98) !important;
-  border-right: 2px solid rgba(167, 139, 250, 0.28) !important;
-  color: #1a1730 !important;
-}
-
-/* ── Custom scrollbar ────────────────────────────────────── */
-html.light .custom-scroll::-webkit-scrollbar-track { background: rgba(243, 240, 255, 0.6); }
-html.light .custom-scroll::-webkit-scrollbar-thumb { background: rgba(109, 40, 217, 0.25); border-radius: 3px; }
-html.light .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(8, 145, 178, 0.45); }
-
-/* ── Mobile bottom dock ──────────────────────────────────── */
-html.light .mobile-bottom-dock {
-  background: rgba(252, 251, 255, 0.96) !important;
-  border-top: 1px solid rgba(167, 139, 250, 0.25) !important;
-}
-html.light .mobile-dock-btn { color: #6b5f8c !important; }
-html.light .mobile-dock-btn.active,
-html.light .mobile-dock-btn:hover { color: #6d28d9 !important; }
-
-/* ── Mobile mini player ──────────────────────────────────── */
-html.light .mobile-mini-player {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border-color: rgba(109, 40, 217, 0.35) !important;
-  box-shadow: 0 6px 24px rgba(109, 40, 217, 0.12), 0 0 12px rgba(8, 145, 178, 0.06) !important;
-}
-
-/* ── Global dark bg overrides ────────────────────────────── */
-html.light .bg-\[\#14141e\],
-html.light .bg-\[\#121217\],
-html.light .bg-\[\#181822\],
-html.light .bg-\[\#1e1e2c\],
-html.light .bg-\[\#1e1e28\] {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  border-color: rgba(167, 139, 250, 0.22) !important;
-}
-
-/* ── Lyric line highlight ────────────────────────────────── */
-html.light .lyric-line.active {
-  color: #0891b2 !important;
-  background: rgba(8, 145, 178, 0.10) !important;
-  text-shadow: 0 0 14px rgba(8, 145, 178, 0.50) !important;
-}
-
-/* ── Smooth global transitions ───────────────────────────── */
-header, aside, footer, main, section,
-.music-card-item, .album-card, .explore-trend-card,
-.fav-track-row, .history-track-row, .track-row-item,
-button, input, .sidebar-nav-item {
-  transition:
-    background-color 0.22s ease,
-    background 0.22s ease,
-    color 0.22s ease,
-    border-color 0.22s ease,
-    box-shadow 0.22s ease !important;
-}
-
-/* ── Right sidebar inner elements ───────────────────────── */
-html.light aside.w-80 {
-  background: rgba(248, 246, 255, 0.96) !important;
-}
-html.light aside.w-80 > div {
-  background: rgba(255, 255, 255, 0.90) !important;
-  border-color: rgba(167, 139, 250, 0.22) !important;
-}
-html.light .bg-surface-container-low\/80 {
-  background-color: rgba(250, 249, 255, 0.96) !important;
-}
-html.light .bg-surface-container-high\/60 {
-  background-color: rgba(233, 228, 247, 0.88) !important;
-}
-html.light .bg-surface-dim\/70 {
-  background-color: rgba(240, 237, 251, 0.94) !important;
-}
-html.light .bg-surface-container\/80 {
-  background-color: rgba(243, 240, 251, 0.94) !important;
-}
-
-/* ── Flush Card Images (No Black Letterbox / Pillarbox Borders) ── */
+/* ── Smart Album Cover Framing (Crop 4:3 YouTube hqdefault Letterbox Only) ── */
 .music-card-item .aspect-\[16\/10\],
 .music-card-item .aspect-square,
 .music-card-thumb,
@@ -1596,7 +253,6 @@ html.light .bg-surface-container\/80 {
   overflow: hidden !important;
   background-color: transparent !important;
 }
-
 .music-card-item .aspect-\[16\/10\] img,
 .music-card-item .aspect-square img,
 .music-card-thumb img,
@@ -1606,32 +262,599 @@ html.light .bg-surface-container\/80 {
   height: 100% !important;
   object-fit: cover !important;
   object-position: center center !important;
-  transform: scale(1.35) !important;
   transform-origin: center center !important;
-  transition: transform 0.3s ease, filter 0.3s ease !important;
+  transition: transform 0.3s ease, opacity 0.25s ease !important;
+}
+.music-card-item .aspect-square img[src*="hqdefault"],
+.music-card-thumb img[src*="hqdefault"],
+#hero-track-cover[src*="hqdefault"] {
+  transform: scale(1.34) !important;
+}
+.music-card-item:hover .aspect-square img[src*="hqdefault"],
+.music-card-thumb:hover img[src*="hqdefault"],
+#hero-cover-container:hover #hero-track-cover[src*="hqdefault"] {
+  transform: scale(1.38) !important;
+}
+.music-card-item:hover .aspect-square img:not([src*="hqdefault"]),
+.music-card-thumb:hover img:not([src*="hqdefault"]),
+#hero-cover-container:hover #hero-track-cover:not([src*="hqdefault"]) {
+  transform: scale(1.04) !important;
 }
 
-.music-card-item:hover .aspect-\[16\/10\] img,
-.music-card-item:hover .aspect-square img,
-.music-card-thumb:hover img,
-#hero-cover-container:hover #hero-track-cover {
-  transform: scale(1.42) !important;
+/* ── Right Media Player, Lyrics & Floating Karaoke Pill ─── */
+#right-player-lyrics-status { display: none !important; }
+
+.right-lyric-line {
+  margin: 3px 6px !important;
+  padding: 6px 14px !important;
+  border-radius: 12px !important;
+  border: 1.5px solid transparent !important;
+  transition: color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease !important;
+  line-height: 1.45 !important;
+  color: rgba(255, 255, 255, 0.72) !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+}
+.right-lyric-line:hover {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+.right-lyric-line.active-lyric {
+  color: #ffffff !important;
+  background: rgba(84, 216, 232, 0.22) !important;
+  border: 1.5px solid rgba(84, 216, 232, 0.85) !important;
+  box-shadow: 0 0 18px rgba(84, 216, 232, 0.35), inset 0 0 6px rgba(84, 216, 232, 0.15) !important;
+  text-shadow: 0 0 12px rgba(84, 216, 232, 0.85) !important;
+  font-weight: 800 !important;
+  font-size: 14.5px !important;
+}
+
+#floating-lyrics-panel {
+  position: fixed !important;
+  left: 50% !important;
+  transform: translateX(-50%) translateY(16px);
+  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 999 !important;
+  max-width: min(94vw, 600px) !important;
+  background: rgba(18, 18, 24, 0.96) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border: 1.5px solid rgba(84, 216, 232, 0.75) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), 0 0 20px rgba(84, 216, 232, 0.32) !important;
+}
+#floating-lyrics-panel.translate-y-0 { transform: translateX(-50%) translateY(0) !important; }
+#floating-lyrics-panel.translate-y-4 { transform: translateX(-50%) translateY(16px) !important; }
+#floating-lyrics-single-line {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  letter-spacing: 0.02em !important;
+  text-shadow: 0 0 12px rgba(84, 216, 232, 0.85) !important;
+}
+#btn-close-floating-lyrics { color: rgba(255, 255, 255, 0.75) !important; }
+#btn-close-floating-lyrics:hover { color: #ffffff !important; background: rgba(255, 255, 255, 0.1) !important; }
+
+/* ── Bootstrap 5 Offcanvas Harmonization ────────────────── */
+#mobile-player-offcanvas,
+.offcanvas.offcanvas-bottom#mobile-player-offcanvas {
+  --bs-offcanvas-height: 96vh !important;
+  height: 96vh !important;
+  max-height: 96vh !important;
+  top: 4vh !important;
+  bottom: 0 !important;
+  border-top-left-radius: 1.5rem !important;
+  border-top-right-radius: 1.5rem !important;
+  background-color: #131316 !important;
+  color: #e5e1e5 !important;
+  border-color: rgba(73, 69, 82, 0.4) !important;
+}
+.offcanvas {
+  background-color: #131316 !important;
+  color: #e5e1e5 !important;
+  border-color: rgba(73, 69, 82, 0.4) !important;
+}
+.offcanvas-backdrop.show {
+  opacity: 0.75 !important;
+  backdrop-filter: blur(8px) !important;
+  background-color: rgba(0, 0, 0, 0.6) !important;
+}
+.btn-close-white { filter: invert(1) grayscale(100%) brightness(200%); }
+.mobile-dock-btn.active { color: #54d8e8 !important; }
+
+/* ══════════════════════════════════════════════════════════
+   UNIFIED LIGHT MODE DESIGN SYSTEM (Zero Conflicts / Zero Dark Leaks)
+   ══════════════════════════════════════════════════════════ */
+html.light { color-scheme: light; }
+html.light body { background: #f8f7fd !important; color: #0f172a !important; }
+
+html.light .bg-primary-container\/10 { background-color: rgba(124, 58, 237, 0.05) !important; }
+html.light .bg-secondary\/10 { background-color: rgba(8, 145, 178, 0.08) !important; }
+html.light .bg-tertiary-container\/10 { background-color: rgba(244, 63, 94, 0.04) !important; }
+
+html.light header {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(20px) !important;
+  border-bottom-color: rgba(226, 232, 240, 0.85) !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+html.light aside:not(.w-80) {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(20px) !important;
+  border-right-color: rgba(226, 232, 240, 0.85) !important;
+  box-shadow: 2px 0 12px rgba(124, 58, 237, 0.03) !important;
+}
+html.light footer {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(24px) !important;
+  border-top-color: rgba(216, 210, 240, 0.85) !important;
+  box-shadow: 0 -4px 20px rgba(124, 58, 237, 0.05) !important;
+}
+
+/* Surfaces */
+html.light .bg-surface,
+html.light .bg-surface-dim,
+html.light .bg-surface-dim\/30,
+html.light .bg-surface-dim\/40,
+html.light .bg-surface-dim\/70 { background-color: #f8f7fd !important; }
+
+html.light .bg-surface-container-lowest,
+html.light .bg-surface-container-lowest\/90 {
+  background-color: #ffffff !important;
+  border-color: rgba(216, 210, 240, 0.75) !important;
+}
+html.light .bg-surface-container-low,
+html.light .bg-surface-container-low\/80,
+html.light .bg-surface-container-low\/90 {
+  background-color: #ffffff !important;
+  border-color: rgba(216, 210, 240, 0.8) !important;
+}
+html.light .bg-surface-container,
+html.light .bg-surface-container\/80 { background-color: #f4f2fb !important; }
+html.light .bg-surface-container-high,
+html.light .bg-surface-container-high\/40,
+html.light .bg-surface-container-high\/60,
+html.light .bg-surface-container-high\/80,
+html.light .bg-surface-container-high\/90 {
+  background-color: #f3f0fb !important;
+  border-color: rgba(216, 210, 240, 0.85) !important;
+}
+html.light .bg-surface-container-highest { background-color: #e9e4f7 !important; }
+
+/* Inner dark boxes -> clean soft lavender surface (NEVER touch full-screen modal overlays!) */
+html.light :not([role="dialog"]).bg-black,
+html.light :not([role="dialog"]).bg-black\/20,
+html.light :not([role="dialog"]).bg-black\/30,
+html.light :not([role="dialog"]).bg-black\/40,
+html.light :not([role="dialog"]).bg-black\/50,
+html.light :not([role="dialog"]).bg-black\/60,
+html.light :not([role="dialog"]).bg-black\/70 {
+  background-color: #f4f2fb !important;
+  border-color: rgba(216, 210, 240, 0.75) !important;
+}
+
+/* Modal Backdrops: Consistent translucent slate scrim in Light Mode */
+html.light [role="dialog"] {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+}
+
+/* Hardcoded dark hex surfaces -> Crisp Light Cards */
+html.light .bg-\[\#0e0e10\],
+html.light .bg-\[\#0e0e12\],
+html.light .bg-\[\#121217\],
+html.light .bg-\[\#121218\],
+html.light .bg-\[\#131316\],
+html.light .bg-\[\#14141d\],
+html.light .bg-\[\#14141e\]\/95,
+html.light .bg-\[\#15151b\],
+html.light .bg-\[\#15151e\]\/80,
+html.light .bg-\[\#181822\],
+html.light .bg-\[\#1c1c28\],
+html.light .bg-\[\#1e1e28\],
+html.light .bg-\[\#1e1e2c\],
+html.light .bg-\[\#252538\],
+html.light .bg-\[\#282836\] {
+  background-color: #ffffff !important;
+  border-color: rgba(216, 210, 240, 0.85) !important;
+}
+
+/* Typography Hierarchy */
+html.light .text-on-surface,
+html.light h1, html.light h2, html.light h3, html.light h4 { color: #0f172a !important; }
+html.light .text-on-surface-variant { color: #475569 !important; }
+html.light .text-outline { color: #64748b !important; }
+html.light .text-white { color: #0f172a !important; }
+html.light .text-gray-300 { color: #334155 !important; }
+html.light .text-gray-400 { color: #475569 !important; }
+html.light .text-gray-500 { color: #64748b !important; }
+html.light p { color: #475569 !important; }
+
+/* Brand Accents */
+html.light .text-primary { color: #6d28d9 !important; }
+html.light .text-primary\/70 { color: rgba(109, 40, 217, 0.78) !important; }
+html.light .text-primary-container { color: #5b21b6 !important; }
+html.light .text-on-primary-container { color: #5b21b6 !important; }
+html.light .text-inverse-primary { color: #7c3aed !important; }
+html.light .text-secondary { color: #0e7490 !important; }
+html.light .text-secondary-container { color: #0e7490 !important; }
+html.light .text-tertiary { color: #be185d !important; }
+html.light .text-tertiary-container { color: #9d174d !important; }
+
+/* Background Accents & High-Contrast Light Mode Buttons */
+html.light .bg-primary { background-color: #7c3aed !important; }
+html.light .bg-primary-container {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3) !important;
+}
+html.light .bg-primary-container span,
+html.light .bg-primary-container svg {
+  color: #ffffff !important;
+}
+html.light .bg-primary-container\/20,
+html.light .bg-primary-container\/30,
+html.light .bg-primary\/10 {
+  background-color: #f3e8ff !important;
+  color: #6d28d9 !important;
+  border-color: rgba(124, 58, 237, 0.28) !important;
+}
+html.light .bg-primary\/20 { background-color: rgba(124, 58, 237, 0.14) !important; }
+
+html.light .bg-secondary { background-color: #0891b2 !important; color: #ffffff !important; }
+html.light .bg-secondary\/10,
+html.light .bg-secondary\/15,
+html.light .bg-secondary\/20 {
+  background-color: #e0f2fe !important;
+  color: #0e7490 !important;
+  border-color: rgba(8, 145, 178, 0.35) !important;
+}
+html.light .bg-secondary\/40,
+html.light .bg-secondary\/50,
+html.light .bg-secondary\/60 { background-color: #06b6d4 !important; }
+html.light .bg-secondary-container { background-color: #0891b2 !important; color: #ffffff !important; }
+html.light .bg-tertiary\/10 {
+  background-color: #ffe4e6 !important;
+  color: #be185d !important;
+  border-color: rgba(225, 29, 72, 0.3) !important;
+}
+
+/* Light Mode Specific Fixes from Audit */
+html.light #btn-open-taste-modal {
+  background-color: #ede9fe !important;
+  color: #5b21b6 !important;
+  border-color: rgba(109, 40, 217, 0.4) !important;
+  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.12) !important;
+}
+html.light #btn-open-taste-modal:hover {
+  background-color: #7c3aed !important;
+  color: #ffffff !important;
+  border-color: #6d28d9 !important;
+}
+html.light .home-mood-chip.bg-secondary,
+html.light .taste-chip.bg-secondary,
+html.light #btn-save-taste-submit {
+  background-color: #0891b2 !important;
+  color: #ffffff !important;
+  border-color: #0e7490 !important;
+}
+html.light .home-mood-chip.bg-secondary span,
+html.light .home-mood-chip.bg-secondary svg,
+html.light #btn-save-taste-submit span,
+html.light #btn-save-taste-submit svg {
+  color: #ffffff !important;
+}
+html.light #modal-music-taste label { color: #6d28d9 !important; }
+html.light #modal-music-taste .taste-chip:not(.bg-secondary) {
+  background-color: #f8f7fd !important;
+  color: #334155 !important;
+  border-color: rgba(203, 213, 225, 0.9) !important;
+}
+html.light #hero-album-badge,
+html.light .card-quality-badge {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  color: #0e7490 !important;
+  border-color: rgba(8, 145, 178, 0.45) !important;
+  backdrop-filter: blur(6px);
+}
+html.light #sidebar-stat-weekly-hours > span {
+  background-color: #f3f0fb !important;
+  color: #0f172a !important;
+  border-color: rgba(203, 213, 225, 0.9) !important;
+}
+html.light #sidebar-stat-weekly-hours > span:last-child {
+  background-color: #e0f2fe !important;
+  color: #0e7490 !important;
+  border-color: rgba(8, 145, 178, 0.4) !important;
+}
+html.light .sidebar-empty-playlist {
+  background-color: #f4f2fb !important;
+  border-color: rgba(216, 210, 240, 0.85) !important;
+}
+html.light .sidebar-empty-playlist span { color: #475569 !important; }
+html.light .sidebar-empty-playlist button,
+html.light .sidebar-empty-playlist button span { color: #0e7490 !important; }
+
+/* Borders */
+html.light .border-primary { border-color: #7c3aed !important; }
+html.light .border-primary\/30,
+html.light .border-primary\/40,
+html.light .border-primary\/50 { border-color: rgba(124, 58, 237, 0.32) !important; }
+html.light .border-secondary { border-color: #0891b2 !important; }
+html.light .border-secondary\/40,
+html.light .border-secondary\/50 { border-color: rgba(8, 145, 178, 0.38) !important; }
+html.light .border-outline-variant\/30,
+html.light .border-outline-variant\/40,
+html.light .border-white\/5,
+html.light .border-white\/10,
+html.light .border-white\/15,
+html.light .border-white\/20 { border-color: rgba(216, 210, 240, 0.85) !important; }
+
+/* Pixel Shadows in Light Mode */
+html.light .pixel-btn { box-shadow: 2px 2px 0px 0px rgba(124, 58, 237, 0.18) !important; }
+html.light .pixel-btn:hover { box-shadow: 3px 3px 0px 0px rgba(124, 58, 237, 0.26) !important; }
+html.light .pixel-border {
+  border-color: rgba(216, 210, 240, 0.85) !important;
+  box-shadow: 2px 2px 0px 0px rgba(124, 58, 237, 0.08) !important;
+}
+html.light .pixel-border-sm { border-color: rgba(216, 210, 240, 0.75) !important; box-shadow: none !important; }
+
+/* Master Play & Hero */
+html.light .text-on-primary { color: #ffffff !important; }
+html.light #btn-master-play,
+html.light #mobile-mini-play-btn,
+html.light #mobile-drawer-play-btn {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35) !important;
+  border: none !important;
+}
+html.light #btn-master-play polygon,
+html.light #btn-master-play rect,
+html.light #mobile-mini-play-btn polygon,
+html.light #mobile-mini-play-btn rect,
+html.light #hero-play-btn polygon,
+html.light #hero-play-btn rect { fill: #ffffff !important; }
+
+html.light section.rounded-xl {
+  background: #ffffff !important;
+  border: 1px solid rgba(216, 210, 240, 0.85) !important;
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.05) !important;
+}
+html.light section.rounded-xl .bg-surface-container-lowest\/90 {
+  background-color: #f8f7fd !important;
+  border: 1px solid rgba(216, 210, 240, 0.75) !important;
+}
+html.light section.rounded-xl .bg-surface-container-high {
+  background-color: #ede9fe !important;
+  border: 1px solid rgba(167, 139, 250, 0.3) !important;
+}
+html.light #hero-trending-rank { color: #0e7490 !important; }
+html.light #hero-play-btn {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.32) !important;
+}
+html.light #hero-save-album-btn {
+  background: #ffffff !important;
+  border: 1px solid rgba(216, 210, 240, 0.9) !important;
+  color: #334155 !important;
+}
+html.light #hero-save-album-btn:hover { background: #f8fafc !important; color: #0f172a !important; }
+html.light .hero-album-dot.bg-white\/20 { background-color: rgba(148, 163, 184, 0.4) !important; }
+html.light .hero-album-dot.bg-secondary { background-color: #0891b2 !important; box-shadow: 0 0 8px rgba(8, 145, 178, 0.45) !important; }
+
+/* Music, Explore, Album, Track Rows */
+html.light .music-card-item,
+html.light .explore-trend-card,
+html.light .album-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(226, 232, 240, 0.9) !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+  backdrop-filter: none !important;
+}
+html.light .music-card-item:hover,
+html.light .explore-trend-card:hover,
+html.light .album-card:hover {
+  border-color: rgba(124, 58, 237, 0.5) !important;
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.1) !important;
+}
+html.light .music-card-item .bg-white\/5 {
+  background-color: #f1f5f9 !important;
+  color: #475569 !important;
+  border-color: rgba(203, 213, 225, 0.7) !important;
+}
+html.light .explore-artist-btn {
+  background-color: #f8f7fd !important;
+  border-color: rgba(216, 210, 240, 0.85) !important;
+  color: #475569 !important;
+}
+html.light .explore-artist-btn:hover {
+  background-color: #f3e8ff !important;
+  border-color: #7c3aed !important;
+  color: #6d28d9 !important;
+}
+html.light .fav-track-row,
+html.light .history-track-row,
+html.light .track-row-item {
+  background: #ffffff !important;
+  border-color: rgba(226, 232, 240, 0.85) !important;
+}
+html.light .fav-track-row:hover,
+html.light .history-track-row:hover,
+html.light .track-row-item:hover {
+  background: #f8f7fd !important;
+  border-color: rgba(124, 58, 237, 0.35) !important;
+}
+
+/* Right Sidebar */
+html.light aside.w-80 {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(20px) !important;
+  border-left: 1px solid rgba(226, 232, 240, 0.85) !important;
+}
+html.light aside.w-80 > div {
+  background: transparent !important;
+}
+html.light aside.w-80 .rounded-xl {
+  background: #ffffff !important;
+  border-color: rgba(216, 210, 240, 0.85) !important;
+}
+
+/* Sidebar Nav */
+html.light .sidebar-nav-item.bg-primary-container,
+html.light a.bg-primary-container {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3) !important;
+}
+html.light .sidebar-nav-item.bg-primary-container span,
+html.light .sidebar-nav-item.bg-primary-container svg { color: #ffffff !important; }
+html.light .sidebar-nav-item:hover:not(.bg-primary-container) {
+  background-color: rgba(124, 58, 237, 0.06) !important;
+  color: #6d28d9 !important;
+}
+html.light #sidebar-playlists-container a { color: #475569 !important; }
+html.light #sidebar-playlists-container a:hover {
+  background-color: rgba(124, 58, 237, 0.06) !important;
+  color: #6d28d9 !important;
+}
+html.light #sidebar-user-profile-btn {
+  background: #f4f2fb !important;
+  border: 1px solid rgba(216, 210, 240, 0.85) !important;
+}
+html.light #sidebar-user-profile-btn:hover { background: #ede9fe !important; }
+
+/* Inputs & Search */
+html.light input#global-search-input,
+html.light #view-search-input,
+html.light [role="dialog"] input,
+html.light [role="dialog"] textarea,
+html.light #view-account input {
+  background-color: #f8f7fd !important;
+  color: #0f172a !important;
+  border-color: rgba(203, 213, 225, 0.9) !important;
+}
+html.light input::placeholder,
+html.light textarea::placeholder { color: #64748b !important; }
+html.light input:focus,
+html.light textarea:focus {
+  border-color: #7c3aed !important;
+  background-color: #ffffff !important;
+}
+html.light #search-quick-dropdown {
+  background: #ffffff !important;
+  border: 1px solid rgba(216, 210, 240, 0.85) !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Views & Player Controls */
+html.light #view-search,
+html.light #view-account,
+html.light #view-explore,
+html.light #view-favorites,
+html.light #view-history,
+html.light #view-albums,
+html.light #view-album-detail { background: #f8f7fd !important; }
+
+html.light #player-seekbar,
+html.light #player-volume-bar { background-color: #ede9fe !important; }
+html.light #footer-vinyl {
+  background-color: #ffffff !important;
+  border-color: rgba(124, 58, 237, 0.4) !important;
+  box-shadow: 0 0 12px rgba(124, 58, 237, 0.18) !important;
+}
+html.light #footer-track-badge {
+  background-color: #f3e8ff !important;
+  color: #6d28d9 !important;
+  border: 1px solid rgba(124, 58, 237, 0.25) !important;
+}
+
+/* Right Media Player & Floating Lyrics in Light Mode */
+html.light #right-player-media-card,
+html.light .right-player-card,
+html.light .right-player-lyrics-box,
+html.light #sidebar-media-player .min-h-\[200px\],
+html.light #sidebar-media-player > div.flex-1 {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1.5px solid rgba(216, 210, 240, 0.85) !important;
+  box-shadow: 0 8px 24px -5px rgba(124, 58, 237, 0.08) !important;
+}
+html.light #right-player-title { color: #0f172a !important; }
+html.light #right-player-artist { color: #6d28d9 !important; }
+html.light #right-player-curtime,
+html.light #right-player-duration { color: #64748b !important; }
+html.light #right-player-progressbar { background-color: rgba(124, 58, 237, 0.14) !important; }
+html.light #btn-close-right-player {
+  background: rgba(15, 23, 42, 0.05) !important;
+  color: #475569 !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+}
+html.light .right-lyric-line { color: #475569 !important; }
+html.light .right-lyric-line:hover { color: #0f172a !important; background: rgba(124, 58, 237, 0.05) !important; }
+html.light .right-lyric-line.active-lyric {
+  color: #6d28d9 !important;
+  background: rgba(124, 58, 237, 0.1) !important;
+  border: 1.5px solid rgba(124, 58, 237, 0.45) !important;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.14) !important;
+  text-shadow: none !important;
+  font-weight: 700 !important;
+}
+html.light #floating-lyrics-panel {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1.5px solid rgba(124, 58, 237, 0.35) !important;
+  box-shadow: 0 12px 32px -4px rgba(124, 58, 237, 0.16), 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+  color: #0f172a !important;
+}
+html.light #floating-lyrics-single-line {
+  color: #6d28d9 !important;
+  font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(124, 58, 237, 0.12) !important;
+}
+html.light #btn-close-floating-lyrics {
+  color: #475569 !important;
+  background: rgba(15, 23, 42, 0.05) !important;
+  border-radius: 9999px !important;
+}
+html.light .offcanvas,
+html.light #mobile-player-offcanvas {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: rgba(216, 210, 240, 0.85) !important;
+}
+html.light .offcanvas-backdrop.show { background-color: rgba(15, 23, 42, 0.42) !important; }
+html.light .btn-close-white { filter: none !important; }
+html.light .custom-scroll::-webkit-scrollbar-track { background: #f8f7fd; }
+html.light .custom-scroll::-webkit-scrollbar-thumb { background: rgba(124, 58, 237, 0.25); }
+html.light .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(124, 58, 237, 0.45); }
+html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
+
+/* ── Respect Reduced Motion Preferences ─────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-slow,
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce,
+  .trending-eq-bar {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.08s !important;
+  }
 }
 </style>
 </head><body class="bg-surface font-body-md text-on-surface selection:bg-primary-container selection:text-on-primary relative h-screen w-full overflow-hidden flex flex-col"><div class="fixed inset-0 pointer-events-none z-0 overflow-hidden"><div class="absolute -top-40 left-60 w-[500px] h-[500px] rounded-full bg-primary-container/10 blur-[130px]"></div><div class="absolute top-1/2 -right-20 w-[450px] h-[450px] rounded-full bg-secondary/10 blur-[140px]"></div><div class="absolute bottom-10 left-1/3 w-[600px] h-[300px] rounded-full bg-tertiary-container/10 blur-[150px]"></div></div><header class="relative h-14 shrink-0 border-b border-outline-variant/30 bg-surface-dim/70 backdrop-blur-2xl px-2.5 sm:px-space-lg flex items-center justify-between z-40 w-full max-w-full overflow-hidden">
   <!-- Left: Logo & Brand -->
-  <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+  <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial mr-2">
     <!-- Mobile Hamburger Menu Button -->
-    <button type="button" id="btn-mobile-nav-toggle" class="lg:hidden w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30 pixel-btn cursor-pointer transition-transform active:scale-95" data-bs-toggle="offcanvas" data-bs-target="#mobile-nav-offcanvas" aria-controls="mobile-nav-offcanvas" title="Menu điều hướng">
+    <button type="button" id="btn-mobile-nav-toggle" class="lg:hidden w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30 pixel-btn cursor-pointer transition-transform active:scale-95" data-bs-toggle="offcanvas" data-bs-target="#mobile-nav-offcanvas" aria-controls="mobile-nav-offcanvas" title="Menu điều hướng" aria-label="Menu điều hướng">
       <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
         <rect fill="currentColor" height="2" width="14" x="1" y="3"></rect>
         <rect fill="currentColor" height="2" width="14" x="1" y="7"></rect>
         <rect fill="currentColor" height="2" width="14" x="1" y="11"></rect>
       </svg>
     </button>
-    <div id="header-brand-logo" class="flex items-center gap-2 sm:gap-3 cursor-pointer select-none group transition-all duration-150 hover:opacity-90 active:scale-95" role="button" tabindex="0" title="Về trang chủ">
-      <div class="w-9 h-9 rounded bg-surface-container-high border-2 border-primary-container pixel-border-primary flex items-center justify-center group-hover:border-primary transition-colors">
-        <svg class="w-6 h-6 pixel-icon" fill="none" viewBox="0 0 16 16">
+    <div id="header-brand-logo" class="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer select-none group transition-opacity duration-150 hover:opacity-90 active:scale-95" role="button" tabindex="0" title="Về trang chủ" aria-label="MinhDucEar - Về trang chủ">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded bg-surface-container-high border-2 border-primary-container pixel-border-primary flex items-center justify-center group-hover:border-primary transition-colors">
+        <svg class="w-5 h-5 sm:w-6 sm:h-6 pixel-icon" fill="none" viewBox="0 0 16 16">
           <rect fill="#54d8e8" height="8" width="2" x="2" y="4"></rect>
           <rect fill="#54d8e8" height="2" width="3" x="4" y="2"></rect>
           <rect fill="#54d8e8" height="2" width="3" x="4" y="12"></rect>
@@ -1641,11 +864,11 @@ html.light .bg-surface-container\/80 {
           <rect fill="#54d8e8" height="2" width="1" x="13" y="7"></rect>
         </svg>
       </div>
-      <div class="flex flex-col leading-tight">
-        <div class="flex items-center gap-2">
-          <span class="font-headline-md text-[17px] text-on-surface font-extrabold tracking-tight group-hover:text-primary transition-colors">MinhDucEar</span>
+      <div class="flex flex-col leading-tight min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="font-headline-md text-[15px] sm:text-[17px] text-on-surface font-extrabold tracking-tight group-hover:text-primary transition-colors truncate">MinhDucEar</span>
         </div>
-        <span class="font-silkscreen text-[9px] text-outline tracking-wider">Lỗ tai của minh ducc</span>
+        <span class="font-cyber-vi text-[10px] text-outline tracking-wide truncate">Lỗ tai của minh ducc</span>
       </div>
     </div>
   </div>
@@ -1682,11 +905,11 @@ html.light .bg-surface-container\/80 {
         <rect fill="#54d8e8" height="8" width="2" x="10" y="6"></rect>
         <rect fill="#a78bfa" height="5" width="2" x="13" y="9"></rect>
       </svg>
-      <span class="font-silkscreen text-[11px] text-outline"><span class="hidden 2xl:inline">thời gian nghe: </span><span id="header-listening-hours" class="text-secondary font-bold">0 hrs</span></span>
-      <span id="header-audio-engine-badge" class="font-pixel text-[8px] px-2 py-0.5 rounded bg-secondary/10 text-secondary border border-secondary/40">YT AUDIO HQ</span>
+      <span class="font-cyber-vi text-[11px] text-outline font-semibold"><span class="hidden 2xl:inline">Thời gian nghe: </span><span id="header-listening-hours" class="font-mono text-secondary font-bold">0 hrs</span></span>
+      <span id="header-audio-engine-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-secondary/10 text-secondary border border-secondary/40 tracking-wider">YT AUDIO HQ</span>
     </div>
     <!-- Mobile Search Quick Button -->
-    <button type="button" id="btn-mobile-search-toggle" class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant/30 pixel-btn cursor-pointer" onclick="if(window.minhDucPlayer) window.minhDucPlayer.switchView('search');" title="Tìm kiếm">
+    <button type="button" id="btn-mobile-search-toggle" class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant/30 pixel-btn cursor-pointer" onclick="if(window.minhDucPlayer) window.minhDucPlayer.switchView('search');" title="Tìm kiếm" aria-label="Tìm kiếm">
       <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
         <rect fill="currentColor" height="2" width="6" x="3" y="3"></rect>
         <rect fill="currentColor" height="2" width="6" x="3" y="7"></rect>
@@ -1697,7 +920,7 @@ html.light .bg-surface-container\/80 {
       </svg>
     </button>
     <!-- Dark/Light Mode Switcher in Header -->
-    <button id="btn-theme-toggle" class="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 pixel-btn transition-all hover:scale-105 cursor-pointer" title="Chuyển chế độ Sáng / Tối (Dark / Light Mode)">
+    <button type="button" id="btn-theme-toggle" class="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 pixel-btn cursor-pointer" title="Chuyển chế độ Sáng / Tối (Dark / Light Mode)" aria-label="Chuyển chế độ Sáng hoặc Tối">
       <!-- Elegant Crescent Moon Icon for Dark Mode -->
       <svg id="theme-icon-moon" class="w-4 h-4 text-secondary drop-shadow-[0_0_6px_rgba(84,216,232,0.7)] pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
         <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
@@ -1715,7 +938,7 @@ html.light .bg-surface-container\/80 {
         <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
       </svg>
     </button>
-    <button class="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30" title="Thông báo">
+    <button type="button" class="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 cursor-pointer" title="Thông báo" aria-label="Thông báo">
       <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
         <rect fill="#cac4d4" height="2" width="2" x="7" y="1"></rect>
         <rect fill="#cac4d4" height="2" width="8" x="4" y="3"></rect>
@@ -1724,7 +947,7 @@ html.light .bg-surface-container\/80 {
         <rect fill="#cac4d4" height="2" width="4" x="6" y="12"></rect>
       </svg>
     </button>
-    <button class="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30" title="Cài đặt / Settings" aria-label="Cài đặt / Settings">
+    <button type="button" class="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 cursor-pointer" title="Cài đặt / Settings" aria-label="Cài đặt">
       <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
         <rect fill="currentColor" height="2" width="4" x="6" y="0"></rect>
         <rect fill="currentColor" height="2" width="4" x="6" y="14"></rect>
@@ -1758,7 +981,7 @@ html.light .bg-surface-container\/80 {
       </div>
       <div class="flex flex-col leading-tight">
         <h5 class="offcanvas-title font-headline-md text-sm font-extrabold text-on-surface" id="mobileNavLabel">MinhDucEar</h5>
-        <span class="font-silkscreen text-[8px] text-outline">Lỗ tai của minh ducc</span>
+        <span class="font-cyber-vi text-[10px] text-outline">Lỗ tai của minh ducc</span>
       </div>
     </div>
     <button type="button" class="btn-close btn-close-white cursor-pointer" data-bs-dismiss="offcanvas" aria-label="Close"></button>
@@ -1767,7 +990,7 @@ html.light .bg-surface-container\/80 {
     <div class="flex flex-col gap-3">
       <!-- MỤC CHÍNH -->
       <div class="space-y-1.5">
-        <div class="px-2 font-label-caps text-[10px] text-outline uppercase tracking-wider font-silkscreen">MỤC CHÍNH / MAIN</div>
+        <div class="px-2 font-cyber-vi text-[11px] font-bold text-outline uppercase tracking-wider">MỤC CHÍNH / MAIN</div>
         <nav class="flex flex-col gap-1">
           <a class="mobile-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg bg-primary-container text-on-primary font-bold text-xs pixel-btn cursor-pointer" data-view="home" data-bs-dismiss="offcanvas">
             <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="2" x="7" y="1"></rect><rect fill="currentColor" height="2" width="6" x="5" y="3"></rect><rect fill="currentColor" height="10" width="10" x="3" y="5"></rect><rect fill="currentColor" height="14" width="14" x="1" y="7"></rect><rect fill="currentColor" height="6" width="10" x="3" y="9"></rect><rect fill="#381385" height="4" width="4" x="6" y="11"></rect></svg>
@@ -1786,7 +1009,7 @@ html.light .bg-surface-container\/80 {
 
       <!-- THƯ VIỆN -->
       <div class="space-y-1.5">
-        <div class="px-2 font-label-caps text-[10px] text-outline uppercase tracking-wider font-silkscreen">THƯ VIỆN / LIB</div>
+        <div class="px-2 font-cyber-vi text-[11px] font-bold text-outline uppercase tracking-wider">THƯ VIỆN / LIB</div>
         <nav class="flex flex-col gap-1">
           <a class="mobile-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-xs font-medium cursor-pointer" data-view="favorites" data-bs-dismiss="offcanvas">
             <svg class="w-4 h-4 pixel-icon text-pink-400" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="3" width="4" x="2" y="2"></rect><rect fill="currentColor" height="3" width="4" x="10" y="2"></rect><rect fill="currentColor" height="4" width="14" x="1" y="4"></rect><rect fill="currentColor" height="3" width="10" x="3" y="8"></rect><rect fill="currentColor" height="2" width="6" x="5" y="11"></rect><rect fill="currentColor" height="2" width="2" x="7" y="13"></rect></svg>
@@ -1807,7 +1030,7 @@ html.light .bg-surface-container\/80 {
       <div class="space-y-1.5">
         <div class="px-2 font-label-caps text-[10px] text-outline uppercase tracking-wider flex justify-between items-center font-silkscreen">
           <span>PLAYLISTS</span>
-          <button type="button" id="btn-mobile-playlist-add" class="w-5 h-5 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-secondary hover:text-white border border-outline-variant/30 pixel-border-sm transition-all hover:scale-110 cursor-pointer" title="Tạo playlist mới (+)">
+          <button type="button" id="btn-mobile-playlist-add" class="w-7 h-7 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-secondary hover:text-white border border-outline-variant/30 pixel-border-sm transition-colors cursor-pointer" title="Tạo playlist mới" aria-label="Tạo playlist mới">
             <svg class="w-3 h-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
             </svg>
@@ -1827,7 +1050,7 @@ html.light .bg-surface-container\/80 {
           </div>
           <div class="flex flex-col leading-tight">
             <span class="text-xs font-bold text-on-surface">Tài khoản</span>
-            <span class="font-silkscreen text-[8px] text-secondary">Quản lý & Đăng nhập</span>
+            <span class="font-cyber-vi text-[10px] font-semibold text-secondary">Quản lý &amp; Đăng nhập</span>
           </div>
         </div>
         <span class="text-xs text-outline">→</span>
@@ -1835,7 +1058,7 @@ html.light .bg-surface-container\/80 {
     </div>
   </div>
 </div>
-<div class="flex-1 flex overflow-hidden relative z-10"><aside class="hidden lg:flex w-60 shrink-0 bg-surface-dim/70 backdrop-blur-2xl border-r border-outline-variant/30 flex-col justify-between p-3"><div class="flex flex-col gap-space-sm overflow-y-auto"><div class="space-y-1.5"><div class="px-2 font-label-caps text-[10px] text-outline uppercase tracking-wider flex justify-between items-center"><span class="font-silkscreen">MỤC CHÍNH / MAIN</span></div><nav class="flex flex-col gap-1">
+<div class="flex-1 flex overflow-hidden relative z-10"><aside class="hidden lg:flex w-60 shrink-0 bg-surface-dim/70 backdrop-blur-2xl border-r border-outline-variant/30 flex-col justify-between p-3"><div class="flex flex-col gap-space-sm overflow-y-auto"><div class="space-y-1.5"><div class="px-2 font-cyber-vi text-[11px] font-bold text-outline uppercase tracking-wider flex justify-between items-center"><span>MỤC CHÍNH / MAIN</span></div><nav class="flex flex-col gap-1">
   <a id="nav-btn-home" class="sidebar-nav-item flex items-center justify-between px-3 py-2 rounded-lg bg-primary-container text-on-primary font-bold text-[13px] shadow-[0_0_12px_rgba(167,139,250,0.3)] pixel-btn cursor-pointer" href="javascript:void(0)">
     <div class="flex items-center gap-2.5">
       <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="2" x="7" y="1"></rect><rect fill="currentColor" height="2" width="6" x="5" y="3"></rect><rect fill="currentColor" height="10" width="10" x="3" y="5"></rect><rect fill="currentColor" height="14" width="14" x="1" y="7"></rect><rect fill="currentColor" height="6" width="10" x="3" y="9"></rect><rect fill="#381385" height="4" width="4" x="6" y="11"></rect></svg>
@@ -1854,14 +1077,14 @@ html.light .bg-surface-container\/80 {
       <span>Tìm kiếm</span>
     </div>
   </a>
-</nav></div><div class="space-y-1.5"><div class="px-2 font-label-caps text-[10px] text-outline uppercase tracking-wider flex justify-between items-center"><span class="font-silkscreen">THƯ VIỆN / LIB</span></div><nav class="flex flex-col gap-1">
+</nav></div><div class="space-y-1.5"><div class="px-2 font-cyber-vi text-[11px] font-bold text-outline uppercase tracking-wider flex justify-between items-center"><span>THƯ VIỆN / LIB</span></div><nav class="flex flex-col gap-1">
   <a id="sidebar-nav-favorites" class="sidebar-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-all cursor-pointer" href="javascript:void(0)">
     <svg class="w-4 h-4 pixel-icon text-pink-400" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="3" width="4" x="2" y="2"></rect><rect fill="currentColor" height="3" width="4" x="10" y="2"></rect><rect fill="currentColor" height="4" width="14" x="1" y="4"></rect><rect fill="currentColor" height="3" width="10" x="3" y="8"></rect><rect fill="currentColor" height="2" width="6" x="5" y="11"></rect><rect fill="currentColor" height="2" width="2" x="7" y="13"></rect></svg>
     <span>Yêu thích</span>
   </a>
-  <a id="sidebar-nav-history" class="sidebar-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-all cursor-pointer" href="javascript:void(0)">
+  <a id="sidebar-nav-history" class="sidebar-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-colors cursor-pointer" href="javascript:void(0)">
     <svg class="w-4 h-4 pixel-icon text-secondary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="8" x="4" y="1"></rect><rect fill="currentColor" height="2" width="12" x="2" y="3"></rect><rect fill="currentColor" height="6" width="14" x="1" y="5"></rect><rect fill="currentColor" height="2" width="12" x="2" y="11"></rect><rect fill="currentColor" height="2" width="8" x="4" y="13"></rect><rect fill="#131316" height="5" width="2" x="7" y="3"></rect><rect fill="#131316" height="2" width="4" x="8" y="7"></rect></svg>
-    <span>History</span>
+    <span>Lịch sử nghe</span>
   </a>
   <a id="sidebar-nav-albums" class="sidebar-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-all cursor-pointer" href="javascript:void(0)">
     <svg class="w-4 h-4 pixel-icon text-primary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="10" x="3" y="1"></rect><rect fill="currentColor" height="10" width="14" x="1" y="3"></rect><rect fill="currentColor" height="2" width="10" x="3" y="13"></rect><rect fill="#131316" height="4" width="4" x="6" y="6"></rect><rect fill="#54d8e8" height="2" width="2" x="7" y="7"></rect></svg>
@@ -1875,14 +1098,14 @@ html.light .bg-surface-container\/80 {
     </div>
     <div class="flex items-center gap-1.5">
       <!-- Thêm Playlist (Icon Dấu cộng) -->
-      <button type="button" id="btn-playlist-add" class="w-5 h-5 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-secondary hover:text-white border border-outline-variant/30 pixel-border-sm transition-all hover:scale-110 cursor-pointer" title="Tạo playlist mới (+)">
-        <svg class="w-3 h-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+      <button type="button" id="btn-playlist-add" class="w-7 h-7 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-secondary hover:text-white border border-outline-variant/30 pixel-border-sm transition-colors cursor-pointer" title="Tạo playlist mới" aria-label="Tạo playlist mới">
+        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
         </svg>
       </button>
       <!-- Sửa Playlist (Icon Cây bút) -->
-      <button type="button" id="btn-playlist-manage" class="w-5 h-5 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant hover:text-secondary border border-outline-variant/30 pixel-border-sm transition-all hover:scale-110 cursor-pointer" title="Chỉnh sửa & Quản lý playlist (✏️)">
-        <svg class="w-3 h-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <button type="button" id="btn-playlist-manage" class="w-7 h-7 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant hover:text-secondary border border-outline-variant/30 pixel-border-sm transition-colors cursor-pointer" title="Chỉnh sửa & Quản lý playlist" aria-label="Chỉnh sửa và quản lý playlist">
+        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
         </svg>
       </button>
@@ -1890,59 +1113,60 @@ html.light .bg-surface-container\/80 {
   </div><nav id="sidebar-playlists-container" class="flex flex-col gap-1"></nav></div></div><div class="pt-2 border-t border-outline-variant/30"><div id="sidebar-user-profile-btn" class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-high/80 pixel-border-sm cursor-pointer hover:bg-surface-container-high transition-colors select-none group" title="Thông tin tài khoản & Đăng nhập">
   <div class="flex items-center gap-2.5">
     <div id="sidebar-avatar-container" class="w-8 h-8 rounded bg-primary flex items-center justify-center pixel-border-sm relative overflow-hidden">
-      <img id="sidebar-avatar-img" src="" class="w-full h-full object-cover hidden">
+      <img id="sidebar-avatar-img" src="" alt="Avatar người dùng" class="w-full h-full object-cover hidden">
       <svg id="sidebar-avatar-svg" class="w-5 h-5 pixel-icon text-on-primary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="4" width="6" x="5" y="2"></rect><rect fill="currentColor" height="6" width="10" x="3" y="7"></rect></svg>
       <span id="sidebar-status-dot" class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-secondary border border-black"></span>
     </div>
-    <div class="flex flex-col leading-none">
-      <span id="sidebar-display-name" class="text-[12px] font-bold text-on-surface group-hover:text-primary transition-colors">Khách (Guest)</span>
-      <span id="sidebar-display-role" class="font-silkscreen text-[8px] text-secondary font-bold mt-0.5">CHƯA ĐĂNG NHẬP</span>
+    <div class="flex flex-col leading-tight min-w-0">
+      <span id="sidebar-display-name" class="text-[12px] font-bold text-on-surface group-hover:text-primary transition-colors truncate">Khách (Guest)</span>
+      <span id="sidebar-display-role" class="font-cyber-vi text-[10px] text-secondary font-bold">CHƯA ĐĂNG NHẬP</span>
     </div>
   </div>
-  <button id="sidebar-settings-btn" class="text-on-surface-variant hover:text-on-surface p-1 rounded group-hover:text-primary transition-colors" title="Quản lý tài khoản">
+  <button type="button" id="sidebar-settings-btn" class="w-8 h-8 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-md group-hover:text-primary transition-colors shrink-0 cursor-pointer" title="Quản lý tài khoản" aria-label="Quản lý tài khoản">
     <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="14" width="4" x="6" y="1"></rect><rect fill="currentColor" height="4" width="14" x="1" y="6"></rect><rect fill="currentColor" height="10" width="10" x="3" y="3"></rect><rect fill="#201f22" height="6" width="6" x="5" y="5"></rect></svg>
   </button>
 </div></div></aside>
 <div id="view-home" class="flex-1 flex overflow-hidden min-w-0">
 <main class="flex-1 flex flex-col p-space-md gap-space-md overflow-y-auto custom-scroll">
-  <div class="flex flex-col gap-2 shrink-0">
-    <div class="flex items-center justify-between">
-      <h1 class="font-display-xl text-[24px] text-on-surface tracking-tight font-extrabold flex items-baseline gap-2">
+  <div class="flex flex-col gap-2.5 shrink-0">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h1 class="font-display-xl text-[20px] sm:text-[24px] text-on-surface tracking-tight font-extrabold flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
         <span id="home-greeting-name">Xin chào, Khách</span>
-        <span class="text-outline text-[13px] font-silkscreen font-normal">/ Welcome</span>
+        <span class="text-outline text-[12px] sm:text-[13px] font-silkscreen font-normal">/ Welcome</span>
       </h1>
-      <button id="btn-open-taste-modal" type="button" class="px-3 py-1.5 rounded-full text-xs font-silkscreen font-bold bg-[#7c3aed]/20 text-[#c4b5fd] border border-[#a78bfa]/50 hover:bg-[#7c3aed]/40 hover:text-white hover:border-[#a78bfa] transition-all flex items-center gap-1.5 cursor-pointer shadow-[0_0_12px_rgba(167,139,250,0.25)]" title="Tùy chỉnh gu âm nhạc tài khoản Google">
-        <span>🎛️</span><span>GU ÂM NHẠC TÀI KHOẢN</span>
+      <button id="btn-open-taste-modal" type="button" class="px-3 py-1.5 min-h-[32px] rounded-full text-[11px] font-cyber-vi font-bold bg-[#7c3aed]/20 text-[#d8ccff] border border-[#a78bfa]/50 hover:bg-[#7c3aed]/40 hover:text-white hover:border-[#a78bfa] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap shadow-[0_0_12px_rgba(167,139,250,0.2)]" title="Tùy chỉnh gu âm nhạc tài khoản Google">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        <span>GU ÂM NHẠC TÀI KHOẢN</span>
       </button>
     </div>
     <!-- YouTube Music Quick Mood Filter Pills -->
-    <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scroll shrink-0" id="home-mood-chips">
-      <button type="button" data-mood="all" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-secondary text-black font-bold shadow-[0_0_12px_rgba(84,216,232,0.4)] cursor-pointer flex items-center gap-1.5">
-        <span>🌐</span><span>Tất cả</span>
+    <div class="flex items-center gap-2 overflow-x-auto pb-0.5 mood-scroll-bar shrink-0" id="home-mood-chips" role="tablist" aria-label="Bộ lọc tâm trạng âm nhạc">
+      <button type="button" data-mood="all" class="home-mood-chip is-active px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-bold transition-colors shrink-0 bg-secondary text-black shadow-[0_0_12px_rgba(84,216,232,0.35)] cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 000 18M12.5 3a17 17 0 010 18"/></svg><span>Tất cả</span>
       </button>
-      <button type="button" data-mood="supermix" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <span>🔀</span><span>My Supermix</span>
+      <button type="button" data-mood="supermix" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>My Supermix</span>
       </button>
-      <button type="button" data-mood="chill" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <span>☕</span><span>Thư giãn</span>
+      <button type="button" data-mood="chill" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-4v2m4-2v2m4-2v2"/></svg><span>Thư giãn</span>
       </button>
-      <button type="button" data-mood="energy" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <span>⚡</span><span>Năng lượng</span>
+      <button type="button" data-mood="energy" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg><span>Năng lượng</span>
       </button>
-      <button type="button" data-mood="mood" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <span>🌧️</span><span>Tâm trạng</span>
+      <button type="button" data-mood="mood" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 16.2A4.5 4.5 0 0017.5 8h-1.8A7 7 0 104 14.9M8 19v2m4-3v2m4-1v2"/></svg><span>Tâm trạng</span>
       </button>
-      <button type="button" data-mood="focus" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <span>🎯</span><span>Tập trung</span>
+      <button type="button" data-mood="focus" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span>Tập trung</span>
       </button>
-      <button type="button" data-mood="vpop" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <span>🔥</span><span>Thịnh hành</span>
+      <button type="button" data-mood="vpop" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2c2 3.5 5 5.5 5 10a5 5 0 11-10 0c0-2 .8-3.8 2-5 .2 1.8 1.2 2.5 2 2.5.4-2.5 0-5.2 1-7.5z"/></svg><span>Thịnh hành</span>
       </button>
-      <button type="button" data-mood="retro" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <span>📼</span><span>Hoài niệm</span>
+      <button type="button" data-mood="retro" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><path d="M8 14h8"/></svg><span>Hoài niệm</span>
       </button>
-      <button type="button" data-mood="audiophile" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <span>🎧</span><span>Audiophile</span>
+      <button type="button" data-mood="audiophile" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3v5zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3v5z"/></svg><span>Audiophile</span>
       </button>
     </div>
   </div>
@@ -1950,7 +1174,7 @@ html.light .bg-surface-container\/80 {
   <!-- Album Cover -->
   <div id="hero-cover-container" class="relative w-40 h-40 rounded-lg overflow-hidden pixel-border-primary shrink-0 bg-surface-container-lowest cursor-pointer group shadow-[0_0_20px_rgba(167,139,250,0.2)]" title="Xem chi tiết album">
     <img id="hero-track-cover" alt="Featured Album Cover" class="w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105" src="https://i.ytimg.com/vi/OUSf0CGTaQE/hqdefault.jpg">
-    <div id="hero-album-badge" class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-pixel text-[7px] text-secondary border border-secondary/50 uppercase tracking-wider">TOP 1 TRENDING</div>
+    <div id="hero-album-badge" class="absolute top-2 left-2 px-2 py-0.5 bg-[#0e0e14]/90 font-mono text-[10px] font-bold text-secondary border border-secondary/50 rounded uppercase tracking-wider">#1 FEATURED</div>
     <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
       <div class="w-10 h-10 rounded-full bg-primary/90 text-black flex items-center justify-center shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
         <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
@@ -1962,13 +1186,13 @@ html.light .bg-surface-container\/80 {
   <div class="flex-1 flex flex-col justify-between min-w-0 h-full py-0.5">
     <div class="flex flex-col gap-1">
       <div class="flex items-center justify-between">
-        <span class="font-silkscreen text-[10px] text-secondary flex items-center gap-1.5 font-bold">
-          <span class="w-2 h-2 rounded-none bg-secondary animate-pulse"></span> album nổi bật
+        <span class="font-cyber-vi text-[11px] text-secondary flex items-center gap-1.5 font-bold uppercase tracking-wider">
+          <span class="w-2 h-2 rounded-none bg-secondary animate-pulse"></span>Album nổi bật
         </span>
-        <span id="hero-track-format" class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-silkscreen text-[9px] pixel-border-sm font-semibold transition-all">FLAC 192kHz 24-bit</span>
+        <span id="hero-track-format" class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-mono text-[10px] pixel-border-sm font-semibold">FLAC 192kHz 24-bit</span>
       </div>
-      <h2 id="hero-track-title" class="font-headline-lg text-[22px] text-on-surface tracking-tight font-extrabold truncate leading-tight cursor-pointer hover:text-secondary transition-colors" title="Nhấn để xem chi tiết album">Vũ Trụ Cò Bay (Deluxe Edition)</h2>
-      <span id="hero-track-artist" class="text-[13px] text-on-surface-variant font-silkscreen truncate font-medium transition-all">Phương Mỹ Chi · DTAP · Resonance Records</span>
+      <h2 id="hero-track-title" class="font-headline-lg text-[20px] sm:text-[22px] text-on-surface tracking-tight font-extrabold truncate leading-tight cursor-pointer hover:text-secondary transition-colors" title="Nhấn để xem chi tiết album">Vũ Trụ Cò Bay (Deluxe Edition)</h2>
+      <span id="hero-track-artist" class="text-[13px] text-on-surface-variant font-sans truncate font-medium">Phương Mỹ Chi · DTAP · Resonance Records</span>
     </div>
 
     <!-- Rank & Indicators Bar -->
@@ -1986,10 +1210,10 @@ html.light .bg-surface-container\/80 {
       </div>
 
       <!-- 3 Album Indicator Dots with 5s progress -->
-      <div id="hero-album-indicators" class="flex items-center gap-2 shrink-0 select-none">
-        <button type="button" class="hero-album-dot w-6 h-2 rounded bg-secondary transition-all cursor-pointer shadow-[0_0_8px_rgba(84,216,232,0.6)]" data-index="0" title="Album 1: Vũ Trụ Cò Bay"></button>
-        <button type="button" class="hero-album-dot w-2 h-2 rounded bg-white/20 hover:bg-white/50 transition-all cursor-pointer" data-index="1" title="Album 2: Bảo Tàng Của Nuối Tiếc"></button>
-        <button type="button" class="hero-album-dot w-2 h-2 rounded bg-white/20 hover:bg-white/50 transition-all cursor-pointer" data-index="2" title="Album 3: LoiChoi"></button>
+      <div id="hero-album-indicators" class="flex items-center gap-2.5 shrink-0 select-none">
+        <button type="button" class="hero-album-dot w-6 h-2 rounded bg-secondary transition-all cursor-pointer shadow-[0_0_8px_rgba(84,216,232,0.6)]" data-index="0" title="Album 1: Vũ Trụ Cò Bay" aria-label="Album nổi bật 1"></button>
+        <button type="button" class="hero-album-dot w-2 h-2 rounded bg-white/20 hover:bg-white/50 transition-all cursor-pointer" data-index="1" title="Album 2: Bảo Tàng Của Nuối Tiếc" aria-label="Album nổi bật 2"></button>
+        <button type="button" class="hero-album-dot w-2 h-2 rounded bg-white/20 hover:bg-white/50 transition-all cursor-pointer" data-index="2" title="Album 3: LoiChoi" aria-label="Album nổi bật 3"></button>
       </div>
     </div>
 
@@ -2017,13 +1241,13 @@ html.light .bg-surface-container\/80 {
 <section id="home-made-for-you-section" class="flex flex-col justify-between shrink-0">
   <div class="flex items-center justify-between shrink-0 mb-2">
     <div>
-      <span id="home-made-for-you-title" class="font-silkscreen text-[11px] text-secondary uppercase tracking-widest flex items-center gap-2 font-bold">
-        <span class="w-2 h-2 bg-secondary"></span>ĐỀ XUẤT CHO BẠN / MADE FOR YOU
+      <span id="home-made-for-you-title" class="font-cyber-vi text-[12px] text-secondary uppercase tracking-wider flex items-center gap-2 font-bold">
+        <span class="w-2 h-2 bg-secondary shrink-0"></span>ĐỀ XUẤT CHO BẠN / MADE FOR YOU
       </span>
-      <p class="text-[11px] text-gray-400 font-sans mt-0.5">Tuyển chọn các giai điệu YouTube Music phù hợp theo tâm trạng hiện tại</p>
+      <p class="text-[12px] text-on-surface-variant font-sans mt-0.5">Tuyển chọn các giai điệu YouTube Music phù hợp theo tâm trạng hiện tại</p>
     </div>
-    <button type="button" id="btn-home-see-more-explore" class="font-pixel text-[8px] text-secondary hover:text-white bg-surface-container-high hover:bg-secondary/20 px-2.5 py-1 rounded pixel-border-sm transition-all cursor-pointer flex items-center gap-1 group" onclick="if(window.minhDucPlayer) window.minhDucPlayer.switchView('explore');" title="Xem thêm trong Khám Phá">
-      <span>xem thêm</span><span class="group-hover:translate-x-0.5 transition-transform">→</span>
+    <button type="button" id="btn-home-see-more-explore" class="font-cyber-vi text-[11px] font-bold text-secondary hover:text-white bg-surface-container-high hover:bg-secondary/20 px-3 py-1.5 min-h-[28px] rounded pixel-border-sm transition-colors cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap group" onclick="if(window.minhDucPlayer) window.minhDucPlayer.switchView('explore');" title="Xem thêm trong Khám Phá">
+      <span>Xem thêm</span><span class="group-hover:translate-x-0.5 transition-transform">→</span>
     </button>
   </div>
   <div id="home-made-for-you-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-space-sm h-full"></div>
@@ -2033,7 +1257,7 @@ html.light .bg-surface-container\/80 {
   <div id="sidebar-normal-content" class="flex flex-col gap-space-sm h-full transition-opacity duration-300">
     <div class="rounded-xl bg-surface-container-low/80 p-3 pixel-border flex flex-col justify-between gap-2 overflow-hidden notranslate" translate="no">
       <div class="flex items-center justify-between">
-        <span class="font-silkscreen text-[9px] text-secondary flex items-center gap-1.5 font-bold">
+        <span class="font-cyber-vi text-[11px] text-secondary flex items-center gap-1.5 font-bold uppercase tracking-wider">
           <svg class="w-3.5 h-3.5 pixel-icon text-secondary shrink-0" fill="currentColor" viewBox="0 0 16 16">
             <rect x="2" y="9" width="3" height="5"></rect>
             <rect x="6.5" y="4" width="3" height="10"></rect>
@@ -2041,7 +1265,7 @@ html.light .bg-surface-container\/80 {
           </svg>
           THỐNG KÊ TUẦN
         </span>
-        <span id="sidebar-stat-weekly-total" class="px-1.5 py-0.5 rounded bg-primary-container/20 text-primary border border-primary/30 font-pixel text-[7px]">TỔNG: 0 HRS</span>
+        <span id="sidebar-stat-weekly-total" class="px-1.5 py-0.5 rounded bg-primary-container/20 text-primary border border-primary/30 font-mono text-[10px] font-bold">TỔNG: 0 HRS</span>
       </div>
       <div class="p-2 bg-surface-container-lowest/90 rounded pixel-border-sm flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
@@ -2053,7 +1277,7 @@ html.light .bg-surface-container\/80 {
             </span>
             <span id="sidebar-stat-weekly-trend" class="font-silkscreen text-[8px] text-[#54d8e8] font-bold px-1 py-0.5 rounded bg-secondary/10 border border-secondary/20 hidden">--</span>
           </div>
-          <span id="sidebar-stat-daily-avg" class="font-silkscreen text-[8px] text-outline shrink-0">TB: 0h/ngày</span>
+          <span id="sidebar-stat-daily-avg" class="font-cyber-vi text-[10px] font-semibold text-outline shrink-0">TB: 0h/ngày</span>
         </div>
         <div class="bg-black/70 p-2.5 rounded pixel-border-sm overflow-hidden">
           <div id="sidebar-weekly-barchart" class="grid grid-cols-7 gap-1.5 w-full items-end h-16 pt-1">
@@ -2069,7 +1293,7 @@ html.light .bg-surface-container\/80 {
       </div>
       <div class="flex flex-col gap-1.5">
         <div class="flex items-center justify-between px-1">
-          <span class="font-silkscreen text-[8px] text-secondary flex items-center gap-1.5 font-bold">
+          <span class="font-cyber-vi text-[10px] text-secondary flex items-center gap-1.5 font-bold uppercase tracking-wider">
             <svg class="w-3 h-3 pixel-icon text-secondary shrink-0" fill="currentColor" viewBox="0 0 16 16">
               <rect x="2" y="2" width="2" height="3"></rect>
               <rect x="6" y="2" width="8" height="2"></rect>
@@ -2080,14 +1304,14 @@ html.light .bg-surface-container\/80 {
             </svg>
             TOP 3 NGHE NHIỀU NHẤT
           </span>
-          <span class="font-silkscreen text-[7px] text-outline uppercase">Tuần này</span>
+          <span class="font-cyber-vi text-[10px] text-outline uppercase">Tuần này</span>
         </div>
-        <div id="sidebar-top-tracks-list" class="flex flex-col gap-1"><div class="py-2 text-center font-silkscreen text-[8px] text-gray-500">Đang tải top bài hát...</div></div>
+        <div id="sidebar-top-tracks-list" class="flex flex-col gap-1"><div class="py-2 text-center font-cyber-vi text-[11px] text-on-surface-variant">Đang tải top bài hát...</div></div>
       </div>
     </div>
     <div class="flex-1 flex flex-col min-h-0">
-      <div class="flex items-center justify-between mb-1"><span class="font-silkscreen text-[9px] text-secondary flex items-center gap-1"><span class="w-1.5 h-1.5 bg-secondary"></span>VỪA PHÁT</span><span id="sidebar-recent-count" class="font-silkscreen text-[8px] text-primary">LOG (0)</span></div>
-      <div id="sidebar-recent-tracks-list" class="flex-1 overflow-y-auto space-y-1 pr-1"><div class="py-2 text-center font-silkscreen text-[8px] text-gray-500">Chưa có lịch sử phát</div></div>
+      <div class="flex items-center justify-between mb-1"><span class="font-cyber-vi text-[11px] font-bold text-secondary flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-secondary"></span>VỪA PHÁT</span><span id="sidebar-recent-count" class="font-mono text-[10px] font-semibold text-primary">LOG (0)</span></div>
+      <div id="sidebar-recent-tracks-list" class="flex-1 overflow-y-auto space-y-1 pr-1"><div class="py-2 text-center font-cyber-vi text-[11px] text-on-surface-variant">Chưa có lịch sử phát</div></div>
     </div>
   </div>
 
@@ -2103,7 +1327,7 @@ html.light .bg-surface-container\/80 {
         </div>
         <span class="font-silkscreen text-[10px] text-secondary font-bold tracking-wider">MEDIA PLAYER</span>
       </div>
-      <button type="button" id="btn-close-right-player" class="w-6 h-6 flex items-center justify-center rounded-lg bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white transition-all text-xs font-mono cursor-pointer" title="Đóng Media Player (Trở về Thống kê)">
+      <button type="button" id="btn-close-right-player" class="w-7 h-7 flex items-center justify-center rounded-lg bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white transition-colors text-xs font-mono cursor-pointer" title="Đóng Media Player (Trở về Thống kê)" aria-label="Đóng Media Player">
         ✕
       </button>
     </div>
@@ -2270,9 +1494,9 @@ html.light .bg-surface-container\/80 {
   </div>
 
   <!-- Search Status / Query Info -->
-  <div class="flex items-center justify-between mb-3 text-xs font-silkscreen text-gray-400 shrink-0">
-    <span id="search-status-label">KẾT QUẢ TÌM KIẾM CHO: <font color="#54d8e8" id="search-query-text">"lofi synthwave"</font></span>
-    <span id="search-count-badge" class="font-pixel text-[8px] bg-surface-container-high px-2 py-0.5 rounded text-secondary border border-secondary/30">8 BÀI HÁT</span>
+  <div class="flex items-center justify-between mb-3 text-xs font-cyber-vi font-semibold text-on-surface-variant shrink-0">
+    <span id="search-status-label">KẾT QUẢ TÌM KIẾM CHO: <span class="text-secondary font-bold" id="search-query-text">"lofi synthwave"</span></span>
+    <span id="search-count-badge" class="font-cyber-vi text-[10px] font-bold bg-surface-container-high px-2 py-0.5 rounded text-secondary border border-secondary/30">8 BÀI HÁT</span>
   </div>
 
   <!-- Search Results Grid -->
@@ -2340,7 +1564,7 @@ html.light .bg-surface-container\/80 {
       <!-- Profile Overview Card -->
       <div class="flex items-center gap-4 p-4 bg-surface-container-high/60 border border-white/10 rounded-xl relative overflow-hidden">
         <div class="w-16 h-16 rounded-xl bg-primary/20 border-2 border-primary flex items-center justify-center overflow-hidden shrink-0 relative shadow-md">
-          <img id="inpage-avatar-preview" src="assets/images/avatars/default.png" class="w-full h-full object-cover">
+          <img alt="" id="inpage-avatar-preview" src="assets/images/avatars/default.png" class="w-full h-full object-cover">
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2">
@@ -2637,7 +1861,7 @@ html.light .bg-surface-container\/80 {
     <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
       <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Sơn Tùng M-TP">
         <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
-          <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
+          <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Sơn Tùng</span>
         <span class="font-silkscreen text-[7px] text-gray-400">V-Pop King</span>
@@ -2645,7 +1869,7 @@ html.light .bg-surface-container\/80 {
 
       <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Đen Vâu">
         <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
-          <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
+          <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Đen Vâu</span>
         <span class="font-silkscreen text-[7px] text-gray-400">Rap / Acoustic</span>
@@ -2653,7 +1877,7 @@ html.light .bg-surface-container\/80 {
 
       <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Vũ.">
         <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
-          <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
+          <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Vũ.</span>
         <span class="font-silkscreen text-[7px] text-gray-400">Indie Pop</span>
@@ -2661,7 +1885,7 @@ html.light .bg-surface-container\/80 {
 
       <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Lofi Girl">
         <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
-          <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
+          <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Lofi Girl</span>
         <span class="font-silkscreen text-[7px] text-gray-400">Study Beats</span>
@@ -2669,7 +1893,7 @@ html.light .bg-surface-container\/80 {
 
       <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Hiroyuki Sawano">
         <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
-          <img src="https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
+          <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">H. Sawano</span>
         <span class="font-silkscreen text-[7px] text-gray-400">Epic OST</span>
@@ -2677,7 +1901,7 @@ html.light .bg-surface-container\/80 {
 
       <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Soobin Hoàng Sơn">
         <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
-          <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
+          <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Soobin</span>
         <span class="font-silkscreen text-[7px] text-gray-400">R&B / Soul</span>
@@ -2830,12 +2054,12 @@ html.light .bg-surface-container\/80 {
     <!-- Album Card -->
     <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_1" data-album-title="Farewell of Voyager Star" data-album-artist="鸣潮先约电台 / Emi Evans" data-album-cover="https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ" data-album-year="2026" data-album-badge="FLAC 192k 24-bit" data-album-tag="RESONANCE" data-album-query="Farewell of Voyager Star Emi Evans" data-album-desc="Tuyển tập nhạc phẩm đỉnh cao kết hợp giữa giao hưởng hiện đại và giai điệu huyền bí của Tarokiki & Emi Evans.">
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ" alt="Farewell of Voyager Star" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+        <img loading="lazy" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ" alt="Farewell of Voyager Star" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
           FLAC 192k 24-bit
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="Farewell of Voyager Star Emi Evans">
+          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Farewell of Voyager Star Emi Evans">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </button>
         </div>
@@ -2853,12 +2077,12 @@ html.light .bg-surface-container\/80 {
     <!-- Album Card -->
     <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_2" data-album-title="Midnight Cyber Resonance" data-album-artist="Emily & Synthwave Orchestra" data-album-cover="https://lh3.googleusercontent.com/aida-public/AB6AXuBW7YpaBTLlX_unVrvCPKWyGgYjEWgRxvke5rASbhq_kp8bX3Ln5aFsSpEoEUyot0g6E4LbwGe49Oc_Sm0yv4n2A-FuzejDqMP7VcolTtBwSHrbIG079p8YdtQrAiOsTSc8xmFO--ctMJfLeDJCMdwx9mXh0VWbbGwI8ZhX7fP7CuWL5yY-bq3XprUZJx_ILW3pM3RhILmAlkjbRb03ywm-PoxBexYk89zDGYLPSugIcxRkWBLXrPnHAw" data-album-year="2025" data-album-badge="FLAC 96k 24-bit" data-album-tag="CYBERPUNK" data-album-query="Midnight Cyber Resonance Synthwave" data-album-desc="Không gian âm thanh Retrowave & Synthwave tràn ngập ánh đèn neon giữa đêm muộn.">
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuBW7YpaBTLlX_unVrvCPKWyGgYjEWgRxvke5rASbhq_kp8bX3Ln5aFsSpEoEUyot0g6E4LbwGe49Oc_Sm0yv4n2A-FuzejDqMP7VcolTtBwSHrbIG079p8YdtQrAiOsTSc8xmFO--ctMJfLeDJCMdwx9mXh0VWbbGwI8ZhX7fP7CuWL5yY-bq3XprUZJx_ILW3pM3RhILmAlkjbRb03ywm-PoxBexYk89zDGYLPSugIcxRkWBLXrPnHAw" alt="Midnight Cyber Resonance" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+        <img loading="lazy" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBW7YpaBTLlX_unVrvCPKWyGgYjEWgRxvke5rASbhq_kp8bX3Ln5aFsSpEoEUyot0g6E4LbwGe49Oc_Sm0yv4n2A-FuzejDqMP7VcolTtBwSHrbIG079p8YdtQrAiOsTSc8xmFO--ctMJfLeDJCMdwx9mXh0VWbbGwI8ZhX7fP7CuWL5yY-bq3XprUZJx_ILW3pM3RhILmAlkjbRb03ywm-PoxBexYk89zDGYLPSugIcxRkWBLXrPnHAw" alt="Midnight Cyber Resonance" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
           FLAC 96k 24-bit
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="Midnight Cyber Resonance Synthwave">
+          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Midnight Cyber Resonance Synthwave">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </button>
         </div>
@@ -2876,12 +2100,12 @@ html.light .bg-surface-container\/80 {
     <!-- Album Card -->
     <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_3" data-album-title="Symphony No. 9 Aurora" data-album-artist="Hiroyuki Sawano" data-album-cover="https://lh3.googleusercontent.com/aida-public/AB6AXuANK028RCNQkaFbYpXj_3Wx2Sy92pt35RUqhOQsieW6qbi-d44bjuasKepQIxXNYjRzEzrR1Zn3UwojRhoH83Wa8_lq2gNMoX2McoK2lWS0v0JHk7XXH7xFY9gOCBIZr5t4Rv68_Y8Zg6AeUgCOYMZRDdc08mjOTcw_oFwqmqHVyT48SflkLemHhcu2HEqIkmxk2iRwUsoTt8CJS-Z72H2CoGLRDx0nufCuXmK1oCmdHMerHm_jaPXk5g" data-album-year="2024" data-album-badge="DSD 2.8MHz 1-bit" data-album-tag="DSD MASTER" data-album-query="Symphony No. 9 Aurora Hiroyuki Sawano" data-album-desc="Bản giao hưởng hùng tráng mang phong cách đặc trưng của Hiroyuki Sawano với dải động âm thanh cực đại.">
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuANK028RCNQkaFbYpXj_3Wx2Sy92pt35RUqhOQsieW6qbi-d44bjuasKepQIxXNYjRzEzrR1Zn3UwojRhoH83Wa8_lq2gNMoX2McoK2lWS0v0JHk7XXH7xFY9gOCBIZr5t4Rv68_Y8Zg6AeUgCOYMZRDdc08mjOTcw_oFwqmqHVyT48SflkLemHhcu2HEqIkmxk2iRwUsoTt8CJS-Z72H2CoGLRDx0nufCuXmK1oCmdHMerHm_jaPXk5g" alt="Symphony No. 9 Aurora" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+        <img loading="lazy" src="https://lh3.googleusercontent.com/aida-public/AB6AXuANK028RCNQkaFbYpXj_3Wx2Sy92pt35RUqhOQsieW6qbi-d44bjuasKepQIxXNYjRzEzrR1Zn3UwojRhoH83Wa8_lq2gNMoX2McoK2lWS0v0JHk7XXH7xFY9gOCBIZr5t4Rv68_Y8Zg6AeUgCOYMZRDdc08mjOTcw_oFwqmqHVyT48SflkLemHhcu2HEqIkmxk2iRwUsoTt8CJS-Z72H2CoGLRDx0nufCuXmK1oCmdHMerHm_jaPXk5g" alt="Symphony No. 9 Aurora" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
           DSD 2.8MHz 1-bit
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="Symphony No. 9 Aurora Hiroyuki Sawano">
+          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Symphony No. 9 Aurora Hiroyuki Sawano">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </button>
         </div>
@@ -2899,12 +2123,12 @@ html.light .bg-surface-container\/80 {
     <!-- Album Card -->
     <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_4" data-album-title="Subsurface Protocol" data-album-artist="Mineradio Acoustic" data-album-cover="https://lh3.googleusercontent.com/aida-public/AB6AXuCw56xdATpUuXj8D44rlW0EgCsJqad104kUI3Asz8xp0YGFKa9sihkOU0xXW_z2Hhb5bxG0H8ZBZRZ8GXg2ylkNOZWYHh34yfClNXZTwj2jpVPxtnP-c26EkLvRjHv9fT_hjYGQj5WXaLzjCdsgSutjiXBSPKVEvEqfTcTWU36Vj7kIuMLn82fodmKNjk7ia2gCjC2wVmZCQ8CbkHkXP1yyvD_HqCeUi4dBckigJdHg_9O5FVcg-R-63Q" data-album-year="2025" data-album-badge="SUB-20Hz HI-RES" data-album-tag="SUB-BASS" data-album-query="Subsurface Protocol Mineradio Acoustic" data-album-desc="Trải nghiệm dải trầm sâu thẳm xuống dưới 20Hz được tinh chỉnh chuẩn phòng thu chuyên nghiệp.">
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuCw56xdATpUuXj8D44rlW0EgCsJqad104kUI3Asz8xp0YGFKa9sihkOU0xXW_z2Hhb5bxG0H8ZBZRZ8GXg2ylkNOZWYHh34yfClNXZTwj2jpVPxtnP-c26EkLvRjHv9fT_hjYGQj5WXaLzjCdsgSutjiXBSPKVEvEqfTcTWU36Vj7kIuMLn82fodmKNjk7ia2gCjC2wVmZCQ8CbkHkXP1yyvD_HqCeUi4dBckigJdHg_9O5FVcg-R-63Q" alt="Subsurface Protocol" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+        <img loading="lazy" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCw56xdATpUuXj8D44rlW0EgCsJqad104kUI3Asz8xp0YGFKa9sihkOU0xXW_z2Hhb5bxG0H8ZBZRZ8GXg2ylkNOZWYHh34yfClNXZTwj2jpVPxtnP-c26EkLvRjHv9fT_hjYGQj5WXaLzjCdsgSutjiXBSPKVEvEqfTcTWU36Vj7kIuMLn82fodmKNjk7ia2gCjC2wVmZCQ8CbkHkXP1yyvD_HqCeUi4dBckigJdHg_9O5FVcg-R-63Q" alt="Subsurface Protocol" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
           SUB-20Hz HI-RES
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="Subsurface Protocol Mineradio Acoustic">
+          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Subsurface Protocol Mineradio Acoustic">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </button>
         </div>
@@ -2922,12 +2146,12 @@ html.light .bg-surface-container\/80 {
     <!-- Album Card -->
     <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_5" data-album-title="Chúng Ta Của Hiện Tại (Deluxe)" data-album-artist="Sơn Tùng M-TP" data-album-cover="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80" data-album-year="2026" data-album-badge="V-POP MASTER" data-album-tag="M-TP DELUXE" data-album-query="Chung Ta Cua Hien Tai Son Tung M-TP" data-album-desc="Album phòng thu đầy cảm xúc của Sơn Tùng M-TP kết hợp âm thanh Pop & R&B tinh tế.">
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80" alt="Chúng Ta Của Hiện Tại (Deluxe)" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80" alt="Chúng Ta Của Hiện Tại (Deluxe)" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
           V-POP MASTER
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="Chung Ta Cua Hien Tai Son Tung M-TP">
+          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Chung Ta Cua Hien Tai Son Tung M-TP">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </button>
         </div>
@@ -2945,12 +2169,12 @@ html.light .bg-surface-container\/80 {
     <!-- Album Card -->
     <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_6" data-album-title="2 A.M Study Session" data-album-artist="Lofi Girl Records" data-album-cover="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=400&auto=format&fit=crop&q=80" data-album-year="2025" data-album-badge="VINYL LO-FI" data-album-tag="CHILLEDCOW" data-album-query="2 AM Study Session Lofi Girl" data-album-desc="Giai điệu thư giãn nhẹ nhàng giúp nâng cao tập trung và xoa dịu tâm trí giữa đêm khuya.">
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=400&auto=format&fit=crop&q=80" alt="2 A.M Study Session" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=400&auto=format&fit=crop&q=80" alt="2 A.M Study Session" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
           VINYL LO-FI
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="2 AM Study Session Lofi Girl">
+          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="2 AM Study Session Lofi Girl">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </button>
         </div>
@@ -2968,12 +2192,12 @@ html.light .bg-surface-container\/80 {
     <!-- Album Card -->
     <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_7" data-album-title="Cyberpunk: Edgerunners Hits" data-album-artist="Rosa Walton & Various" data-album-cover="https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80" data-album-year="2024" data-album-badge="HI-RES 24/96" data-album-tag="EDGERUNNERS" data-album-query="Cyberpunk Edgerunners I Really Want to Stay At Your House" data-album-desc="Tuyển tập các ca khúc đình đám từ anime Cyberpunk Edgerunners với âm hưởng Synthpop mê hoặc.">
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img src="https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80" alt="Cyberpunk: Edgerunners Hits" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80" alt="Cyberpunk: Edgerunners Hits" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
           HI-RES 24/96
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="Cyberpunk Edgerunners I Really Want to Stay At Your House">
+          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Cyberpunk Edgerunners I Really Want to Stay At Your House">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </button>
         </div>
@@ -2991,12 +2215,12 @@ html.light .bg-surface-container\/80 {
     <!-- Album Card -->
     <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_8" data-album-title="Một Vạn Năm" data-album-artist="Vũ." data-album-cover="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&auto=format&fit=crop&q=80" data-album-year="2024" data-album-badge="INDIE FLAC 96k" data-album-tag="VIET INDIE" data-album-query="Mot Van Nam Vu album" data-album-desc="Album phòng thu thứ 2 của Hoàng tử Indie Vũ. với chất giọng trầm ấm đặc trưng.">
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&auto=format&fit=crop&q=80" alt="Một Vạn Năm" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+        <img loading="lazy" src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&auto=format&fit=crop&q=80" alt="Một Vạn Năm" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
         <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
           INDIE FLAC 96k
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="Mot Van Nam Vu album">
+          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Mot Van Nam Vu album">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </button>
         </div>
@@ -3044,7 +2268,7 @@ html.light .bg-surface-container\/80 {
 
     <!-- Album Cover Art -->
     <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-xl overflow-hidden relative shrink-0 border-2 border-primary/40 shadow-[0_0_20px_rgba(0,0,0,0.8)] self-center md:self-start group">
-      <img id="album-detail-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ" alt="Album Cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+      <img loading="lazy" id="album-detail-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ" alt="Album Cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
       <div class="absolute top-2 left-2 px-2 py-0.5 bg-black/90 font-mono text-[9px] font-bold text-secondary border border-secondary/60 rounded">
         <span id="album-detail-format">HQ AUDIO</span>
       </div>
@@ -3124,11 +2348,11 @@ html.light .bg-surface-container\/80 {
       </div>
     </div>
     <div id="footer-track-info-wrap" class="flex flex-col min-w-0 leading-tight opacity-0 -translate-x-2 group-hover:translate-x-0.5 transition-all">
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
         <span id="footer-track-title" class="text-[13px] font-bold text-on-surface truncate group-hover:text-secondary transition-colors"></span>
-        <span class="text-[10px] text-secondary opacity-0 group-hover:opacity-100 transition-opacity" title="Mở Media Player">↗</span>
+        <span class="text-[10px] text-secondary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" title="Mở Media Player">↗</span>
       </div>
-      <span id="footer-track-artist" class="text-[10px] text-on-surface-variant font-silkscreen truncate"></span>
+      <span id="footer-track-artist" class="text-[11px] text-on-surface-variant font-sans truncate"></span>
     </div>
   </div>
 
@@ -3160,8 +2384,13 @@ html.light .bg-surface-container\/80 {
         <rect fill="currentColor" height="10" width="2" x="12" y="3"></rect>
       </svg>
     </button>
-    <button type="button" id="mobile-mini-lyrics-btn" class="w-8 h-8 rounded text-secondary hover:text-white flex items-center justify-center cursor-pointer relative active:scale-95 transition-all" title="Bật/Tắt Lời bài hát">
-      <span class="text-sm">🎤</span>
+    <button type="button" id="mobile-mini-lyrics-btn" class="w-8 h-8 rounded text-secondary hover:text-white flex items-center justify-center cursor-pointer relative active:scale-95 transition-colors" title="Bật/Tắt Lời bài hát" aria-label="Bật hoặc tắt lời bài hát">
+      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
+        <rect fill="currentColor" height="2" width="10" x="3" y="3"></rect>
+        <rect fill="currentColor" height="2" width="10" x="3" y="7"></rect>
+        <rect fill="currentColor" height="2" width="6" x="3" y="11"></rect>
+        <rect fill="#54d8e8" height="3" width="3" x="10" y="10"></rect>
+      </svg>
       <span id="mobile-mini-lyrics-dot" class="hidden absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_6px_#54d8e8] animate-pulse"></span>
     </button>
   </div>
@@ -3170,7 +2399,7 @@ html.light .bg-surface-container\/80 {
   <div class="hidden sm:flex flex-col items-center justify-center flex-1 max-w-lg gap-1">
     <div class="flex items-center gap-space-md">
       <!-- Favorite Button -->
-      <button class="text-tertiary hover:scale-110 p-1 transition-transform cursor-pointer" id="btn-favorite" title="Thêm vào yêu thích / Add to favorites">
+      <button type="button" class="w-8 h-8 flex items-center justify-center rounded-md text-tertiary hover:bg-white/5 hover:scale-105 transition-transform cursor-pointer" id="btn-favorite" title="Thêm vào yêu thích / Add to favorites" aria-label="Thêm vào yêu thích">
         <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
           <rect fill="currentColor" height="3" width="4" x="2" y="2"></rect>
           <rect fill="currentColor" height="3" width="4" x="10" y="2"></rect>
@@ -3182,14 +2411,14 @@ html.light .bg-surface-container\/80 {
       </button>
 
       <!-- Direct Download Button -->
-      <button id="btn-footer-download" class="text-on-surface-variant hover:text-[#54d8e8] p-1 transition-all cursor-pointer relative group" title="Tải bài hát này về máy (MP3) / Download song">
+      <button type="button" id="btn-footer-download" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-[#54d8e8] hover:bg-white/5 transition-colors cursor-pointer relative group" title="Tải bài hát này về máy (MP3) / Download song" aria-label="Tải bài hát hiện tại">
         <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
         </svg>
       </button>
 
       <!-- Shuffle Button -->
-      <button id="btn-shuffle" class="text-on-surface-variant hover:text-secondary p-1 transition-colors cursor-pointer" title="Phát ngẫu nhiên / Shuffle">
+      <button type="button" id="btn-shuffle" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-secondary hover:bg-white/5 transition-colors cursor-pointer" title="Phát ngẫu nhiên / Shuffle" aria-label="Phát ngẫu nhiên">
         <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
           <rect fill="currentColor" height="2" width="4" x="1" y="4"></rect>
           <rect fill="currentColor" height="2" width="3" x="5" y="6"></rect>
@@ -3203,7 +2432,7 @@ html.light .bg-surface-container\/80 {
       </button>
 
       <!-- Previous Button -->
-      <button class="text-on-surface-variant hover:text-on-surface p-1 cursor-pointer" id="btn-prev" title="Bài trước / Prev">
+      <button type="button" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer" id="btn-prev" title="Bài trước / Prev" aria-label="Bài trước">
         <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
           <rect fill="currentColor" height="10" width="2" x="2" y="3"></rect>
           <polygon fill="currentColor" points="14,3 5,8 14,13"></polygon>
@@ -3211,14 +2440,14 @@ html.light .bg-surface-container\/80 {
       </button>
 
       <!-- Master Play/Pause Button -->
-      <button id="btn-master-play" class="w-10 h-10 rounded bg-primary-container text-on-primary flex items-center justify-center pixel-btn pixel-border-primary cursor-pointer" title="Phát / Play">
+      <button type="button" id="btn-master-play" class="w-10 h-10 rounded bg-primary-container text-on-primary flex items-center justify-center pixel-btn pixel-border-primary cursor-pointer" title="Phát / Play" aria-label="Phát hoặc tạm dừng">
         <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16">
           <polygon fill="#381385" points="4,2 14,8 4,14"></polygon>
         </svg>
       </button>
 
       <!-- Next Button -->
-      <button class="text-on-surface-variant hover:text-on-surface p-1 cursor-pointer" id="btn-next" title="Bài tiếp theo / Next">
+      <button type="button" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer" id="btn-next" title="Bài tiếp theo / Next" aria-label="Bài tiếp theo">
         <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
           <polygon fill="currentColor" points="2,3 11,8 2,13"></polygon>
           <rect fill="currentColor" height="10" width="2" x="12" y="3"></rect>
@@ -3226,7 +2455,7 @@ html.light .bg-surface-container\/80 {
       </button>
 
       <!-- Repeat Button -->
-      <button id="btn-repeat" class="text-on-surface-variant hover:text-secondary p-1 transition-colors cursor-pointer" title="Lặp lại / Repeat">
+      <button type="button" id="btn-repeat" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-secondary hover:bg-white/5 transition-colors cursor-pointer" title="Lặp lại / Repeat" aria-label="Lặp lại">
         <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
           <rect fill="currentColor" height="2" width="9" x="3" y="3"></rect>
           <rect fill="currentColor" height="7" width="2" x="11" y="3"></rect>
@@ -3238,7 +2467,7 @@ html.light .bg-surface-container\/80 {
       </button>
 
       <!-- Add to Playlist Button -->
-      <button id="btn-footer-add-to-playlist" class="text-on-surface-variant hover:text-secondary p-1 transition-colors cursor-pointer" title="Thêm vào danh sách phát / Add to playlist">
+      <button type="button" id="btn-footer-add-to-playlist" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-secondary hover:bg-white/5 transition-colors cursor-pointer" title="Thêm vào danh sách phát / Add to playlist" aria-label="Thêm vào danh sách phát">
         <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
           <rect fill="currentColor" height="2" width="7" x="2" y="4"></rect>
           <rect fill="currentColor" height="2" width="7" x="2" y="7"></rect>
@@ -3249,7 +2478,7 @@ html.light .bg-surface-container\/80 {
       </button>
 
       <!-- Lyrics / Karaoke Toggle Button -->
-      <button id="btn-footer-lyrics" class="text-on-surface-variant hover:text-secondary p-1 transition-all cursor-pointer relative group" title="Lời bài hát đồng bộ / Synced Lyrics">
+      <button type="button" id="btn-footer-lyrics" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-secondary hover:bg-white/5 transition-colors cursor-pointer relative group" title="Lời bài hát đồng bộ / Synced Lyrics" aria-label="Lời bài hát đồng bộ">
         <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
           <rect fill="currentColor" height="2" width="10" x="3" y="3"></rect>
           <rect fill="currentColor" height="2" width="10" x="3" y="7"></rect>
@@ -3329,7 +2558,7 @@ html.light .bg-surface-container\/80 {
     </div>
 
     <!-- Fullscreen toggle -->
-    <button id="btn-fullscreen-toggle" class="text-on-surface-variant hover:text-on-surface p-1 cursor-pointer transition-transform hover:scale-110 active:scale-95 flex items-center justify-center" title="Toàn màn hình / Fullscreen (F11)">
+    <button type="button" id="btn-fullscreen-toggle" class="w-8 h-8 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-white/5 cursor-pointer transition-colors flex items-center justify-center" title="Toàn màn hình / Fullscreen (F11)" aria-label="Toàn màn hình">
       <svg id="fullscreen-icon-expand" class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
         <rect fill="currentColor" height="1" width="4" x="2" y="2"></rect>
         <rect fill="currentColor" height="4" width="1" x="2" y="2"></rect>
@@ -3349,6 +2578,7 @@ html.light .bg-surface-container\/80 {
         <rect fill="currentColor" height="4" width="1" x="5" y="10"></rect>
         <rect fill="currentColor" height="1" width="4" x="10" y="10"></rect>
         <rect fill="currentColor" height="4" width="1" x="10" y="10"></rect>
+      </svg>
     </button>
   </div>
 </footer>
@@ -3428,8 +2658,8 @@ html.light .bg-surface-container\/80 {
     <div class="flex-1 min-h-[220px] rounded-2xl bg-black/40 border border-white/10 p-3 flex flex-col">
       <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10 shrink-0">
         <div class="flex items-center gap-1.5">
-          <span class="text-xs">🎤</span>
-          <span class="font-silkscreen text-[10px] text-secondary font-bold">LỜI BÀI HÁT ĐỒNG BỘ</span>
+          <svg class="w-3.5 h-3.5 text-secondary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+          <span class="font-cyber-vi text-[11px] text-secondary font-bold uppercase tracking-wider">LỜI BÀI HÁT ĐỒNG BỘ</span>
         </div>
       </div>
       <div id="mobile-drawer-lyrics-container" class="relative flex-1 overflow-y-auto custom-scroll space-y-2 text-center py-2 select-none">
@@ -3442,7 +2672,7 @@ html.light .bg-surface-container\/80 {
 <!-- COMPACT SINGLE-LINE FLOATING LYRICS PILL (KARAOKE MINI BAR) -->
 <div id="floating-lyrics-panel" class="fixed left-1/2 -translate-x-1/2 bottom-[84px] sm:bottom-[84px] z-[999] max-w-[94vw] sm:max-w-2xl bg-[#111116]/95 backdrop-blur-xl border border-secondary/60 rounded-full shadow-[0_4px_25px_rgba(0,0,0,0.85),0_0_20px_rgba(84,216,232,0.3)] transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none px-4 py-2 text-on-surface flex items-center justify-between gap-3 select-none">
   <div class="flex items-center gap-2.5 min-w-0 flex-1 justify-center">
-    <span class="text-xs text-secondary animate-pulse shrink-0">🎤</span>
+    <svg class="w-4 h-4 text-secondary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
     <p id="floating-lyrics-single-line" class="font-sans font-bold text-sm sm:text-base text-white tracking-wide text-center truncate transition-all duration-200">
       Đang đồng bộ lời bài hát...
     </p>
@@ -3454,18 +2684,18 @@ html.light .bg-surface-container\/80 {
 
 
 <script src="<?= (strpos($_SERVER['REQUEST_URI'] ?? '', '/pages/') !== false) ? '../' : '' ?>assets/js/player.js?v=<?= time() ?>"></script>
-  <!-- YouTube Audio Engine & HTML5 Audio -->
-  <div id="yt-player-container" style="position:fixed;bottom:0;right:0;width:64px;height:64px;opacity:0.01;pointer-events:none;z-index:-1">
+  <!-- YouTube Audio Engine & HTML5 Audio (Positioned off-screen so it never occludes footer UI) -->
+  <div id="yt-player-container" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0.001;pointer-events:none;z-index:-1;overflow:hidden">
     <div id="yt-player"></div>
   </div>
   <audio id="real-audio-player" preload="auto"></audio>
 
     
 <!-- REAL GOOGLE SIGN-IN MODAL DIALOG -->
-<div id="google-signin-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md hidden p-4">
-  <div class="bg-[#121217] border-2 border-[#54d8e8] rounded-2xl max-w-md w-full p-6 shadow-[0_0_50px_rgba(84,216,232,0.35)] relative text-on-surface">
+<div id="google-signin-modal" role="dialog" aria-modal="true" aria-label="Đăng nhập tài khoản Google" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
+  <div class="bg-[#121217] border-2 border-[#54d8e8] rounded-2xl max-w-md w-full p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.2)] relative text-on-surface">
     <!-- Close Button -->
-    <button type="button" id="btn-close-google-modal" class="absolute top-4 right-4 text-gray-400 hover:text-white font-pixel text-xs p-1">✕</button>
+    <button type="button" id="btn-close-google-modal" class="absolute top-3.5 right-3.5 w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" aria-label="Đóng">✕</button>
 
     <!-- Header -->
     <div class="flex items-center gap-3 mb-4 pb-3 border-b border-white/10">
@@ -3540,8 +2770,8 @@ html.light .bg-surface-container\/80 {
 <!-- ========================================== -->
 
 <!-- MODAL: TẠO PLAYLIST MỚI -->
-<div id="modal-playlist-create" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md hidden p-4">
-  <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_0_50px_rgba(84,216,232,0.3)] relative text-on-surface">
+<div id="modal-playlist-create" role="dialog" aria-modal="true" aria-label="Tạo playlist mới" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
+  <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.18)] relative text-on-surface">
     <!-- Header -->
     <div class="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
       <div class="flex items-center gap-2">
@@ -3550,26 +2780,26 @@ html.light .bg-surface-container\/80 {
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
         </div>
-        <h3 class="font-pixel text-xs text-secondary uppercase tracking-wider">TẠO PLAYLIST MỚI</h3>
+        <h3 class="font-cyber-vi text-sm font-bold text-secondary uppercase tracking-wider">TẠO PLAYLIST MỚI</h3>
       </div>
-      <button type="button" id="btn-close-playlist-create" class="text-gray-400 hover:text-white p-1 rounded transition-colors cursor-pointer">✕</button>
+      <button type="button" id="btn-close-playlist-create" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer" aria-label="Đóng">✕</button>
     </div>
 
     <!-- Alert -->
-    <div id="alert-playlist-create" class="hidden mb-3 p-2.5 rounded-lg text-xs font-silkscreen border"></div>
+    <div id="alert-playlist-create" class="hidden mb-3 p-2.5 rounded-lg text-xs font-cyber-vi border"></div>
 
     <!-- Form -->
     <form id="form-playlist-create" class="space-y-3.5">
       <div>
-        <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">TÊN PLAYLIST *</label>
+        <label for="input-create-pl-name" class="block font-cyber-vi text-[11px] font-semibold text-on-surface-variant mb-1">TÊN PLAYLIST *</label>
         <input id="input-create-pl-name" type="text" placeholder="Nhập tên playlist..." required class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-secondary font-mono">
       </div>
       <div>
-        <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">MÔ TẢ (TÙY CHỌN)</label>
+        <label for="input-create-pl-desc" class="block font-cyber-vi text-[11px] font-semibold text-on-surface-variant mb-1">MÔ TẢ (TÙY CHỌN)</label>
         <textarea id="input-create-pl-desc" rows="2" placeholder="Ghi chú về playlist này..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-secondary font-mono resize-none"></textarea>
       </div>
       <div>
-        <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">URL ẢNH BÌA (TÙY CHỌN)</label>
+        <label for="input-create-pl-cover" class="block font-cyber-vi text-[11px] font-semibold text-on-surface-variant mb-1">URL ẢNH BÌA (TÙY CHỌN)</label>
         <input id="input-create-pl-cover" type="text" placeholder="https://..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-secondary font-mono">
       </div>
 
@@ -3586,8 +2816,8 @@ html.light .bg-surface-container\/80 {
 </div>
 
 <!-- MODAL: SỬA PLAYLIST -->
-<div id="modal-playlist-edit" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md hidden p-4">
-  <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_0_50px_rgba(167,139,250,0.3)] relative text-on-surface">
+<div id="modal-playlist-edit" role="dialog" aria-modal="true" aria-label="Chỉnh sửa playlist" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
+  <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(167,139,250,0.18)] relative text-on-surface">
     <!-- Header -->
     <div class="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
       <div class="flex items-center gap-2">
@@ -3596,27 +2826,27 @@ html.light .bg-surface-container\/80 {
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
           </svg>
         </div>
-        <h3 class="font-pixel text-xs text-primary uppercase tracking-wider">CHỈNH SỬA PLAYLIST</h3>
+        <h3 class="font-cyber-vi text-sm font-bold text-primary uppercase tracking-wider">CHỈNH SỬA PLAYLIST</h3>
       </div>
-      <button type="button" id="btn-close-playlist-edit" class="text-gray-400 hover:text-white p-1 rounded transition-colors cursor-pointer">✕</button>
+      <button type="button" id="btn-close-playlist-edit" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer" aria-label="Đóng">✕</button>
     </div>
 
     <!-- Alert -->
-    <div id="alert-playlist-edit" class="hidden mb-3 p-2.5 rounded-lg text-xs font-silkscreen border"></div>
+    <div id="alert-playlist-edit" class="hidden mb-3 p-2.5 rounded-lg text-xs font-cyber-vi border"></div>
 
     <!-- Form -->
     <form id="form-playlist-edit" class="space-y-3.5">
       <input id="input-edit-pl-id" type="hidden">
       <div>
-        <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">TÊN PLAYLIST *</label>
+        <label for="input-edit-pl-name" class="block font-cyber-vi text-[11px] font-semibold text-on-surface-variant mb-1">TÊN PLAYLIST *</label>
         <input id="input-edit-pl-name" type="text" required class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono">
       </div>
       <div>
-        <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">MÔ TẢ</label>
+        <label for="input-edit-pl-desc" class="block font-cyber-vi text-[11px] font-semibold text-on-surface-variant mb-1">MÔ TẢ</label>
         <textarea id="input-edit-pl-desc" rows="2" class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono resize-none"></textarea>
       </div>
       <div>
-        <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">URL ẢNH BÌA</label>
+        <label for="input-edit-pl-cover" class="block font-cyber-vi text-[11px] font-semibold text-on-surface-variant mb-1">URL ẢNH BÌA</label>
         <input id="input-edit-pl-cover" type="text" class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono">
       </div>
 
@@ -3633,8 +2863,8 @@ html.light .bg-surface-container\/80 {
 </div>
 
 <!-- MODAL: XÁC NHẬN XÓA PLAYLIST -->
-<div id="modal-playlist-delete-confirm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md hidden p-4">
-  <div class="w-full max-w-sm bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_0_50px_rgba(239,68,68,0.3)] relative text-on-surface text-center">
+<div id="modal-playlist-delete-confirm" role="dialog" aria-modal="true" aria-label="Xác nhận xóa playlist" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
+  <div class="w-full max-w-sm bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(239,68,68,0.18)] relative text-on-surface text-center">
     <div class="w-12 h-12 rounded-full bg-red-950/60 border border-red-500/50 mx-auto flex items-center justify-center mb-3 text-red-400 shadow-md">
       <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -3664,21 +2894,21 @@ html.light .bg-surface-container\/80 {
 </div>
 
 <!-- MODAL: THÊM BÀI HÁT VÀO PLAYLIST -->
-<div id="modal-add-to-playlist" class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md hidden p-4">
-  <div class="w-full max-w-sm bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_0_50px_rgba(84,216,232,0.3)] relative text-on-surface">
+<div id="modal-add-to-playlist" role="dialog" aria-modal="true" aria-label="Thêm bài hát vào playlist" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
+  <div class="w-full max-w-sm bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.18)] relative text-on-surface">
     <div class="flex items-center justify-between pb-3 border-b border-white/10 mb-4">
       <div class="flex items-center gap-2">
         <div class="w-7 h-7 rounded bg-secondary/20 text-secondary border border-secondary/40 flex items-center justify-center font-bold">
-          +
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
         </div>
-        <h3 class="font-pixel text-xs text-secondary uppercase tracking-wider">THÊM VÀO PLAYLIST</h3>
+        <h3 class="font-cyber-vi text-sm font-bold text-secondary uppercase tracking-wider">THÊM VÀO PLAYLIST</h3>
       </div>
-      <button type="button" id="btn-close-add-to-pl" class="text-gray-400 hover:text-white p-1 rounded transition-colors cursor-pointer">✕</button>
+      <button type="button" id="btn-close-add-to-pl" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer" aria-label="Đóng">✕</button>
     </div>
 
     <!-- Song preview -->
     <div class="flex items-center gap-3 p-2 bg-black/40 rounded-lg border border-white/10 mb-4">
-      <img id="add-to-pl-thumb" src="" class="w-10 h-10 rounded object-cover">
+      <img id="add-to-pl-thumb" src="" alt="Ảnh bìa bài hát" class="w-10 h-10 rounded object-cover">
       <div class="min-w-0 flex-1">
         <h4 id="add-to-pl-title" class="font-bold text-xs text-white truncate">[Tên bài hát]</h4>
         <p id="add-to-pl-artist" class="text-[10px] text-gray-400 truncate">[Nghệ sĩ]</p>
@@ -3704,78 +2934,81 @@ html.light .bg-surface-container\/80 {
 </div>
 
 <!-- MODAL: TÙY CHỈNH GU ÂM NHẠC TÀI KHOẢN GOOGLE -->
-<div id="modal-music-taste" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
-  <div class="w-full max-w-lg bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_0_50px_rgba(167,139,250,0.35)] relative text-on-surface flex flex-col gap-4">
+<div id="modal-music-taste" role="dialog" aria-modal="true" aria-label="Gu âm nhạc theo tài khoản" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
+  <div class="w-full max-w-lg bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(167,139,250,0.2)] relative text-on-surface flex flex-col gap-4">
     <!-- Header -->
     <div class="flex items-center justify-between pb-3 border-b border-white/10">
-      <div class="flex items-center gap-2">
-        <span class="text-2xl">🎛️</span>
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-secondary/15 text-secondary border border-secondary/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+        </div>
         <div>
-          <h3 class="font-silkscreen text-sm text-secondary font-bold uppercase tracking-wider">GU ÂM NHẠC THEO TÀI KHOẢN</h3>
-          <p class="text-[11px] text-gray-400 font-sans">Chọn thể loại và nghệ sĩ để YouTube Music cập nhật chính xác theo bạn</p>
+          <h3 class="font-cyber-vi text-sm text-secondary font-bold uppercase tracking-wider">GU ÂM NHẠC THEO TÀI KHOẢN</h3>
+          <p class="text-[11px] text-on-surface-variant font-sans">Chọn thể loại và nghệ sĩ để YouTube Music cập nhật chính xác theo bạn</p>
         </div>
       </div>
-      <button type="button" id="btn-close-taste-modal" class="text-gray-400 hover:text-white p-1 rounded transition-colors cursor-pointer text-lg">✕</button>
+      <button type="button" id="btn-close-taste-modal" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer text-base" aria-label="Đóng">✕</button>
     </div>
 
     <!-- Alert -->
-    <div id="alert-taste-msg" class="hidden p-2.5 rounded-lg text-xs font-silkscreen border"></div>
+    <div id="alert-taste-msg" class="hidden p-2.5 rounded-lg text-xs font-cyber-vi border"></div>
 
     <!-- Taste Genre Options -->
     <div class="flex flex-col gap-2">
-      <label class="font-silkscreen text-[10px] text-[#a78bfa] tracking-wider">1. THỂ LOẠI BẠN HAY NGHE (CHỌN NHIỀU):</label>
+      <label class="font-cyber-vi text-[11px] font-bold text-[#a78bfa] tracking-wider">1. THỂ LOẠI BẠN HAY NGHE (CHỌN NHIỀU):</label>
       <div id="taste-genre-pills" class="flex flex-wrap gap-2">
-        <button type="button" data-val="lofi" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">🎧 Lo-Fi Beats</button>
-        <button type="button" data-val="synthwave" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">🌌 Synthwave & Retro</button>
-        <button type="button" data-val="chillhop" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">☕ Chillhop & Cafe</button>
-        <button type="button" data-val="ballad" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">🌧️ Ballad & Tâm trạng</button>
-        <button type="button" data-val="acoustic" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">🎸 Acoustic & Indie</button>
-        <button type="button" data-val="anime" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">🌸 Anime OST & J-Pop</button>
-        <button type="button" data-val="vpop" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">🔥 V-Pop Thịnh hành</button>
-        <button type="button" data-val="edm" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">⚡ EDM & Workout</button>
-        <button type="button" data-val="jazz" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">🎷 Smooth Jazz</button>
-        <button type="button" data-val="usuk" class="taste-chip px-3 py-1.5 rounded-full text-xs font-silkscreen border border-white/20 text-gray-300 hover:border-secondary transition cursor-pointer">🌍 US-UK Hits</button>
+        <button type="button" data-val="lofi" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Lo-Fi Beats</button>
+        <button type="button" data-val="synthwave" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Synthwave &amp; Retro</button>
+        <button type="button" data-val="chillhop" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Chillhop &amp; Cafe</button>
+        <button type="button" data-val="ballad" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Ballad &amp; Tâm trạng</button>
+        <button type="button" data-val="acoustic" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Acoustic &amp; Indie</button>
+        <button type="button" data-val="anime" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Anime OST &amp; J-Pop</button>
+        <button type="button" data-val="vpop" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">V-Pop Thịnh hành</button>
+        <button type="button" data-val="edm" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">EDM &amp; Workout</button>
+        <button type="button" data-val="jazz" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Smooth Jazz</button>
+        <button type="button" data-val="usuk" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">US-UK Hits</button>
       </div>
     </div>
 
     <!-- Favorite Artists / Keywords -->
     <div class="flex flex-col gap-1.5">
-      <label class="font-silkscreen text-[10px] text-[#a78bfa] tracking-wider">2. NGHỆ SĨ / TỪ KHÓA BẠN YÊU THÍCH:</label>
+      <label for="input-taste-artists" class="font-cyber-vi text-[11px] font-bold text-[#a78bfa] tracking-wider">2. NGHỆ SĨ / TỪ KHÓA BẠN YÊU THÍCH:</label>
       <input id="input-taste-artists" type="text" placeholder="Ví dụ: Timecop1983, Lofi Girl, Vũ, Đen, Billie Eilish, J-Pop..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-secondary font-mono">
-      <span class="text-[10px] text-gray-400 font-sans">Cách nhau bằng dấu phẩy. Hệ thống sẽ cá nhân hóa danh sách phát theo nghệ sĩ này.</span>
+      <span class="text-[11px] text-on-surface-variant font-sans">Cách nhau bằng dấu phẩy. Hệ thống sẽ cá nhân hóa danh sách phát theo nghệ sĩ này.</span>
     </div>
 
     <!-- Actions -->
     <div class="flex items-center justify-end gap-3 pt-2 border-t border-white/10">
-      <button type="button" id="btn-cancel-taste" class="px-4 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container text-gray-300 hover:text-white text-xs font-silkscreen transition-colors cursor-pointer">
+      <button type="button" id="btn-cancel-taste" class="px-4 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-cyber-vi font-semibold transition-colors cursor-pointer">
         HỦY BỎ
       </button>
-      <button type="button" id="btn-save-taste-submit" class="px-5 py-2 rounded-lg bg-secondary text-black font-bold text-xs pixel-btn pixel-border-sm hover:brightness-110 tracking-wider shadow-[0_0_15px_rgba(84,216,232,0.4)] cursor-pointer flex items-center gap-2">
-        <span>🔄</span><span>LƯU & CẬP NHẬT THEO TÀI KHOẢN</span>
+      <button type="button" id="btn-save-taste-submit" class="px-5 py-2 rounded-lg bg-secondary text-black font-bold text-xs font-cyber-vi pixel-btn pixel-border-sm hover:brightness-110 tracking-wider shadow-[0_0_15px_rgba(84,216,232,0.3)] cursor-pointer flex items-center gap-2">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>LƯU &amp; CẬP NHẬT THEO TÀI KHOẢN</span>
       </button>
     </div>
   </div>
 </div>
-  <!-- MODAL: TẢI BÀI HÁT TRỰC TIẾP (VEVIOZ DOWNLOADER API) -->
-<div id="modal-vevioz-download" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
-  <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-5 shadow-[0_0_50px_rgba(84,216,232,0.35)] relative text-on-surface flex flex-col gap-3">
+  
+<!-- MODAL: TẢI BÀI HÁT TRỰC TIẾP (VEVIOZ DOWNLOADER API) -->
+<div id="modal-vevioz-download" role="dialog" aria-modal="true" aria-label="Tải bài hát MP3 qua Vevioz" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
+  <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.2)] relative text-on-surface flex flex-col gap-3">
     <!-- Header -->
     <div class="flex items-center justify-between pb-2.5 border-b border-white/10">
       <div class="flex items-center gap-2">
-        <div class="w-7 h-7 rounded bg-secondary/20 text-secondary border border-secondary/40 flex items-center justify-center font-bold text-sm">
-          📥
+        <div class="w-8 h-8 rounded bg-secondary/20 text-secondary border border-secondary/40 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         </div>
         <div>
-          <h3 class="font-silkscreen text-xs text-secondary font-bold uppercase tracking-wider">VEVIOZ AUDIO DOWNLOADER</h3>
-          <p class="text-[10px] text-gray-400 font-sans">Tải nhạc trực tiếp vào máy qua API https://api.vevioz.com/</p>
+          <h3 class="font-cyber-vi text-xs text-secondary font-bold uppercase tracking-wider">VEVIOZ AUDIO DOWNLOADER</h3>
+          <p class="text-[11px] text-on-surface-variant font-sans">Tải nhạc trực tiếp vào máy qua API api.vevioz.com</p>
         </div>
       </div>
-      <button type="button" id="btn-close-vevioz-modal" class="text-gray-400 hover:text-white p-1 rounded transition-colors cursor-pointer text-base">✕</button>
+      <button type="button" id="btn-close-vevioz-modal" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer text-base" aria-label="Đóng">✕</button>
     </div>
 
     <!-- Song Preview -->
     <div class="flex items-center gap-3 p-2.5 bg-black/50 rounded-xl border border-white/10">
-      <img id="vevioz-track-thumb" src="" class="w-12 h-12 rounded-lg object-cover border border-white/10 shadow shrink-0">
+      <img id="vevioz-track-thumb" src="" alt="Ảnh bìa bài hát" class="w-12 h-12 rounded-lg object-cover border border-white/10 shadow shrink-0">
       <div class="min-w-0 flex-1">
         <h4 id="vevioz-track-title" class="font-bold text-xs text-white truncate">[Tên bài hát]</h4>
         <p id="vevioz-track-artist" class="text-[10px] text-gray-400 truncate">[Nghệ sĩ]</p>
@@ -3810,6 +3043,7 @@ html.light .bg-surface-container\/80 {
     </div>
   </div>
 </div>
+
   <script type="module" src="scripts/index.js"></script>
   <!-- Bootstrap 5.3.3 Bundle JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

@@ -1,6 +1,6 @@
 /* MinhDucEar Pro - Custom Retro Pixel & Bootstrap Harmonization Styles */
 
-/* Reset Bootstrap conflicts */
+/* Reset Bootstrap conflicts while preserving accessible keyboard focus */
 a {
   text-decoration: none !important;
   color: inherit !important;
@@ -8,9 +8,55 @@ a {
 p, h1, h2, h3, h4, h5, h6 {
   margin-bottom: 0;
 }
-button:focus, input:focus, select:focus, textarea:focus {
-  outline: none !important;
-  box-shadow: none !important;
+button:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid #54d8e8 !important;
+  outline-offset: 2px !important;
+}
+html.light button:focus-visible,
+html.light input:focus-visible,
+html.light select:focus-visible,
+html.light textarea:focus-visible,
+html.light a:focus-visible,
+html.light [role="button"]:focus-visible {
+  outline-color: #7c3aed !important;
+}
+
+/* Vietnamese-safe Cyber/Tech Display Font (preserves retro geometric aesthetic with full diacritics) */
+.font-cyber-vi {
+  font-family: 'Chakra Petch', 'JetBrains Mono', 'Inter', sans-serif;
+  letter-spacing: 0.03em;
+}
+
+/* Clean Mood Filter Bar Scroll (no thick purple scrollbar) */
+.mood-scroll-bar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.mood-scroll-bar::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+/* Generous invisible touch hit area for compact carousel dots */
+.hero-album-dot {
+  position: relative;
+}
+.hero-album-dot::after {
+  content: '';
+  position: absolute;
+  inset: -10px -4px;
 }
 
 /* Custom Scrollbar */
@@ -62,11 +108,12 @@ button:focus, input:focus, select:focus, textarea:focus {
 }
 
 @keyframes eqBarAnim {
-  0% { height: 3px; }
-  50% { height: 18px; }
-  100% { height: 6px; }
+  0% { transform: scaleY(0.2); }
+  50% { transform: scaleY(1); }
+  100% { transform: scaleY(0.35); }
 }
 .eq-bar-loop {
+  transform-origin: bottom;
   animation: eqBarAnim 1s ease-in-out infinite alternate;
 }
 
@@ -281,8 +328,7 @@ html.light .mobile-mini-player {
 }
 
 .lyrics-sync-line {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, color, font-size;
+  transition: color 0.22s ease, opacity 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   color: rgba(255, 255, 255, 0.72) !important;
 }
 
@@ -304,8 +350,7 @@ html.light #floating-lyrics-panel {
 html.light #floating-lyrics-single-line {
   color: #7c3aed !important;
   font-weight: 700 !important;
-  drop-shadow: 0 1px 2px rgba(124, 58, 237, 0.15) !important;
-  text-shadow: none !important;
+  text-shadow: 0 1px 2px rgba(124, 58, 237, 0.15) !important;
 }
 
 #right-player-lyrics-status {
@@ -386,6 +431,27 @@ html.light .right-lyric-line.active-lyric {
   border-radius: 12px !important;
   box-shadow: 0 4px 14px rgba(124, 58, 237, 0.14) !important;
   font-weight: 700 !important;
+}
+
+/* Respect user reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-slow,
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce,
+  .animate-pulse-glow,
+  .eq-bar-loop,
+  .eq-bar-1,
+  .eq-bar-2,
+  .eq-bar-3,
+  .eq-bar-4,
+  .trending-eq-bar {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.08s !important;
+  }
 }
 
 

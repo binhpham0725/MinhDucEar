@@ -94,6 +94,16 @@
       transform: translate(2px, 2px);
       box-shadow: 1px 1px 0px 0px #000;
     }
+    button:focus-visible, input:focus-visible, a:focus-visible {
+      outline: 2px solid #54d8e8 !important;
+      outline-offset: 2px !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition-duration: 0.08s !important;
+      }
+    }
   </style>
 </head>
 <body class="flex flex-col min-h-screen selection:bg-primary selection:text-on-primary">

@@ -6076,7 +6076,7 @@ class MinhDucAudioEngine {
     }
     if (btnMobileAdd && modalCreate) {
       btnMobileAdd.addEventListener('click', () => {
-        const offcanvasEl = document.getElementById('mobile-sidebar-offcanvas');
+        const offcanvasEl = document.getElementById('mobile-nav-offcanvas');
         if (offcanvasEl && window.bootstrap) {
           const inst = bootstrap.Offcanvas.getInstance(offcanvasEl);
           if (inst) inst.hide();
@@ -6415,18 +6415,19 @@ class MinhDucAudioEngine {
 
       if (!this.currentPlaylists || this.currentPlaylists.length === 0) {
         const empty = document.createElement('div');
-        empty.className = 'px-3 py-3 rounded-lg bg-surface-container-high/40 border border-outline-variant/30 text-center flex flex-col items-center gap-2 my-1';
+        empty.className = 'sidebar-empty-playlist px-3 py-3 rounded-lg bg-surface-container-high/40 border border-outline-variant/30 text-center flex flex-col items-center gap-2 my-1';
         empty.innerHTML = `
-          <span class="text-[10px] text-gray-400 font-silkscreen tracking-wider">CHƯA CÓ PLAYLIST</span>
-          <button type="button" class="btn-sidebar-create-empty px-2.5 py-1 rounded bg-secondary/15 hover:bg-secondary/25 text-secondary text-[9px] font-silkscreen border border-secondary/40 transition-all hover:scale-105 cursor-pointer flex items-center gap-1">
-            <span>+ TẠO PLAYLIST</span>
+          <span class="text-[11px] text-on-surface-variant font-cyber-vi font-semibold tracking-wider">CHƯA CÓ PLAYLIST</span>
+          <button type="button" class="btn-sidebar-create-empty px-3 py-1.5 min-h-[28px] rounded bg-secondary/15 hover:bg-secondary/25 text-secondary text-[10px] font-cyber-vi font-bold border border-secondary/40 transition-colors cursor-pointer flex items-center gap-1.5">
+            <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>TẠO PLAYLIST</span>
           </button>
         `;
         const btnFirst = empty.querySelector('.btn-sidebar-create-empty');
         if (btnFirst) {
           btnFirst.addEventListener('click', () => {
             if (isMobile) {
-              const offcanvasEl = document.getElementById('mobile-sidebar-offcanvas');
+              const offcanvasEl = document.getElementById('mobile-nav-offcanvas');
               if (offcanvasEl && window.bootstrap) {
                 const inst = bootstrap.Offcanvas.getInstance(offcanvasEl);
                 if (inst) inst.hide();
@@ -6464,7 +6465,7 @@ class MinhDucAudioEngine {
           `;
           item.addEventListener('click', () => {
             if (isMobile) {
-              const offcanvasEl = document.getElementById('mobile-sidebar-offcanvas');
+              const offcanvasEl = document.getElementById('mobile-nav-offcanvas');
               if (offcanvasEl && window.bootstrap) {
                 const inst = bootstrap.Offcanvas.getInstance(offcanvasEl);
                 if (inst) inst.hide();
@@ -6510,7 +6511,7 @@ class MinhDucAudioEngine {
               editBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 if (isMobile) {
-                  const offcanvasEl = document.getElementById('mobile-sidebar-offcanvas');
+                  const offcanvasEl = document.getElementById('mobile-nav-offcanvas');
                   if (offcanvasEl && window.bootstrap) {
                     const inst = bootstrap.Offcanvas.getInstance(offcanvasEl);
                     if (inst) inst.hide();
@@ -6526,7 +6527,7 @@ class MinhDucAudioEngine {
               delBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 if (isMobile) {
-                  const offcanvasEl = document.getElementById('mobile-sidebar-offcanvas');
+                  const offcanvasEl = document.getElementById('mobile-nav-offcanvas');
                   if (offcanvasEl && window.bootstrap) {
                     const inst = bootstrap.Offcanvas.getInstance(offcanvasEl);
                     if (inst) inst.hide();
@@ -6544,7 +6545,7 @@ class MinhDucAudioEngine {
   }
 
   openEditPlaylistModal(pl) {
-    const offcanvasEl = document.getElementById('mobile-sidebar-offcanvas');
+    const offcanvasEl = document.getElementById('mobile-nav-offcanvas');
     if (offcanvasEl && window.bootstrap) {
       const inst = bootstrap.Offcanvas.getInstance(offcanvasEl);
       if (inst) inst.hide();
@@ -6561,7 +6562,7 @@ class MinhDucAudioEngine {
   }
 
   openDeletePlaylistModal(pl) {
-    const offcanvasEl = document.getElementById('mobile-sidebar-offcanvas');
+    const offcanvasEl = document.getElementById('mobile-nav-offcanvas');
     if (offcanvasEl && window.bootstrap) {
       const inst = bootstrap.Offcanvas.getInstance(offcanvasEl);
       if (inst) inst.hide();
@@ -8141,14 +8142,15 @@ class MinhDucAudioEngine {
       tagText = t.tag || '[FOR YOU]';
     }
 
-    const formatText = t.format || 'YT AUDIO 320k';
+    const rawFormat = t.format || 'YT AUDIO 320k';
+    const compactBitrate = /320/i.test(rawFormat) ? '320k' : (/flac/i.test(rawFormat) ? 'FLAC' : rawFormat.replace(/^YT AUDIO\s*/i, '').trim() || '320k');
 
     card.innerHTML = `
       <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5">
-        <img alt="" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="${coverUrl}" data-yt-id="${ytId}" onerror="this.onerror=null; if(this.dataset.ytId){this.src='https://i.ytimg.com/vi/'+this.dataset.ytId+'/hqdefault.jpg';}else{this.src='assets/images/default-album.png';}">
-        <div class="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-black/90 font-mono text-[9px] font-semibold ${badgeColor} rounded">${badgeText}</div>
+        <img alt="${this.escapeHtml(t.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="${coverUrl}" data-yt-id="${ytId}" onerror="this.onerror=null; if(this.dataset.ytId){this.src='https://i.ytimg.com/vi/'+this.dataset.ytId+'/hqdefault.jpg';}else{this.src='assets/images/default-album.png';}">
+        <div class="card-quality-badge absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-[#0d0d12]/90 font-mono text-[10px] font-semibold ${badgeColor} rounded">${badgeText}</div>
         <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <div class="w-10 h-10 bg-[#a78bfa] text-black flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform">
+          <div class="w-10 h-10 bg-[#a78bfa] text-black flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-105 transition-transform">
             <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
           </div>
         </div>
@@ -8156,12 +8158,12 @@ class MinhDucAudioEngine {
       <div class="flex flex-col min-w-0">
         <h3 class="text-sm font-semibold text-white tracking-wide truncate group-hover:text-[#a78bfa] transition-colors mb-0.5" title="${this.escapeHtml(t.title)}">${this.escapeHtml(t.title)}</h3>
         <p class="text-xs text-gray-400 truncate mb-2" title="${this.escapeHtml(t.artist || 'YouTube Music')}">${this.escapeHtml(t.artist || 'YouTube Music')}</p>
-        <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t border-white/5">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="font-mono text-[10px] text-[#a78bfa] bg-[#a78bfa]/10 px-1.5 py-0.5 rounded border border-[#a78bfa]/30 font-semibold truncate">${tagText}</span>
-            <span class="font-mono text-[10px] text-gray-300 bg-white/5 px-1.5 py-0.5 rounded border border-white/10 shrink-0">${this.escapeHtml(formatText)}</span>
+        <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-white/5">
+          <div class="flex items-center gap-1 min-w-0">
+            <span class="font-mono text-[9.5px] sm:text-[10px] tracking-tight text-[#a78bfa] bg-[#a78bfa]/10 px-1 sm:px-1.5 py-0.5 rounded border border-[#a78bfa]/30 font-semibold whitespace-nowrap shrink-0">${tagText.replace(/^\[|\]$/g, '')}</span>
+            <span class="font-mono text-[9.5px] sm:text-[10px] text-gray-300 bg-white/5 px-1 sm:px-1.5 py-0.5 rounded border border-white/10 shrink-0">${this.escapeHtml(compactBitrate)}</span>
           </div>
-          <button type="button" class="btn-card-download p-1 text-gray-400 hover:text-[#54d8e8] hover:bg-white/10 rounded transition-colors shrink-0" title="Tải bài hát này về máy (MP3)">
+          <button type="button" class="btn-card-download w-7 h-7 flex items-center justify-center text-gray-400 hover:text-[#54d8e8] hover:bg-white/10 rounded-md transition-colors shrink-0" title="Tải bài hát này về máy (MP3)" aria-label="Tải bài hát ${this.escapeHtml(t.title)}">
             <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
             </svg>
@@ -8327,8 +8329,13 @@ class MinhDucAudioEngine {
         heroArtist.style.opacity = '1';
       }
       if (heroFormat) heroFormat.textContent = album.badge || 'FLAC 192kHz 24-bit';
-      if (heroBadge) heroBadge.textContent = album.cover_badge || album.rank || 'TOP 1 TRENDING';
-      if (heroRank) heroRank.textContent = album.rank || 'TOP 1 TRENDING';
+      const slotNum = (index % this.featuredAlbums.length) + 1;
+      const rankLabel = album.rank || `TOP ${slotNum} TRENDING`;
+      const coverLabel = (album.cover_badge && album.cover_badge.trim().toUpperCase() !== rankLabel.trim().toUpperCase())
+        ? album.cover_badge
+        : `#${slotNum} FEATURED`;
+      if (heroBadge) heroBadge.textContent = coverLabel;
+      if (heroRank) heroRank.textContent = rankLabel;
 
       // Update indicators
       heroIndicators.forEach((dot, dIdx) => {
@@ -8451,9 +8458,9 @@ class MinhDucAudioEngine {
         // Update active chip styling
         chipContainer.querySelectorAll('.home-mood-chip').forEach(c => {
           if (c === chip) {
-            c.className = 'home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-secondary text-black font-bold shadow-[0_0_12px_rgba(84,216,232,0.4)] cursor-pointer flex items-center gap-1.5';
+            c.className = 'home-mood-chip is-active px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-bold transition-colors shrink-0 bg-secondary text-black shadow-[0_0_12px_rgba(84,216,232,0.35)] cursor-pointer flex items-center gap-1.5';
           } else {
-            c.className = 'home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5';
+            c.className = 'home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5';
           }
         });
 
@@ -8461,8 +8468,10 @@ class MinhDucAudioEngine {
         const moodTitle = document.getElementById('home-made-for-you-title');
         if (moodTitle) {
           const chipSpan = chip.querySelector('span:last-child');
-          const chipText = chipSpan ? chipSpan.textContent : mood;
-          moodTitle.innerHTML = `<span class="w-2 h-2 bg-secondary"></span>ĐỀ XUẤT CHO BẠN: ${chipText.toUpperCase()} / MADE FOR YOU`;
+          const chipText = chipSpan ? chipSpan.textContent.trim() : mood;
+          moodTitle.innerHTML = mood === 'all'
+            ? `<span class="w-2 h-2 bg-secondary shrink-0"></span>ĐỀ XUẤT CHO BẠN / MADE FOR YOU`
+            : `<span class="w-2 h-2 bg-secondary shrink-0"></span>ĐỀ XUẤT CHO BẠN: ${this.escapeHtml(chipText.toUpperCase())}`;
         }
 
         // Fetch genuine songs for this mood
@@ -8523,6 +8532,39 @@ class MinhDucAudioEngine {
 
     if (closeBtn) closeBtn.addEventListener('click', closeModal);
     if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+    }
+
+    // Global Escape key handler to dismiss any open modal (A11y)
+    if (!this._hasGlobalEscModalHandler) {
+      this._hasGlobalEscModalHandler = true;
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const modalIds = [
+          'modal-vevioz-download',
+          'modal-music-taste',
+          'modal-add-to-playlist',
+          'modal-playlist-delete-confirm',
+          'modal-playlist-edit',
+          'modal-playlist-create',
+          'google-signin-modal'
+        ];
+        for (const id of modalIds) {
+          const m = document.getElementById(id);
+          if (m && !m.classList.contains('hidden')) {
+            if (id === 'modal-vevioz-download') {
+              this.closeVeviozModal();
+            } else {
+              m.classList.add('hidden');
+            }
+            break;
+          }
+        }
+      });
+    }
 
     // Toggle genre selection
     genrePills.forEach(pill => {
@@ -8579,11 +8621,11 @@ class MinhDucAudioEngine {
           setTimeout(() => {
             closeModal();
             saveBtn.disabled = false;
-            saveBtn.innerHTML = '<span>🔄</span><span>LƯU & CẬP NHẬT THEO TÀI KHOẢN</span>';
+            saveBtn.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>LƯU & CẬP NHẬT THEO TÀI KHOẢN</span>';
           }, 400);
         } catch (e) {
           saveBtn.disabled = false;
-          saveBtn.innerHTML = '<span>🔄</span><span>LƯU & CẬP NHẬT THEO TÀI KHOẢN</span>';
+          saveBtn.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>LƯU & CẬP NHẬT THEO TÀI KHOẢN</span>';
           this.showToast('Lỗi lưu gu âm nhạc!', 'error');
         }
       });
