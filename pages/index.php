@@ -1,4 +1,10 @@
-<!DOCTYPE html><html class="dark" lang="vi"><head>
+<!DOCTYPE html>
+<html class="dark" lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<base href="<?= basename(dirname($_SERVER['SCRIPT_NAME'])) === 'pages' ? '../' : './' ?>">
+<title>MinhDucEar · Nghe nhạc</title>
 <script>
   (function() {
     try {
@@ -44,7 +50,9 @@
   <script src="https://www.youtube.com/iframe_api"></script>
   <!-- Bootstrap 5.3.3 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<meta charset="utf-8"><meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"><link href="https://fonts.googleapis.com" rel="preconnect"><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"><link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Press+Start+2P&amp;family=Silkscreen:wght@400;700&amp;family=VT323&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
   darkMode: "class",
   theme: {
@@ -148,1499 +156,299 @@
     }
   }
 }</script>
-<style>
-/* ══════════════════════════════════════════════════════════
-   MINHDUCEAR PRO – UNIFIED DESIGN SYSTEM (IMPECCABLE + UNSLOP)
-   Preserves Retro-Pixel Cyberpunk Dark Glassmorphism + Crisp Light Mode
-   ══════════════════════════════════════════════════════════ */
-
-/* ── Typography & Pixel Primitives ──────────────────────── */
-.font-vt323 { font-family: 'VT323', monospace; image-rendering: pixelated; }
-.font-pixel { font-family: 'Press Start 2P', monospace; image-rendering: pixelated; }
-.font-silkscreen { font-family: 'Silkscreen', 'JetBrains Mono', monospace; }
-.font-cyber-vi {
-  font-family: 'Chakra Petch', 'JetBrains Mono', 'Inter', sans-serif;
-  letter-spacing: 0.03em;
-}
-
-.pixel-icon { shape-rendering: crispEdges; image-rendering: pixelated; display: inline-block; vertical-align: middle; }
-.pixel-btn {
-  box-shadow: 3px 3px 0px 0px #000;
-  image-rendering: pixelated;
-  transition: transform 0.1s steps(2), box-shadow 0.1s steps(2), background-color 0.15s ease, border-color 0.15s ease;
-}
-.pixel-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0px 0px #000; }
-.pixel-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px 0px #000; }
-.pixel-border {
-  box-shadow: 3px 3px 0px 0px rgba(0, 0, 0, 0.8), 3px 3px 0px 1px rgba(167, 139, 250, 0.35);
-  border: 2px solid #353437;
-  image-rendering: pixelated;
-}
-.pixel-border-sm { box-shadow: 2px 2px 0px 0px #000; border: 1px solid #494552; }
-.pixel-border-primary { box-shadow: 3px 3px 0px 0px #000, 4px 4px 0px 0px #a78bfa; border: 2px solid #cebdff; }
-.pixel-border-secondary { box-shadow: 3px 3px 0px 0px #000, 4px 4px 0px 0px #54d8e8; border: 2px solid #54d8e8; }
-
-/* ── Bootstrap Harmonization & Accessible Keyboard Focus ── */
-a { text-decoration: none !important; color: inherit !important; }
-p, h1, h2, h3, h4, h5, h6 { margin-bottom: 0; }
-button:focus:not(:focus-visible),
-input:focus:not(:focus-visible),
-select:focus:not(:focus-visible),
-textarea:focus:not(:focus-visible),
-a:focus:not(:focus-visible) {
-  outline: none;
-}
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
-a:focus-visible,
-[role="button"]:focus-visible {
-  outline: 2px solid #54d8e8 !important;
-  outline-offset: 2px !important;
-}
-html.light button:focus-visible,
-html.light input:focus-visible,
-html.light select:focus-visible,
-html.light textarea:focus-visible,
-html.light a:focus-visible,
-html.light [role="button"]:focus-visible {
-  outline-color: #7c3aed !important;
-}
-
-/* ── GPU-Composited Animations (No Layout Thrashing) ────── */
-@keyframes spinSlow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-.animate-spin-slow { animation: spinSlow 12s linear infinite; }
-.vinyl-paused { animation-play-state: paused !important; }
-.vinyl-running { animation-play-state: running !important; }
-
-@keyframes waveEQ {
-  0%   { transform: scaleY(0.22); }
-  35%  { transform: scaleY(0.88); }
-  70%  { transform: scaleY(0.45); }
-  100% { transform: scaleY(1); }
-}
-.trending-eq-bar {
-  animation: waveEQ 1.3s ease-in-out infinite alternate !important;
-  transform-origin: bottom;
-}
-.trending-eq-bar:nth-child(1) { animation-delay: 0.0s !important; }
-.trending-eq-bar:nth-child(2) { animation-delay: 0.25s !important; }
-.trending-eq-bar:nth-child(3) { animation-delay: 0.5s !important; }
-.trending-eq-bar:nth-child(4) { animation-delay: 0.15s !important; }
-.trending-eq-bar:nth-child(5) { animation-delay: 0.4s !important; }
-.trending-eq-bar:nth-child(6) { animation-delay: 0.65s !important; }
-
-.eq-bar-anim { transition: transform 0.15s ease; transform-origin: bottom; }
-
-/* ── Scrollbars & Mood Filter Bar ───────────────────────── */
-.custom-scroll::-webkit-scrollbar { display: block !important; width: 6px; height: 6px; }
-.custom-scroll::-webkit-scrollbar-track { background: rgba(19, 19, 22, 0.4); }
-.custom-scroll::-webkit-scrollbar-thumb { background: rgba(167, 139, 250, 0.35); border-radius: 9999px; }
-.custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(167, 139, 250, 0.65); }
-
-.mood-scroll-bar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.mood-scroll-bar::-webkit-scrollbar {
-  display: none;
-  height: 0;
-}
-
-/* Generous invisible touch hit area for compact hero dots */
-.hero-album-dot { position: relative; }
-.hero-album-dot::after { content: ''; position: absolute; inset: -10px -4px; }
-
-/* ── Smart Album Cover Framing (Crop 4:3 YouTube hqdefault Letterbox Only) ── */
-.music-card-item .aspect-\[16\/10\],
-.music-card-item .aspect-square,
-.music-card-thumb,
-#hero-cover-container,
-#right-player-cover-container {
-  overflow: hidden !important;
-  background-color: transparent !important;
-}
-.music-card-item .aspect-\[16\/10\] img,
-.music-card-item .aspect-square img,
-.music-card-thumb img,
-#hero-track-cover,
-#right-player-cover {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  object-position: center center !important;
-  transform-origin: center center !important;
-  transition: transform 0.3s ease, opacity 0.25s ease !important;
-}
-.music-card-item .aspect-square img[src*="hqdefault"],
-.music-card-thumb img[src*="hqdefault"],
-#hero-track-cover[src*="hqdefault"] {
-  transform: scale(1.34) !important;
-}
-.music-card-item:hover .aspect-square img[src*="hqdefault"],
-.music-card-thumb:hover img[src*="hqdefault"],
-#hero-cover-container:hover #hero-track-cover[src*="hqdefault"] {
-  transform: scale(1.38) !important;
-}
-.music-card-item:hover .aspect-square img:not([src*="hqdefault"]),
-.music-card-thumb:hover img:not([src*="hqdefault"]),
-#hero-cover-container:hover #hero-track-cover:not([src*="hqdefault"]) {
-  transform: scale(1.04) !important;
-}
-
-/* ── Right Media Player, Lyrics & Floating Karaoke Pill ─── */
-#right-player-lyrics-status { display: none !important; }
-
-.right-lyric-line {
-  margin: 3px 6px !important;
-  padding: 6px 14px !important;
-  border-radius: 12px !important;
-  border: 1.5px solid transparent !important;
-  transition: color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease !important;
-  line-height: 1.45 !important;
-  color: rgba(255, 255, 255, 0.72) !important;
-  font-size: 13.5px !important;
-  font-weight: 500 !important;
-}
-.right-lyric-line:hover {
-  color: #ffffff !important;
-  background: rgba(255, 255, 255, 0.08) !important;
-}
-.right-lyric-line.active-lyric {
-  color: #ffffff !important;
-  background: rgba(84, 216, 232, 0.22) !important;
-  border: 1.5px solid rgba(84, 216, 232, 0.85) !important;
-  box-shadow: 0 0 18px rgba(84, 216, 232, 0.35), inset 0 0 6px rgba(84, 216, 232, 0.15) !important;
-  text-shadow: 0 0 12px rgba(84, 216, 232, 0.85) !important;
-  font-weight: 800 !important;
-  font-size: 14.5px !important;
-}
-
-#floating-lyrics-panel {
-  position: fixed !important;
-  left: 50% !important;
-  transform: translateX(-50%) translateY(16px);
-  bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
-  z-index: 999 !important;
-  max-width: min(94vw, 600px) !important;
-  background: rgba(18, 18, 24, 0.96) !important;
-  backdrop-filter: blur(24px) !important;
-  -webkit-backdrop-filter: blur(24px) !important;
-  border: 1.5px solid rgba(84, 216, 232, 0.75) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), 0 0 20px rgba(84, 216, 232, 0.32) !important;
-}
-#floating-lyrics-panel.translate-y-0 { transform: translateX(-50%) translateY(0) !important; }
-#floating-lyrics-panel.translate-y-4 { transform: translateX(-50%) translateY(16px) !important; }
-#floating-lyrics-single-line {
-  color: #ffffff !important;
-  font-weight: 700 !important;
-  font-size: 14px !important;
-  letter-spacing: 0.02em !important;
-  text-shadow: 0 0 12px rgba(84, 216, 232, 0.85) !important;
-}
-#btn-close-floating-lyrics { color: rgba(255, 255, 255, 0.75) !important; }
-#btn-close-floating-lyrics:hover { color: #ffffff !important; background: rgba(255, 255, 255, 0.1) !important; }
-
-/* ── Mobile Dynamic Viewport & Bottom Bar Safe-Area Protection ── */
-html, body {
-  height: 100vh;
-  height: 100dvh;
-  height: var(--app-height, 100dvh);
-  max-height: var(--app-height, 100dvh);
-}
-#app-player-footer {
-  min-height: 4rem;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-@media (max-width: 639px) {
-  #app-player-footer {
-    height: auto !important;
-    min-height: 4.25rem;
-    padding-top: 0.45rem;
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.65rem);
-  }
-  #mobile-player-offcanvas .offcanvas-body {
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px)) !important;
-  }
-}
-
-/* ── Bootstrap 5 Offcanvas Harmonization ────────────────── */
-#mobile-player-offcanvas,
-.offcanvas.offcanvas-bottom#mobile-player-offcanvas {
-  --bs-offcanvas-height: calc(var(--app-height, 100dvh) * 0.96) !important;
-  height: calc(var(--app-height, 100dvh) * 0.96) !important;
-  max-height: calc(var(--app-height, 100dvh) * 0.96) !important;
-  top: calc(var(--app-height, 100dvh) * 0.04) !important;
-  bottom: 0 !important;
-  border-top-left-radius: 1.5rem !important;
-  border-top-right-radius: 1.5rem !important;
-  background-color: #131316 !important;
-  color: #e5e1e5 !important;
-  border-color: rgba(73, 69, 82, 0.4) !important;
-}
-.offcanvas {
-  background-color: #131316 !important;
-  color: #e5e1e5 !important;
-  border-color: rgba(73, 69, 82, 0.4) !important;
-}
-.offcanvas-backdrop.show {
-  opacity: 0.75 !important;
-  backdrop-filter: blur(8px) !important;
-  background-color: rgba(0, 0, 0, 0.6) !important;
-}
-.btn-close-white { filter: invert(1) grayscale(100%) brightness(200%); }
-.mobile-dock-btn.active { color: #54d8e8 !important; }
-
-/* ══════════════════════════════════════════════════════════
-   UNIFIED LIGHT MODE DESIGN SYSTEM (Zero Conflicts / Zero Dark Leaks)
-   ══════════════════════════════════════════════════════════ */
-html.light { color-scheme: light; }
-html.light body { background: #f8f7fd !important; color: #0f172a !important; }
-
-html.light .bg-primary-container\/10 { background-color: rgba(124, 58, 237, 0.05) !important; }
-html.light .bg-secondary\/10 { background-color: rgba(8, 145, 178, 0.08) !important; }
-html.light .bg-tertiary-container\/10 { background-color: rgba(244, 63, 94, 0.04) !important; }
-
-html.light header {
-  background: rgba(255, 255, 255, 0.94) !important;
-  backdrop-filter: blur(20px) !important;
-  border-bottom-color: rgba(226, 232, 240, 0.85) !important;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
-}
-html.light aside:not(.w-80) {
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: blur(20px) !important;
-  border-right-color: rgba(226, 232, 240, 0.85) !important;
-  box-shadow: 2px 0 12px rgba(124, 58, 237, 0.03) !important;
-}
-html.light footer {
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: blur(24px) !important;
-  border-top-color: rgba(216, 210, 240, 0.85) !important;
-  box-shadow: 0 -4px 20px rgba(124, 58, 237, 0.05) !important;
-}
-
-/* Surfaces */
-html.light .bg-surface,
-html.light .bg-surface-dim,
-html.light .bg-surface-dim\/30,
-html.light .bg-surface-dim\/40,
-html.light .bg-surface-dim\/70 { background-color: #f8f7fd !important; }
-
-html.light .bg-surface-container-lowest,
-html.light .bg-surface-container-lowest\/90 {
-  background-color: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.75) !important;
-}
-html.light .bg-surface-container-low,
-html.light .bg-surface-container-low\/80,
-html.light .bg-surface-container-low\/90 {
-  background-color: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.8) !important;
-}
-html.light .bg-surface-container,
-html.light .bg-surface-container\/80 { background-color: #f4f2fb !important; }
-html.light .bg-surface-container-high,
-html.light .bg-surface-container-high\/40,
-html.light .bg-surface-container-high\/50,
-html.light .bg-surface-container-high\/60,
-html.light .bg-surface-container-high\/80,
-html.light .bg-surface-container-high\/90 {
-  background-color: #f3f0fb !important;
-  border-color: rgba(216, 210, 240, 0.85) !important;
-}
-html.light .bg-surface-container-highest { background-color: #e9e4f7 !important; }
-
-/* Inner dark boxes -> clean soft lavender surface (NEVER touch full-screen modal overlays!) */
-html.light :not([role="dialog"]).bg-black,
-html.light :not([role="dialog"]).bg-black\/20,
-html.light :not([role="dialog"]).bg-black\/30,
-html.light :not([role="dialog"]).bg-black\/40,
-html.light :not([role="dialog"]).bg-black\/50,
-html.light :not([role="dialog"]).bg-black\/60,
-html.light :not([role="dialog"]).bg-black\/70 {
-  background-color: #f4f2fb !important;
-  border-color: rgba(216, 210, 240, 0.75) !important;
-}
-
-/* Modal Backdrops: Consistent translucent slate scrim in Light Mode */
-html.light [role="dialog"] {
-  background-color: rgba(15, 23, 42, 0.45) !important;
-}
-
-/* Hardcoded dark hex surfaces -> Crisp Light Cards */
-html.light .bg-\[\#0e0e10\],
-html.light .bg-\[\#0e0e12\],
-html.light .bg-\[\#121217\],
-html.light .bg-\[\#121218\],
-html.light .bg-\[\#131316\],
-html.light .bg-\[\#14141d\],
-html.light .bg-\[\#14141e\]\/95,
-html.light .bg-\[\#15151b\],
-html.light .bg-\[\#15151e\]\/80,
-html.light .bg-\[\#181822\],
-html.light .bg-\[\#1c1c28\],
-html.light .bg-\[\#1e1e28\],
-html.light .bg-\[\#1e1e2c\],
-html.light .bg-\[\#252538\],
-html.light .bg-\[\#282836\] {
-  background-color: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.85) !important;
-}
-
-/* Typography Hierarchy */
-html.light .text-on-surface,
-html.light h1, html.light h2, html.light h3, html.light h4 { color: #0f172a !important; }
-html.light .text-on-surface-variant { color: #475569 !important; }
-html.light .text-outline { color: #64748b !important; }
-html.light .text-white { color: #0f172a !important; }
-html.light .text-gray-300 { color: #334155 !important; }
-html.light .text-gray-400 { color: #475569 !important; }
-html.light .text-gray-500 { color: #64748b !important; }
-html.light p { color: #475569 !important; }
-
-/* Brand Accents */
-html.light .text-primary { color: #6d28d9 !important; }
-html.light .text-primary\/70 { color: rgba(109, 40, 217, 0.78) !important; }
-html.light .text-primary-container { color: #5b21b6 !important; }
-html.light .text-on-primary-container { color: #5b21b6 !important; }
-html.light .text-inverse-primary { color: #7c3aed !important; }
-html.light .text-secondary { color: #0e7490 !important; }
-html.light .text-secondary-container { color: #0e7490 !important; }
-html.light .text-tertiary { color: #be185d !important; }
-html.light .text-tertiary-container { color: #9d174d !important; }
-
-/* Background Accents & High-Contrast Light Mode Buttons */
-html.light .bg-primary { background-color: #7c3aed !important; }
-html.light .bg-primary-container {
-  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3) !important;
-}
-html.light .bg-primary-container span,
-html.light .bg-primary-container svg {
-  color: #ffffff !important;
-}
-html.light .bg-primary-container\/20,
-html.light .bg-primary-container\/30,
-html.light .bg-primary\/10 {
-  background-color: #f3e8ff !important;
-  color: #6d28d9 !important;
-  border-color: rgba(124, 58, 237, 0.28) !important;
-}
-html.light .bg-primary\/20 { background-color: rgba(124, 58, 237, 0.14) !important; }
-
-html.light .bg-secondary { background-color: #0891b2 !important; color: #ffffff !important; }
-html.light .bg-secondary\/10,
-html.light .bg-secondary\/15,
-html.light .bg-secondary\/20 {
-  background-color: #e0f2fe !important;
-  color: #0e7490 !important;
-  border-color: rgba(8, 145, 178, 0.35) !important;
-}
-html.light .bg-secondary\/40,
-html.light .bg-secondary\/50,
-html.light .bg-secondary\/60 { background-color: #06b6d4 !important; }
-html.light .bg-secondary-container { background-color: #0891b2 !important; color: #ffffff !important; }
-html.light .bg-tertiary\/10 {
-  background-color: #ffe4e6 !important;
-  color: #be185d !important;
-  border-color: rgba(225, 29, 72, 0.3) !important;
-}
-
-/* Light Mode Specific Fixes from Audit */
-html.light #btn-open-taste-modal {
-  background-color: #ede9fe !important;
-  color: #5b21b6 !important;
-  border-color: rgba(109, 40, 217, 0.4) !important;
-  box-shadow: 0 2px 10px rgba(109, 40, 217, 0.12) !important;
-}
-html.light #btn-open-taste-modal:hover {
-  background-color: #7c3aed !important;
-  color: #ffffff !important;
-  border-color: #6d28d9 !important;
-}
-html.light .home-mood-chip.bg-secondary,
-html.light .taste-chip.bg-secondary,
-html.light #btn-save-taste-submit {
-  background-color: #0891b2 !important;
-  color: #ffffff !important;
-  border-color: #0e7490 !important;
-}
-html.light .home-mood-chip.bg-secondary span,
-html.light .home-mood-chip.bg-secondary svg,
-html.light #btn-save-taste-submit span,
-html.light #btn-save-taste-submit svg {
-  color: #ffffff !important;
-}
-html.light #modal-music-taste label { color: #6d28d9 !important; }
-html.light #modal-music-taste .taste-chip:not(.bg-secondary) {
-  background-color: #f8f7fd !important;
-  color: #334155 !important;
-  border-color: rgba(203, 213, 225, 0.9) !important;
-}
-html.light #hero-album-badge,
-html.light .card-quality-badge {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  color: #0e7490 !important;
-  border-color: rgba(8, 145, 178, 0.45) !important;
-  backdrop-filter: blur(6px);
-}
-html.light #sidebar-stat-weekly-hours > span {
-  background-color: #f3f0fb !important;
-  color: #0f172a !important;
-  border-color: rgba(203, 213, 225, 0.9) !important;
-}
-html.light #sidebar-stat-weekly-hours > span:last-child {
-  background-color: #e0f2fe !important;
-  color: #0e7490 !important;
-  border-color: rgba(8, 145, 178, 0.4) !important;
-}
-html.light .sidebar-empty-playlist {
-  background-color: #f4f2fb !important;
-  border-color: rgba(216, 210, 240, 0.85) !important;
-}
-html.light .sidebar-empty-playlist span { color: #475569 !important; }
-html.light .sidebar-empty-playlist button,
-html.light .sidebar-empty-playlist button span { color: #0e7490 !important; }
-
-/* Borders */
-html.light .border-primary { border-color: #7c3aed !important; }
-html.light .border-primary\/30,
-html.light .border-primary\/40,
-html.light .border-primary\/50 { border-color: rgba(124, 58, 237, 0.32) !important; }
-html.light .border-secondary { border-color: #0891b2 !important; }
-html.light .border-secondary\/40,
-html.light .border-secondary\/50 { border-color: rgba(8, 145, 178, 0.38) !important; }
-html.light .border-outline-variant\/30,
-html.light .border-outline-variant\/40,
-html.light .border-white\/5,
-html.light .border-white\/10,
-html.light .border-white\/15,
-html.light .border-white\/20 { border-color: rgba(216, 210, 240, 0.85) !important; }
-
-/* Pixel Shadows in Light Mode */
-html.light .pixel-btn { box-shadow: 2px 2px 0px 0px rgba(124, 58, 237, 0.18) !important; }
-html.light .pixel-btn:hover { box-shadow: 3px 3px 0px 0px rgba(124, 58, 237, 0.26) !important; }
-html.light .pixel-border {
-  border-color: rgba(216, 210, 240, 0.85) !important;
-  box-shadow: 2px 2px 0px 0px rgba(124, 58, 237, 0.08) !important;
-}
-html.light .pixel-border-sm { border-color: rgba(216, 210, 240, 0.75) !important; box-shadow: none !important; }
-
-/* Master Play & Hero */
-html.light .text-on-primary { color: #ffffff !important; }
-html.light #btn-master-play,
-html.light #mobile-mini-play-btn,
-html.light #mobile-drawer-play-btn {
-  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
-  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.35) !important;
-  border: none !important;
-}
-html.light #btn-master-play polygon,
-html.light #btn-master-play rect,
-html.light #mobile-mini-play-btn polygon,
-html.light #mobile-mini-play-btn rect,
-html.light #hero-play-btn polygon,
-html.light #hero-play-btn rect { fill: #ffffff !important; }
-
-html.light section.rounded-xl {
-  background: #ffffff !important;
-  border: 1px solid rgba(216, 210, 240, 0.85) !important;
-  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.05) !important;
-}
-html.light section.rounded-xl .bg-surface-container-lowest\/90 {
-  background-color: #f8f7fd !important;
-  border: 1px solid rgba(216, 210, 240, 0.75) !important;
-}
-html.light section.rounded-xl .bg-surface-container-high {
-  background-color: #ede9fe !important;
-  border: 1px solid rgba(167, 139, 250, 0.3) !important;
-}
-html.light #hero-trending-rank { color: #0e7490 !important; }
-html.light #hero-play-btn {
-  background: linear-gradient(135deg, #7c3aed, #6d28d9) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.32) !important;
-}
-html.light #hero-save-album-btn {
-  background: #ffffff !important;
-  border: 1px solid rgba(216, 210, 240, 0.9) !important;
-  color: #334155 !important;
-}
-html.light #hero-save-album-btn:hover { background: #f8fafc !important; color: #0f172a !important; }
-html.light .hero-album-dot.bg-white\/20 { background-color: rgba(148, 163, 184, 0.4) !important; }
-html.light .hero-album-dot.bg-secondary { background-color: #0891b2 !important; box-shadow: 0 0 8px rgba(8, 145, 178, 0.45) !important; }
-
-/* Music, Explore, Album, Track Rows */
-html.light .music-card-item,
-html.light .explore-trend-card,
-html.light .album-card {
-  background: #ffffff !important;
-  border: 1px solid rgba(226, 232, 240, 0.9) !important;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
-  backdrop-filter: none !important;
-}
-html.light .music-card-item:hover,
-html.light .explore-trend-card:hover,
-html.light .album-card:hover {
-  border-color: rgba(124, 58, 237, 0.5) !important;
-  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.1) !important;
-}
-html.light .music-card-item .bg-white\/5 {
-  background-color: #f1f5f9 !important;
-  color: #475569 !important;
-  border-color: rgba(203, 213, 225, 0.7) !important;
-}
-html.light .explore-artist-btn {
-  background-color: #f8f7fd !important;
-  border-color: rgba(216, 210, 240, 0.85) !important;
-  color: #475569 !important;
-}
-html.light .explore-artist-btn:hover {
-  background-color: #f3e8ff !important;
-  border-color: #7c3aed !important;
-  color: #6d28d9 !important;
-}
-html.light .fav-track-row,
-html.light .history-track-row,
-html.light .track-row-item {
-  background: #ffffff !important;
-  border-color: rgba(226, 232, 240, 0.85) !important;
-}
-html.light .fav-track-row:hover,
-html.light .history-track-row:hover,
-html.light .track-row-item:hover {
-  background: #f8f7fd !important;
-  border-color: rgba(124, 58, 237, 0.35) !important;
-}
-
-/* Right Sidebar */
-html.light aside.w-80 {
-  background: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(20px) !important;
-  border-left: 1px solid rgba(226, 232, 240, 0.85) !important;
-}
-html.light aside.w-80 > div {
-  background: transparent !important;
-}
-html.light aside.w-80 .rounded-xl {
-  background: #ffffff !important;
-  border-color: rgba(216, 210, 240, 0.85) !important;
-}
-
-/* Sidebar Nav */
-html.light .sidebar-nav-item.bg-primary-container,
-html.light a.bg-primary-container {
-  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.3) !important;
-}
-html.light .sidebar-nav-item.bg-primary-container span,
-html.light .sidebar-nav-item.bg-primary-container svg { color: #ffffff !important; }
-html.light .sidebar-nav-item:hover:not(.bg-primary-container) {
-  background-color: rgba(124, 58, 237, 0.06) !important;
-  color: #6d28d9 !important;
-}
-html.light #sidebar-playlists-container a { color: #475569 !important; }
-html.light #sidebar-playlists-container a:hover {
-  background-color: rgba(124, 58, 237, 0.06) !important;
-  color: #6d28d9 !important;
-}
-html.light #sidebar-user-profile-btn {
-  background: #f4f2fb !important;
-  border: 1px solid rgba(216, 210, 240, 0.85) !important;
-}
-html.light #sidebar-user-profile-btn:hover { background: #ede9fe !important; }
-
-/* Inputs & Search */
-html.light input#global-search-input,
-html.light #view-search-input,
-html.light [role="dialog"] input,
-html.light [role="dialog"] textarea,
-html.light #view-account input {
-  background-color: #f8f7fd !important;
-  color: #0f172a !important;
-  border-color: rgba(203, 213, 225, 0.9) !important;
-}
-html.light input::placeholder,
-html.light textarea::placeholder { color: #64748b !important; }
-html.light input:focus,
-html.light textarea:focus {
-  border-color: #7c3aed !important;
-  background-color: #ffffff !important;
-}
-html.light #search-quick-dropdown {
-  background: #ffffff !important;
-  border: 1px solid rgba(216, 210, 240, 0.85) !important;
-  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08) !important;
-}
-
-/* Views & Player Controls */
-html.light #view-search,
-html.light #view-account,
-html.light #view-explore,
-html.light #view-favorites,
-html.light #view-history,
-html.light #view-albums,
-html.light #view-album-detail { background: #f8f7fd !important; }
-
-html.light #player-seekbar,
-html.light #player-volume-bar { background-color: #ede9fe !important; }
-html.light #footer-vinyl {
-  background-color: #ffffff !important;
-  border-color: rgba(124, 58, 237, 0.4) !important;
-  box-shadow: 0 0 12px rgba(124, 58, 237, 0.18) !important;
-}
-html.light #footer-track-badge {
-  background-color: #f3e8ff !important;
-  color: #6d28d9 !important;
-  border: 1px solid rgba(124, 58, 237, 0.25) !important;
-}
-
-/* Right Media Player & Floating Lyrics in Light Mode */
-html.light #right-player-media-card,
-html.light .right-player-card,
-html.light .right-player-lyrics-box,
-html.light #sidebar-media-player .min-h-\[200px\],
-html.light #sidebar-media-player > div.flex-1 {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1.5px solid rgba(216, 210, 240, 0.85) !important;
-  box-shadow: 0 8px 24px -5px rgba(124, 58, 237, 0.08) !important;
-}
-html.light #right-player-title { color: #0f172a !important; }
-html.light #right-player-artist { color: #6d28d9 !important; }
-html.light #right-player-curtime,
-html.light #right-player-duration { color: #64748b !important; }
-html.light #right-player-progressbar { background-color: rgba(124, 58, 237, 0.14) !important; }
-html.light #btn-close-right-player {
-  background: rgba(15, 23, 42, 0.05) !important;
-  color: #475569 !important;
-  border: 1px solid rgba(15, 23, 42, 0.1) !important;
-}
-html.light .right-lyric-line { color: #475569 !important; }
-html.light .right-lyric-line:hover { color: #0f172a !important; background: rgba(124, 58, 237, 0.05) !important; }
-html.light .right-lyric-line.active-lyric {
-  color: #6d28d9 !important;
-  background: rgba(124, 58, 237, 0.1) !important;
-  border: 1.5px solid rgba(124, 58, 237, 0.45) !important;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.14) !important;
-  text-shadow: none !important;
-  font-weight: 700 !important;
-}
-html.light #floating-lyrics-panel {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1.5px solid rgba(124, 58, 237, 0.35) !important;
-  box-shadow: 0 12px 32px -4px rgba(124, 58, 237, 0.16), 0 4px 14px rgba(0, 0, 0, 0.08) !important;
-  color: #0f172a !important;
-}
-html.light #floating-lyrics-single-line {
-  color: #6d28d9 !important;
-  font-weight: 700 !important;
-  text-shadow: 0 1px 2px rgba(124, 58, 237, 0.12) !important;
-}
-html.light #btn-close-floating-lyrics {
-  color: #475569 !important;
-  background: rgba(15, 23, 42, 0.05) !important;
-  border-radius: 9999px !important;
-}
-html.light .offcanvas,
-html.light #mobile-player-offcanvas {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: rgba(216, 210, 240, 0.85) !important;
-}
-html.light .offcanvas-backdrop.show { background-color: rgba(15, 23, 42, 0.42) !important; }
-html.light .btn-close-white { filter: none !important; }
-html.light .custom-scroll::-webkit-scrollbar-track { background: #f8f7fd; }
-html.light .custom-scroll::-webkit-scrollbar-thumb { background: rgba(124, 58, 237, 0.25); }
-html.light .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(124, 58, 237, 0.45); }
-html.light .mobile-dock-btn.active { color: #6d28d9 !important; }
-
-/* ── App Settings Modal (Dark & Light Mode Polish) ──────── */
-html.reduce-motion .animate-spin-slow,
-html.reduce-motion .animate-pulse,
-html.reduce-motion .animate-ping,
-html.reduce-motion .animate-bounce,
-html.reduce-motion .trending-eq-bar {
-  animation: none !important;
-}
-html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
-  transition-duration: 0.06s !important;
-}
-.settings-toggle-track {
-  position: relative;
-  width: 40px;
-  height: 22px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  transition: background-color 0.18s ease, border-color 0.18s ease;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.settings-toggle-track::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 9999px;
-  background: #e5e1e5;
-  transition: transform 0.18s ease, background-color 0.18s ease;
-}
-.settings-toggle-track[aria-checked="true"] {
-  background: rgba(84, 216, 232, 0.28);
-  border-color: #54d8e8;
-}
-.settings-toggle-track[aria-checked="true"]::after {
-  transform: translateX(18px);
-  background: #54d8e8;
-}
-html.light .settings-toggle-track {
-  background: #e2e8f0 !important;
-  border-color: #cbd5e1 !important;
-}
-html.light .settings-toggle-track::after {
-  background: #ffffff !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
-}
-html.light .settings-toggle-track[aria-checked="true"] {
-  background: #7c3aed !important;
-  border-color: #6d28d9 !important;
-}
-html.light .settings-seg-btn.is-active {
-  background-color: #0891b2 !important;
-  color: #ffffff !important;
-  border-color: #0e7490 !important;
-}
-html.light .settings-seg-btn:not(.is-active) {
-  background-color: #f4f2fb !important;
-  color: #334155 !important;
-  border-color: rgba(203, 213, 225, 0.9) !important;
-}
-html.light #modal-app-settings kbd {
-  background-color: #ede9fe !important;
-  color: #5b21b6 !important;
-  border-color: rgba(124, 58, 237, 0.25) !important;
-}
-
-/* ── Respect Reduced Motion Preferences ─────────────────── */
-@media (prefers-reduced-motion: reduce) {
-  .animate-spin-slow,
-  .animate-pulse,
-  .animate-ping,
-  .animate-bounce,
-  .trending-eq-bar {
-    animation: none !important;
-  }
-  *, *::before, *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.08s !important;
-  }
-}
-</style>
-</head><body class="bg-surface font-body-md text-on-surface selection:bg-primary-container selection:text-on-primary relative h-[100dvh] w-full overflow-hidden flex flex-col"><div class="fixed inset-0 pointer-events-none z-0 overflow-hidden"><div class="absolute -top-40 left-60 w-[500px] h-[500px] rounded-full bg-primary-container/10 blur-[130px]"></div><div class="absolute top-1/2 -right-20 w-[450px] h-[450px] rounded-full bg-secondary/10 blur-[140px]"></div><div class="absolute bottom-10 left-1/3 w-[600px] h-[300px] rounded-full bg-tertiary-container/10 blur-[150px]"></div></div><header class="relative h-14 shrink-0 border-b border-outline-variant/30 bg-surface-dim/70 backdrop-blur-2xl px-2.5 sm:px-space-lg flex items-center justify-between z-40 w-full max-w-full overflow-hidden">
-  <!-- Left: Logo & Brand -->
-  <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 sm:flex-initial mr-2">
-    <!-- Mobile Hamburger Menu Button -->
-    <button type="button" id="btn-mobile-nav-toggle" class="lg:hidden w-9 h-9 shrink-0 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface border border-outline-variant/30 pixel-btn cursor-pointer transition-transform active:scale-95" data-bs-toggle="offcanvas" data-bs-target="#mobile-nav-offcanvas" aria-controls="mobile-nav-offcanvas" title="Menu điều hướng" aria-label="Menu điều hướng">
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="2" width="14" x="1" y="3"></rect>
-        <rect fill="currentColor" height="2" width="14" x="1" y="7"></rect>
-        <rect fill="currentColor" height="2" width="14" x="1" y="11"></rect>
-      </svg>
-    </button>
-    <div id="header-brand-logo" class="flex items-center gap-2 sm:gap-3 min-w-0 cursor-pointer select-none group transition-opacity duration-150 hover:opacity-90 active:scale-95" role="button" tabindex="0" title="Về trang chủ" aria-label="MinhDucEar - Về trang chủ">
-      <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded bg-surface-container-high border-2 border-primary-container pixel-border-primary flex items-center justify-center group-hover:border-primary transition-colors">
-        <svg class="w-5 h-5 sm:w-6 sm:h-6 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="#54d8e8" height="8" width="2" x="2" y="4"></rect>
-          <rect fill="#54d8e8" height="2" width="3" x="4" y="2"></rect>
-          <rect fill="#54d8e8" height="2" width="3" x="4" y="12"></rect>
-          <rect fill="#cebdff" height="8" width="2" x="7" y="4"></rect>
-          <rect fill="#cebdff" height="6" width="2" x="9" y="5"></rect>
-          <rect fill="#a78bfa" height="4" width="2" x="11" y="6"></rect>
-          <rect fill="#54d8e8" height="2" width="1" x="13" y="7"></rect>
-        </svg>
-      </div>
-      <div class="flex flex-col leading-tight min-w-0">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="font-headline-md text-[15px] sm:text-[17px] text-on-surface font-extrabold tracking-tight group-hover:text-primary transition-colors truncate">MinhDucEar</span>
-        </div>
-        <span class="font-cyber-vi text-[10px] text-outline tracking-wide truncate">Lỗ tai của minh ducc</span>
-      </div>
-    </div>
+<link rel="stylesheet" href="assets/css/player.css?v=5.7.0">
+</head>
+<body class="relative overflow-hidden flex flex-col">
+<header class="app-bar">
+  <div class="brand-group">
+    <button type="button" id="btn-mobile-nav-toggle" class="icon-action" aria-label="Mở menu" title="Mở menu" data-bs-toggle="offcanvas" data-bs-target="#mobile-nav-offcanvas" aria-controls="mobile-nav-offcanvas"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h18M3 12h18M3 18.5h18"/></svg></button>
+    <button type="button" id="header-brand-logo" class="wordmark" aria-label="MinhDucEar, về trang chủ"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 14v4m6-10v16M15 4v24m6-19v14m6-10v6"/></svg>MinhDucEar</button>
   </div>
-
-  <!-- Center: Truly Centered Search Bar -->
-  <div class="hidden md:block absolute left-1/2 -translate-x-1/2 w-80 md:w-96 lg:w-[460px] max-w-[calc(100%-460px)] z-20">
-    <div class="relative flex items-center h-9 w-full">
-      <input class="w-full h-9 bg-surface-container-low/90 text-on-surface placeholder:text-outline/70 pl-9 pr-14 rounded-lg font-body-md text-[13px] leading-normal focus:outline-none focus:ring-2 focus:ring-primary-container border border-outline-variant/40 hover:border-outline-variant/70 transition-colors" id="global-search-input" placeholder="Tìm bài hát, nghệ sĩ, album..." type="text">
-      <button type="button" id="global-search-btn" class="absolute left-1.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-outline hover:text-primary hover:bg-white/10 rounded transition-colors cursor-pointer z-20 pointer-events-auto" title="Tìm kiếm">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="currentColor" height="2" width="6" x="3" y="3"></rect>
-          <rect fill="currentColor" height="2" width="6" x="3" y="7"></rect>
-          <rect fill="currentColor" height="4" width="2" x="1" y="4"></rect>
-          <rect fill="currentColor" height="4" width="2" x="8" y="4"></rect>
-          <rect fill="currentColor" height="2" width="2" x="9" y="9"></rect>
-          <rect fill="currentColor" height="2" width="3" x="11" y="11"></rect>
-          <rect fill="currentColor" height="2" width="2" x="13" y="13"></rect>
-        </svg>
-      </button>
-      <div class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none flex items-center justify-center">
-        <span class="font-silkscreen text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-outline border border-outline-variant/30 leading-tight">Ctrl K</span>
-      </div>
-    </div>
-    <div id="search-quick-dropdown" class="absolute left-0 right-0 top-full mt-1.5 bg-[#14141e]/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl p-2 z-50 hidden max-h-80 overflow-y-auto custom-scroll pixel-border-sm"></div>
+  <div class="app-search" role="search">
+    <button type="button" id="global-search-btn" class="icon-action" aria-label="Tìm kiếm" title="Tìm kiếm"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
+    <input id="global-search-input" aria-controls="search-quick-dropdown" type="search" placeholder="Tìm bài hát, nghệ sĩ, album" aria-label="Tìm bài hát, nghệ sĩ, album" aria-keyshortcuts="Control+k Meta+k" autocomplete="off">
+    <kbd>Ctrl K</kbd>
+    <div id="search-quick-dropdown" class="hidden custom-scroll"></div>
   </div>
-
-  <!-- Right: Status Badge & Utility Controls -->
-  <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
-    <div class="hidden xl:flex items-center gap-2.5 pr-3 border-r border-outline-variant/30">
-      <svg class="w-4 h-4 pixel-icon text-secondary" fill="none" viewBox="0 0 16 16">
-        <rect fill="#54d8e8" height="6" width="2" x="1" y="8"></rect>
-        <rect fill="#54d8e8" height="10" width="2" x="4" y="4"></rect>
-        <rect fill="#a78bfa" height="12" width="2" x="7" y="2"></rect>
-        <rect fill="#54d8e8" height="8" width="2" x="10" y="6"></rect>
-        <rect fill="#a78bfa" height="5" width="2" x="13" y="9"></rect>
-      </svg>
-      <span class="font-cyber-vi text-[11px] text-outline font-semibold"><span class="hidden 2xl:inline">Thời gian nghe: </span><span id="header-listening-hours" class="font-mono text-secondary font-bold">0 hrs</span></span>
-      <span id="header-audio-engine-badge" class="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-secondary/10 text-secondary border border-secondary/40 tracking-wider">YT AUDIO HQ</span>
-    </div>
-    <!-- Mobile Search Quick Button -->
-    <button type="button" id="btn-mobile-search-toggle" class="md:hidden w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-outline-variant/30 pixel-btn cursor-pointer" onclick="if(window.minhDucPlayer) window.minhDucPlayer.switchView('search');" title="Tìm kiếm" aria-label="Tìm kiếm">
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="2" width="6" x="3" y="3"></rect>
-        <rect fill="currentColor" height="2" width="6" x="3" y="7"></rect>
-        <rect fill="currentColor" height="4" width="2" x="1" y="4"></rect>
-        <rect fill="currentColor" height="4" width="2" x="8" y="4"></rect>
-        <rect fill="currentColor" height="2" width="2" x="9" y="9"></rect>
-        <rect fill="currentColor" height="3" width="3" x="11" y="11"></rect>
-      </svg>
-    </button>
-    <!-- Dark/Light Mode Switcher in Header -->
-    <button type="button" id="btn-theme-toggle" class="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 pixel-btn cursor-pointer" title="Chuyển chế độ Sáng / Tối (Dark / Light Mode)" aria-label="Chuyển chế độ Sáng hoặc Tối">
-      <!-- Elegant Crescent Moon Icon for Dark Mode -->
-      <svg id="theme-icon-moon" class="w-4 h-4 text-secondary drop-shadow-[0_0_6px_rgba(84,216,232,0.7)] pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-      </svg>
-      <!-- Beautiful Glowing Sun Icon for Light Mode -->
-      <svg id="theme-icon-sun" class="w-4 h-4 text-amber-500 drop-shadow-[0_0_6px_rgba(245,158,11,0.7)] hidden pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="5" fill="#f59e0b" stroke="none"></circle>
-        <line x1="12" y1="1" x2="12" y2="3"></line>
-        <line x1="12" y1="21" x2="12" y2="23"></line>
-        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-        <line x1="1" y1="12" x2="3" y2="12"></line>
-        <line x1="21" y1="12" x2="23" y2="12"></line>
-        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-      </svg>
-    </button>
-    <button type="button" class="w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 cursor-pointer" title="Thông báo" aria-label="Thông báo">
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <rect fill="#cac4d4" height="2" width="2" x="7" y="1"></rect>
-        <rect fill="#cac4d4" height="2" width="8" x="4" y="3"></rect>
-        <rect fill="#cac4d4" height="5" width="10" x="3" y="5"></rect>
-        <rect fill="#cac4d4" height="2" width="14" x="1" y="10"></rect>
-        <rect fill="#cac4d4" height="2" width="4" x="6" y="12"></rect>
-      </svg>
-    </button>
-    <button type="button" id="btn-header-settings" aria-haspopup="dialog" aria-controls="modal-app-settings" class="relative w-9 h-9 flex items-center justify-center text-on-surface-variant hover:text-secondary rounded-lg bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 pixel-btn cursor-pointer transition-colors" title="Cài đặt nhanh / Settings" aria-label="Cài đặt nhanh">
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="2" width="4" x="6" y="0"></rect>
-        <rect fill="currentColor" height="2" width="4" x="6" y="14"></rect>
-        <rect fill="currentColor" height="4" width="2" x="0" y="6"></rect>
-        <rect fill="currentColor" height="4" width="2" x="14" y="6"></rect>
-        <rect fill="currentColor" height="2" width="2" x="2" y="2"></rect>
-        <rect fill="currentColor" height="2" width="2" x="12" y="2"></rect>
-        <rect fill="currentColor" height="2" width="2" x="2" y="12"></rect>
-        <rect fill="currentColor" height="2" width="2" x="12" y="12"></rect>
-        <rect fill="currentColor" height="10" width="10" x="3" y="3"></rect>
-        <rect fill="#1c1b1e" height="4" width="4" x="6" y="6"></rect>
-        <rect fill="#54d8e8" height="2" width="2" x="7" y="7"></rect>
-      </svg>
-      <span id="settings-sleep-dot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-secondary border border-surface shadow-[0_0_6px_#54d8e8]"></span>
-    </button>
+  <div class="app-tools">
+    <span class="listening-time" title="Tổng thời gian nghe"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2zm18 0a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z"/></svg><span id="header-listening-hours">0 phút</span></span>
+    <button type="button" id="btn-mobile-search-toggle" class="icon-action" aria-label="Tìm kiếm" title="Tìm kiếm"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
+    <button type="button" id="btn-theme-toggle" class="icon-action" aria-label="Đổi giao diện" title="Đổi giao diện"><svg id="theme-icon-moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg><svg id="theme-icon-sun" class="hidden" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+    <button type="button" id="btn-header-settings" class="icon-action" aria-label="Cài đặt nhanh" title="Cài đặt nhanh" aria-haspopup="dialog" aria-controls="modal-app-settings"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m10 2-.7 2.5-2.1 1.2-2.5-.6-2 3.5 1.8 1.9v3L2.7 15.4l2 3.5 2.5-.6 2.1 1.2.7 2.5h4l.7-2.5 2.1-1.2 2.5.6 2-3.5-1.8-1.9v-3l1.8-1.9-2-3.5-2.5.6-2.1-1.2L14 2z"/><circle cx="12" cy="12" r="3.5"/></svg><span id="settings-sleep-dot" class="hidden"></span></button>
   </div>
 </header>
-<!-- BOOTSTRAP 5 OFFCANVAS: MOBILE NAVIGATION DRAWER -->
-<div class="offcanvas offcanvas-start bg-[#131316] text-[#e5e1e5] border-r border-outline-variant/30 z-[1060]" tabindex="-1" id="mobile-nav-offcanvas" aria-labelledby="mobileNavLabel" style="width: 280px;">
-  <div class="offcanvas-header p-3 border-b border-outline-variant/30 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded bg-surface-container-high border-2 border-primary-container pixel-border-primary flex items-center justify-center">
-        <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="#54d8e8" height="8" width="2" x="2" y="4"></rect>
-          <rect fill="#54d8e8" height="2" width="3" x="4" y="2"></rect>
-          <rect fill="#54d8e8" height="2" width="3" x="4" y="12"></rect>
-          <rect fill="#cebdff" height="8" width="2" x="7" y="4"></rect>
-          <rect fill="#cebdff" height="6" width="2" x="9" y="5"></rect>
-          <rect fill="#a78bfa" height="4" width="2" x="11" y="6"></rect>
-          <rect fill="#54d8e8" height="2" width="1" x="13" y="7"></rect>
-        </svg>
-      </div>
-      <div class="flex flex-col leading-tight">
-        <h5 class="offcanvas-title font-headline-md text-sm font-extrabold text-on-surface" id="mobileNavLabel">MinhDucEar</h5>
-        <span class="font-cyber-vi text-[10px] text-outline">Lỗ tai của minh ducc</span>
-      </div>
-    </div>
-    <button type="button" class="btn-close btn-close-white cursor-pointer" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+
+<div class="offcanvas offcanvas-start library" tabindex="-1" id="mobile-nav-offcanvas" aria-labelledby="mobileNavLabel">
+  <div class="library-mobile-head">
+    <div class="wordmark" id="mobileNavLabel"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 14v4m6-10v16M15 4v24m6-19v14m6-10v6"/></svg>MinhDucEar</div>
+    <button type="button" class="icon-action" data-bs-dismiss="offcanvas" aria-label="Đóng menu"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
   </div>
-  <div class="offcanvas-body p-3 flex flex-col justify-between overflow-y-auto custom-scroll">
-    <div class="flex flex-col gap-3">
-      <!-- MỤC CHÍNH -->
-      <div class="space-y-1.5">
-        <div class="px-2 font-cyber-vi text-[11px] font-bold text-outline uppercase tracking-wider">MỤC CHÍNH / MAIN</div>
-        <nav class="flex flex-col gap-1">
-          <a class="mobile-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg bg-primary-container text-on-primary font-bold text-xs pixel-btn cursor-pointer" data-view="home" data-bs-dismiss="offcanvas">
-            <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="2" x="7" y="1"></rect><rect fill="currentColor" height="2" width="6" x="5" y="3"></rect><rect fill="currentColor" height="10" width="10" x="3" y="5"></rect><rect fill="currentColor" height="14" width="14" x="1" y="7"></rect><rect fill="currentColor" height="6" width="10" x="3" y="9"></rect><rect fill="#381385" height="4" width="4" x="6" y="11"></rect></svg>
-            <span>Trang chủ</span>
-          </a>
-          <a class="mobile-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-xs font-medium cursor-pointer" data-view="explore" data-bs-dismiss="offcanvas">
-            <svg class="w-4 h-4 pixel-icon text-secondary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="8" x="4" y="1"></rect><rect fill="currentColor" height="2" width="12" x="2" y="3"></rect><rect fill="currentColor" height="6" width="14" x="1" y="5"></rect><rect fill="currentColor" height="2" width="12" x="2" y="11"></rect><rect fill="currentColor" height="2" width="8" x="4" y="13"></rect><rect fill="#131316" height="8" width="2" x="7" y="4"></rect><rect fill="#131316" height="2" width="8" x="4" y="7"></rect></svg>
-            <span>Khám phá</span>
-          </a>
-          <a class="mobile-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-xs font-medium cursor-pointer" data-view="search" data-bs-dismiss="offcanvas">
-            <svg class="w-4 h-4 pixel-icon text-outline" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="5" x="3" y="3"></rect><rect fill="currentColor" height="2" width="5" x="3" y="7"></rect><rect fill="currentColor" height="4" width="2" x="1" y="4"></rect><rect fill="currentColor" height="4" width="2" x="7" y="4"></rect><rect fill="currentColor" height="2" width="3" x="8" y="8"></rect><rect fill="currentColor" height="3" width="3" x="11" y="11"></rect></svg>
-            <span>Tìm kiếm</span>
-          </a>
-        </nav>
-      </div>
-
-      <!-- THƯ VIỆN -->
-      <div class="space-y-1.5">
-        <div class="px-2 font-cyber-vi text-[11px] font-bold text-outline uppercase tracking-wider">THƯ VIỆN / LIB</div>
-        <nav class="flex flex-col gap-1">
-          <a class="mobile-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-xs font-medium cursor-pointer" data-view="favorites" data-bs-dismiss="offcanvas">
-            <svg class="w-4 h-4 pixel-icon text-pink-400" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="3" width="4" x="2" y="2"></rect><rect fill="currentColor" height="3" width="4" x="10" y="2"></rect><rect fill="currentColor" height="4" width="14" x="1" y="4"></rect><rect fill="currentColor" height="3" width="10" x="3" y="8"></rect><rect fill="currentColor" height="2" width="6" x="5" y="11"></rect><rect fill="currentColor" height="2" width="2" x="7" y="13"></rect></svg>
-            <span>Yêu thích</span>
-          </a>
-          <a class="mobile-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-xs font-medium cursor-pointer" data-view="history" data-bs-dismiss="offcanvas">
-            <svg class="w-4 h-4 pixel-icon text-secondary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="8" x="4" y="1"></rect><rect fill="currentColor" height="2" width="12" x="2" y="3"></rect><rect fill="currentColor" height="6" width="14" x="1" y="5"></rect><rect fill="currentColor" height="2" width="12" x="2" y="11"></rect><rect fill="currentColor" height="2" width="8" x="4" y="13"></rect><rect fill="#131316" height="5" width="2" x="7" y="3"></rect><rect fill="#131316" height="2" width="4" x="8" y="7"></rect></svg>
-            <span>Lịch sử nghe</span>
-          </a>
-          <a class="mobile-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-xs font-medium cursor-pointer" data-view="albums" data-bs-dismiss="offcanvas">
-            <svg class="w-4 h-4 pixel-icon text-primary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="10" x="3" y="1"></rect><rect fill="currentColor" height="10" width="14" x="1" y="3"></rect><rect fill="currentColor" height="2" width="10" x="3" y="13"></rect><rect fill="#131316" height="4" width="4" x="6" y="6"></rect><rect fill="#54d8e8" height="2" width="2" x="7" y="7"></rect></svg>
-            <span>Album</span>
-          </a>
-        </nav>
-      </div>
-
-      <!-- PLAYLISTS -->
-      <div class="space-y-1.5">
-        <div class="px-2 font-label-caps text-[10px] text-outline uppercase tracking-wider flex justify-between items-center font-silkscreen">
-          <span>PLAYLISTS</span>
-          <button type="button" id="btn-mobile-playlist-add" class="w-7 h-7 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-secondary hover:text-white border border-outline-variant/30 pixel-border-sm transition-colors cursor-pointer" title="Tạo playlist mới" aria-label="Tạo playlist mới">
-            <svg class="w-3 h-3 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-          </button>
-        </div>
-        <nav id="mobile-sidebar-playlists" class="flex flex-col gap-1">
-        </nav>
-      </div>
-    </div>
-
-    <!-- User Account -->
-    <div class="pt-3 mt-3 border-t border-outline-variant/30">
-      <div id="mobile-sidebar-user-profile-btn" class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-high/80 pixel-border-sm cursor-pointer hover:bg-surface-container-high transition-colors" data-bs-dismiss="offcanvas">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-primary/20 border border-primary flex items-center justify-center text-xs font-bold text-primary">
-            <span>MD</span>
-          </div>
-          <div class="flex flex-col leading-tight">
-            <span class="text-xs font-bold text-on-surface">Tài khoản</span>
-            <span class="font-cyber-vi text-[10px] font-semibold text-secondary">Quản lý &amp; Đăng nhập</span>
+  <div class="library-groups custom-scroll">
+      <nav aria-label="Điều hướng chính">
+        <button type="button" class="mobile-nav-item" data-view="home" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z"/></svg>Trang chủ</button>
+        <button type="button" class="mobile-nav-item" data-view="explore"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></svg>Khám phá</button>
+        <button type="button" class="mobile-nav-item" data-view="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>Tìm kiếm</button>
+      </nav>
+      <nav aria-label="Thư viện">
+        <div class="library-heading">Thư viện</div>
+        <button type="button" class="mobile-nav-item" data-view="favorites"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 5.7C18 2.9 14 3.5 12 6.5 10 3.5 6 2.9 3.5 5.7.6 9.2 2.6 14 12 21c9.4-7 11.4-11.8 8.5-15.3Z"/></svg>Yêu thích</button>
+        <button type="button" class="mobile-nav-item" data-view="history"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6m3-4v5l3 2"/></svg>Lịch sử nghe</button>
+        <button type="button" class="mobile-nav-item" data-view="albums"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12a6 6 0 0 1 6-6m6 6a6 6 0 0 1-6 6"/></svg>Album</button>
+      </nav>
+      <section>
+        <div class="library-heading">Playlist
+          <div>
+            <button type="button" id="btn-mobile-playlist-add" class="icon-action" aria-label="Tạo playlist" title="Tạo playlist"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></button>
           </div>
         </div>
-        <span class="text-xs text-outline">→</span>
-      </div>
+        <nav id="mobile-sidebar-playlists" aria-label="Playlist của bạn"></nav>
+      </section>
     </div>
-  </div>
+  <button type="button" id="mobile-sidebar-user-profile-btn" class="profile-link"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 6 0 0 1 15 0"/></svg>Tài khoản <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
 </div>
-<div class="flex-1 flex overflow-hidden relative z-10"><aside class="hidden lg:flex w-60 shrink-0 bg-surface-dim/70 backdrop-blur-2xl border-r border-outline-variant/30 flex-col justify-between p-3"><div class="flex flex-col gap-space-sm overflow-y-auto"><div class="space-y-1.5"><div class="px-2 font-cyber-vi text-[11px] font-bold text-outline uppercase tracking-wider flex justify-between items-center"><span>MỤC CHÍNH / MAIN</span></div><nav class="flex flex-col gap-1">
-  <a id="nav-btn-home" class="sidebar-nav-item flex items-center justify-between px-3 py-2 rounded-lg bg-primary-container text-on-primary font-bold text-[13px] shadow-[0_0_12px_rgba(167,139,250,0.3)] pixel-btn cursor-pointer" href="javascript:void(0)">
-    <div class="flex items-center gap-2.5">
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="2" x="7" y="1"></rect><rect fill="currentColor" height="2" width="6" x="5" y="3"></rect><rect fill="currentColor" height="10" width="10" x="3" y="5"></rect><rect fill="currentColor" height="14" width="14" x="1" y="7"></rect><rect fill="currentColor" height="6" width="10" x="3" y="9"></rect><rect fill="#381385" height="4" width="4" x="6" y="11"></rect></svg>
-      <span>Trang chủ</span>
-    </div>
-  </a>
-  <a id="sidebar-nav-explore" class="sidebar-nav-item flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-all cursor-pointer" href="javascript:void(0)">
-    <div class="flex items-center gap-2.5">
-      <svg class="w-4 h-4 pixel-icon text-secondary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="8" x="4" y="1"></rect><rect fill="currentColor" height="2" width="12" x="2" y="3"></rect><rect fill="currentColor" height="6" width="14" x="1" y="5"></rect><rect fill="currentColor" height="2" width="12" x="2" y="11"></rect><rect fill="currentColor" height="2" width="8" x="4" y="13"></rect><rect fill="#131316" height="8" width="2" x="7" y="4"></rect><rect fill="#131316" height="2" width="8" x="4" y="7"></rect></svg>
-      <span>Khám phá</span>
-    </div>
-  </a>
-  <a id="sidebar-nav-search" class="sidebar-nav-item flex items-center justify-between px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-all cursor-pointer" href="javascript:void(0)">
-    <div class="flex items-center gap-2.5">
-      <svg class="w-4 h-4 pixel-icon text-outline" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="5" x="3" y="3"></rect><rect fill="currentColor" height="2" width="5" x="3" y="7"></rect><rect fill="currentColor" height="4" width="2" x="1" y="4"></rect><rect fill="currentColor" height="4" width="2" x="7" y="4"></rect><rect fill="currentColor" height="2" width="3" x="8" y="8"></rect><rect fill="currentColor" height="3" width="3" x="11" y="11"></rect></svg>
-      <span>Tìm kiếm</span>
-    </div>
-  </a>
-</nav></div><div class="space-y-1.5"><div class="px-2 font-cyber-vi text-[11px] font-bold text-outline uppercase tracking-wider flex justify-between items-center"><span>THƯ VIỆN / LIB</span></div><nav class="flex flex-col gap-1">
-  <a id="sidebar-nav-favorites" class="sidebar-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-all cursor-pointer" href="javascript:void(0)">
-    <svg class="w-4 h-4 pixel-icon text-pink-400" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="3" width="4" x="2" y="2"></rect><rect fill="currentColor" height="3" width="4" x="10" y="2"></rect><rect fill="currentColor" height="4" width="14" x="1" y="4"></rect><rect fill="currentColor" height="3" width="10" x="3" y="8"></rect><rect fill="currentColor" height="2" width="6" x="5" y="11"></rect><rect fill="currentColor" height="2" width="2" x="7" y="13"></rect></svg>
-    <span>Yêu thích</span>
-  </a>
-  <a id="sidebar-nav-history" class="sidebar-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-colors cursor-pointer" href="javascript:void(0)">
-    <svg class="w-4 h-4 pixel-icon text-secondary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="8" x="4" y="1"></rect><rect fill="currentColor" height="2" width="12" x="2" y="3"></rect><rect fill="currentColor" height="6" width="14" x="1" y="5"></rect><rect fill="currentColor" height="2" width="12" x="2" y="11"></rect><rect fill="currentColor" height="2" width="8" x="4" y="13"></rect><rect fill="#131316" height="5" width="2" x="7" y="3"></rect><rect fill="#131316" height="2" width="4" x="8" y="7"></rect></svg>
-    <span>Lịch sử nghe</span>
-  </a>
-  <a id="sidebar-nav-albums" class="sidebar-nav-item flex items-center gap-2.5 px-3 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[13px] font-medium transition-all cursor-pointer" href="javascript:void(0)">
-    <svg class="w-4 h-4 pixel-icon text-primary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="10" x="3" y="1"></rect><rect fill="currentColor" height="10" width="14" x="1" y="3"></rect><rect fill="currentColor" height="2" width="10" x="3" y="13"></rect><rect fill="#131316" height="4" width="4" x="6" y="6"></rect><rect fill="#54d8e8" height="2" width="2" x="7" y="7"></rect></svg>
-    <span>Album</span>
-  </a>
-</nav></div><div class="space-y-1.5">
-  <div class="px-2 font-label-caps text-[10px] text-outline uppercase tracking-wider flex justify-between items-center">
-    <div class="flex items-center gap-1.5">
-      <span class="font-silkscreen">PLAYLISTS</span>
-      <span id="playlist-edit-mode-badge" class="hidden font-silkscreen text-[7px] text-amber-400 bg-amber-400/10 border border-amber-400/40 px-1 py-0.2 rounded animate-pulse">EDIT</span>
-    </div>
-    <div class="flex items-center gap-1.5">
-      <!-- Thêm Playlist (Icon Dấu cộng) -->
-      <button type="button" id="btn-playlist-add" class="w-7 h-7 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-secondary hover:text-white border border-outline-variant/30 pixel-border-sm transition-colors cursor-pointer" title="Tạo playlist mới" aria-label="Tạo playlist mới">
-        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-        </svg>
-      </button>
-      <!-- Sửa Playlist (Icon Cây bút) -->
-      <button type="button" id="btn-playlist-manage" class="w-7 h-7 flex items-center justify-center rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface-variant hover:text-secondary border border-outline-variant/30 pixel-border-sm transition-colors cursor-pointer" title="Chỉnh sửa & Quản lý playlist" aria-label="Chỉnh sửa và quản lý playlist">
-        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-        </svg>
-      </button>
-    </div>
-  </div><nav id="sidebar-playlists-container" class="flex flex-col gap-1"></nav></div></div><div class="pt-2 border-t border-outline-variant/30"><div id="sidebar-user-profile-btn" class="flex items-center justify-between p-2.5 rounded-lg bg-surface-container-high/80 pixel-border-sm cursor-pointer hover:bg-surface-container-high transition-colors select-none group" title="Thông tin tài khoản & Đăng nhập">
-  <div class="flex items-center gap-2.5">
-    <div id="sidebar-avatar-container" class="w-8 h-8 rounded bg-primary flex items-center justify-center pixel-border-sm relative overflow-hidden">
-      <img id="sidebar-avatar-img" src="" alt="Avatar người dùng" class="w-full h-full object-cover hidden">
-      <svg id="sidebar-avatar-svg" class="w-5 h-5 pixel-icon text-on-primary" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="4" width="6" x="5" y="2"></rect><rect fill="currentColor" height="6" width="10" x="3" y="7"></rect></svg>
-      <span id="sidebar-status-dot" class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-secondary border border-black"></span>
-    </div>
-    <div class="flex flex-col leading-tight min-w-0">
-      <span id="sidebar-display-name" class="text-[12px] font-bold text-on-surface group-hover:text-primary transition-colors truncate">Khách (Guest)</span>
-      <span id="sidebar-display-role" class="font-cyber-vi text-[10px] text-secondary font-bold">CHƯA ĐĂNG NHẬP</span>
-    </div>
-  </div>
-  <button type="button" id="sidebar-settings-btn" class="w-8 h-8 flex items-center justify-center text-on-surface-variant hover:text-on-surface rounded-md group-hover:text-primary transition-colors shrink-0 cursor-pointer" title="Quản lý tài khoản" aria-label="Quản lý tài khoản">
-    <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="14" width="4" x="6" y="1"></rect><rect fill="currentColor" height="4" width="14" x="1" y="6"></rect><rect fill="currentColor" height="10" width="10" x="3" y="3"></rect><rect fill="#201f22" height="6" width="6" x="5" y="5"></rect></svg>
-  </button>
-</div></div></aside>
-<div id="view-home" class="flex-1 flex overflow-hidden min-w-0">
-<main class="flex-1 flex flex-col p-space-md gap-space-md overflow-y-auto custom-scroll">
-  <div class="flex flex-col gap-2.5 shrink-0">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h1 class="font-display-xl text-[20px] sm:text-[24px] text-on-surface tracking-tight font-extrabold flex flex-wrap items-baseline gap-x-2 gap-y-0.5 min-w-0">
-        <span id="home-greeting-name">Xin chào, Khách</span>
-        <span class="text-outline text-[12px] sm:text-[13px] font-silkscreen font-normal">/ Welcome</span>
-      </h1>
-      <button id="btn-open-taste-modal" type="button" class="px-3 py-1.5 min-h-[32px] rounded-full text-[11px] font-cyber-vi font-bold bg-[#7c3aed]/20 text-[#d8ccff] border border-[#a78bfa]/50 hover:bg-[#7c3aed]/40 hover:text-white hover:border-[#a78bfa] transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap shadow-[0_0_12px_rgba(167,139,250,0.2)]" title="Tùy chỉnh gu âm nhạc tài khoản Google">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-        <span>GU ÂM NHẠC TÀI KHOẢN</span>
-      </button>
-    </div>
-    <!-- YouTube Music Quick Mood Filter Pills -->
-    <div class="flex items-center gap-2 overflow-x-auto pb-0.5 mood-scroll-bar shrink-0" id="home-mood-chips" role="tablist" aria-label="Bộ lọc tâm trạng âm nhạc">
-      <button type="button" data-mood="all" class="home-mood-chip is-active px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-bold transition-colors shrink-0 bg-secondary text-black shadow-[0_0_12px_rgba(84,216,232,0.35)] cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M11.5 3a17 17 0 000 18M12.5 3a17 17 0 010 18"/></svg><span>Tất cả</span>
-      </button>
-      <button type="button" data-mood="supermix" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>My Supermix</span>
-      </button>
-      <button type="button" data-mood="chill" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-4v2m4-2v2m4-2v2"/></svg><span>Thư giãn</span>
-      </button>
-      <button type="button" data-mood="energy" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg><span>Năng lượng</span>
-      </button>
-      <button type="button" data-mood="mood" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 16.2A4.5 4.5 0 0017.5 8h-1.8A7 7 0 104 14.9M8 19v2m4-3v2m4-1v2"/></svg><span>Tâm trạng</span>
-      </button>
-      <button type="button" data-mood="focus" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span>Tập trung</span>
-      </button>
-      <button type="button" data-mood="vpop" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2c2 3.5 5 5.5 5 10a5 5 0 11-10 0c0-2 .8-3.8 2-5 .2 1.8 1.2 2.5 2 2.5.4-2.5 0-5.2 1-7.5z"/></svg><span>Thịnh hành</span>
-      </button>
-      <button type="button" data-mood="retro" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><path d="M8 14h8"/></svg><span>Hoài niệm</span>
-      </button>
-      <button type="button" data-mood="audiophile" class="home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3v5zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3v5z"/></svg><span>Audiophile</span>
-      </button>
-    </div>
-  </div>
-  <div class="flex flex-col gap-space-md pb-10 shrink-0"><section id="hero-section-banner" class="rounded-xl bg-surface-container-low/80 backdrop-blur-2xl p-3 sm:p-space-md pixel-border relative overflow-hidden flex flex-col sm:flex-row items-center sm:items-stretch gap-3 sm:gap-space-md group/hero transition-all duration-300">
-  <!-- Album Cover -->
-  <div id="hero-cover-container" class="relative w-40 h-40 rounded-lg overflow-hidden pixel-border-primary shrink-0 bg-surface-container-lowest cursor-pointer group shadow-[0_0_20px_rgba(167,139,250,0.2)]" title="Xem chi tiết album">
-    <img id="hero-track-cover" alt="Featured Album Cover" class="w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105" src="https://i.ytimg.com/vi/OUSf0CGTaQE/hqdefault.jpg">
-    <div id="hero-album-badge" class="absolute top-2 left-2 px-2 py-0.5 bg-[#0e0e14]/90 font-mono text-[10px] font-bold text-secondary border border-secondary/50 rounded uppercase tracking-wider">#1 FEATURED</div>
-    <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-      <div class="w-10 h-10 rounded-full bg-primary/90 text-black flex items-center justify-center shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
-        <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-      </div>
-    </div>
-  </div>
 
-  <!-- Album Details -->
-  <div class="flex-1 flex flex-col justify-between min-w-0 h-full py-0.5">
-    <div class="flex flex-col gap-1">
-      <div class="flex items-center justify-between">
-        <span class="font-cyber-vi text-[11px] text-secondary flex items-center gap-1.5 font-bold uppercase tracking-wider">
-          <span class="w-2 h-2 rounded-none bg-secondary animate-pulse"></span>Album nổi bật
-        </span>
-        <span id="hero-track-format" class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-mono text-[10px] pixel-border-sm font-semibold">FLAC 192kHz 24-bit</span>
-      </div>
-      <h2 id="hero-track-title" class="font-headline-lg text-[20px] sm:text-[22px] text-on-surface tracking-tight font-extrabold truncate leading-tight cursor-pointer hover:text-secondary transition-colors" title="Nhấn để xem chi tiết album">Vũ Trụ Cò Bay (Deluxe Edition)</h2>
-      <span id="hero-track-artist" class="text-[13px] text-on-surface-variant font-sans truncate font-medium">Phương Mỹ Chi · DTAP · Resonance Records</span>
-    </div>
-
-    <!-- Rank & Indicators Bar -->
-    <div class="p-2.5 rounded-lg bg-surface-container-lowest/90 pixel-border-sm flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="flex items-end gap-1 h-7 px-2 bg-surface-container-high rounded pixel-border-sm shrink-0">
-          <div class="w-1.5 bg-secondary h-4 trending-eq-bar"></div>
-          <div class="w-1.5 bg-secondary h-6 trending-eq-bar"></div>
-          <div class="w-1.5 bg-primary-container h-3 trending-eq-bar"></div>
-          <div class="w-1.5 bg-primary-container h-7 trending-eq-bar"></div>
-          <div class="w-1.5 bg-tertiary h-5 trending-eq-bar"></div>
-          <div class="w-1.5 bg-secondary h-6 trending-eq-bar"></div>
+<div class="flex-1 flex overflow-hidden relative z-10">
+  <aside class="library library-desktop" aria-label="Menu nghe nhạc">
+    <div class="library-groups custom-scroll">
+      <nav aria-label="Điều hướng chính">
+        <button type="button" class="sidebar-nav-item" id="nav-btn-home" data-view="home" aria-current="page"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z"/></svg>Trang chủ</button>
+        <button type="button" class="sidebar-nav-item" id="sidebar-nav-explore" data-view="explore"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5z"/></svg>Khám phá</button>
+        <button type="button" class="sidebar-nav-item" id="sidebar-nav-search" data-view="search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>Tìm kiếm</button>
+      </nav>
+      <nav aria-label="Thư viện">
+        <div class="library-heading">Thư viện</div>
+        <button type="button" class="sidebar-nav-item" id="sidebar-nav-favorites" data-view="favorites"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 5.7C18 2.9 14 3.5 12 6.5 10 3.5 6 2.9 3.5 5.7.6 9.2 2.6 14 12 21c9.4-7 11.4-11.8 8.5-15.3Z"/></svg>Yêu thích</button>
+        <button type="button" class="sidebar-nav-item" id="sidebar-nav-history" data-view="history"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.4 7M3 5v6h6m3-4v5l3 2"/></svg>Lịch sử nghe</button>
+        <button type="button" class="sidebar-nav-item" id="sidebar-nav-albums" data-view="albums"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12a6 6 0 0 1 6-6m6 6a6 6 0 0 1-6 6"/></svg>Album</button>
+      </nav>
+      <section>
+        <div class="library-heading">Playlist
+          <span id="playlist-edit-mode-badge" class="hidden">Đang sửa</span>
+          <div>
+            <button type="button" id="btn-playlist-add" class="icon-action" aria-label="Tạo playlist" title="Tạo playlist"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg></button>
+            <button type="button" id="btn-playlist-manage" class="icon-action" aria-label="Sửa playlist" title="Sửa playlist" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 16 17 3a2.83 2.83 0 0 1 4 4L8 20l-5 1z"/></svg></button>
+          </div>
         </div>
-        <span id="hero-trending-rank" class="font-silkscreen text-[10px] text-secondary font-bold uppercase truncate">TOP 1 TRENDING</span>
-      </div>
-
-      <!-- 3 Album Indicator Dots with 5s progress -->
-      <div id="hero-album-indicators" class="flex items-center gap-2.5 shrink-0 select-none">
-        <button type="button" class="hero-album-dot w-6 h-2 rounded bg-secondary transition-all cursor-pointer shadow-[0_0_8px_rgba(84,216,232,0.6)]" data-index="0" title="Album 1: Vũ Trụ Cò Bay" aria-label="Album nổi bật 1"></button>
-        <button type="button" class="hero-album-dot w-2 h-2 rounded bg-white/20 hover:bg-white/50 transition-all cursor-pointer" data-index="1" title="Album 2: Bảo Tàng Của Nuối Tiếc" aria-label="Album nổi bật 2"></button>
-        <button type="button" class="hero-album-dot w-2 h-2 rounded bg-white/20 hover:bg-white/50 transition-all cursor-pointer" data-index="2" title="Album 3: LoiChoi" aria-label="Album nổi bật 3"></button>
-      </div>
+        <nav id="sidebar-playlists-container" aria-label="Playlist của bạn"></nav>
+      </section>
     </div>
-
-    <!-- Action Buttons -->
-    <div class="flex items-center gap-3">
-      <button type="button" id="hero-play-btn" class="h-10 px-4 rounded bg-primary-container hover:brightness-110 text-on-primary font-bold text-[13px] pixel-btn pixel-border-primary flex items-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95" title="Phát album này">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16"><polygon fill="currentColor" points="4,2 14,8 4,14"></polygon></svg>
-        <span id="hero-play-text">phát ngay</span>
-      </button>
-      <button type="button" id="hero-save-album-btn" class="h-10 px-4 rounded bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-[13px] font-semibold pixel-btn pixel-border-sm flex items-center gap-2 cursor-pointer transition-all hover:scale-105 active:scale-95" title="Lưu album vào thư viện">
-        <svg class="w-4 h-4 pixel-icon text-secondary" fill="none" viewBox="0 0 16 16">
-          <rect fill="currentColor" height="2" width="8" x="2" y="4"></rect>
-          <rect fill="currentColor" height="2" width="8" x="2" y="8"></rect>
-          <rect fill="currentColor" height="2" width="5" x="2" y="12"></rect>
-          <rect fill="#54d8e8" height="6" width="2" x="11" y="10"></rect>
-          <rect fill="#54d8e8" height="2" width="6" x="9" y="12"></rect>
-        </svg>
-        <span id="hero-save-text">lưu album</span>
-      </button>
-    </div>
-  </div>
-</section>
-
-<!-- Home Track Recommendations Grid (Dynamic by Mood Filter Pills) -->
-<section id="home-made-for-you-section" class="flex flex-col justify-between shrink-0">
-  <div class="flex items-center justify-between shrink-0 mb-2">
-    <div>
-      <span id="home-made-for-you-title" class="font-cyber-vi text-[12px] text-secondary uppercase tracking-wider flex items-center gap-2 font-bold">
-        <span class="w-2 h-2 bg-secondary shrink-0"></span>ĐỀ XUẤT CHO BẠN / MADE FOR YOU
+    <button type="button" id="sidebar-user-profile-btn" class="profile-link">
+      <span class="profile-avatar">
+        <img id="sidebar-avatar-img" class="hidden" alt="">
+        <svg id="sidebar-avatar-svg" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 6 0 0 1 15 0"/></svg>
       </span>
-      <p class="text-[12px] text-on-surface-variant font-sans mt-0.5">Tuyển chọn các giai điệu YouTube Music phù hợp theo tâm trạng hiện tại</p>
-    </div>
-    <button type="button" id="btn-home-see-more-explore" class="font-cyber-vi text-[11px] font-bold text-secondary hover:text-white bg-surface-container-high hover:bg-secondary/20 px-3 py-1.5 min-h-[28px] rounded pixel-border-sm transition-colors cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap group" onclick="if(window.minhDucPlayer) window.minhDucPlayer.switchView('explore');" title="Xem thêm trong Khám Phá">
-      <span>Xem thêm</span><span class="group-hover:translate-x-0.5 transition-transform">→</span>
+      <span class="profile-name">
+        <span id="sidebar-display-name">Khách</span>
+        <span id="sidebar-display-role">Đăng nhập</span>
+      </span>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
     </button>
-  </div>
-  <div id="home-made-for-you-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-space-sm h-full"></div>
-</section>
-</div></main><aside id="app-right-sidebar" class="hidden xl:flex w-80 shrink-0 bg-surface-dim/70 backdrop-blur-2xl border-l border-outline-variant/30 p-3 flex-col overflow-y-auto custom-scroll relative">
-  <!-- NORMAL SIDEBAR CONTENT (Thống kê tuần, Top 3, Vừa phát) -->
-  <div id="sidebar-normal-content" class="flex flex-col gap-space-sm h-full transition-opacity duration-300">
-    <div class="rounded-xl bg-surface-container-low/80 p-3 pixel-border flex flex-col justify-between gap-2 overflow-hidden notranslate" translate="no">
-      <div class="flex items-center justify-between">
-        <span class="font-cyber-vi text-[11px] text-secondary flex items-center gap-1.5 font-bold uppercase tracking-wider">
-          <svg class="w-3.5 h-3.5 pixel-icon text-secondary shrink-0" fill="currentColor" viewBox="0 0 16 16">
-            <rect x="2" y="9" width="3" height="5"></rect>
-            <rect x="6.5" y="4" width="3" height="10"></rect>
-            <rect x="11" y="7" width="3" height="7"></rect>
-          </svg>
-          THỐNG KÊ TUẦN
-        </span>
-        <span id="sidebar-stat-weekly-total" class="px-1.5 py-0.5 rounded bg-primary-container/20 text-primary border border-primary/30 font-mono text-[10px] font-bold">TỔNG: 0 HRS</span>
-      </div>
-      <div class="p-2 bg-surface-container-lowest/90 rounded pixel-border-sm flex flex-col gap-2">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <span id="sidebar-stat-weekly-hours" class="flex items-center gap-1 font-silkscreen text-xs text-white">
-              <span class="px-1.5 py-0.5 rounded bg-surface-container-high/90 text-white font-bold border border-outline-variant/30 leading-none">0<span class="text-secondary text-[10px] ml-0.5">h</span></span>
-              <span class="px-1.5 py-0.5 rounded bg-surface-container-high/90 text-white font-bold border border-outline-variant/30 leading-none">0<span class="text-secondary text-[10px] ml-0.5">m</span></span>
-              <span class="px-1.5 py-0.5 rounded bg-secondary/15 text-secondary font-bold border border-secondary/40 leading-none">00<span class="text-[10px] ml-0.5">s</span></span>
+  </aside>
+
+  <div id="view-home" class="flex-1 flex overflow-hidden min-w-0">
+    <main class="home-main custom-scroll">
+      <div class="home-content">
+        <div class="home-heading">
+          <h1>Nhạc hôm nay</h1>
+          <button id="btn-open-taste-modal" type="button" aria-haspopup="dialog" aria-controls="modal-music-taste"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3m5 0h8M4 17h8m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>Gu âm nhạc</button>
+        </div>
+        <div class="mood-strip">
+          <button type="button" id="mood-prev" class="icon-action" aria-label="Cuộn về trước" title="Cuộn về trước" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+          <div id="home-mood-chips" role="group" aria-label="Lọc nhạc theo tâm trạng">
+            <button type="button" class="home-mood-chip" data-mood="all" aria-pressed="true">Tất cả</button>
+            <button type="button" class="home-mood-chip" data-mood="supermix" aria-pressed="false">My Supermix</button>
+            <button type="button" class="home-mood-chip" data-mood="chill" aria-pressed="false">Thư giãn</button>
+            <button type="button" class="home-mood-chip" data-mood="energy" aria-pressed="false">Năng lượng</button>
+            <button type="button" class="home-mood-chip" data-mood="mood" aria-pressed="false">Tâm trạng</button>
+            <button type="button" class="home-mood-chip" data-mood="focus" aria-pressed="false">Tập trung</button>
+            <button type="button" class="home-mood-chip" data-mood="vpop" aria-pressed="false">Thịnh hành</button>
+            <button type="button" class="home-mood-chip" data-mood="retro" aria-pressed="false">Hoài niệm</button>
+            <button type="button" class="home-mood-chip" data-mood="audiophile" aria-pressed="false">Audiophile</button>
+          </div>
+          <button type="button" id="mood-next" class="icon-action" aria-label="Cuộn tiếp" title="Cuộn tiếp" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+        </div>
+
+        <section id="hero-section-banner" aria-label="Album nổi bật">
+          <button type="button" id="hero-cover-container" aria-label="Xem chi tiết album">
+            <span class="record" aria-hidden="true"></span>
+            <span class="sleeve">
+              <img id="hero-track-cover" alt="" fetchpriority="high" src="https://i.ytimg.com/vi/OUSf0CGTaQE/hqdefault.jpg">
             </span>
-            <span id="sidebar-stat-weekly-trend" class="font-silkscreen text-[8px] text-[#54d8e8] font-bold px-1 py-0.5 rounded bg-secondary/10 border border-secondary/20 hidden">--</span>
+          </button>
+          <div class="album-intro">
+            <div class="album-meta">
+              <span>Album nổi bật</span>
+              <div id="hero-album-indicators" hidden>
+                <button type="button" id="hero-rotate" class="icon-action" aria-label="Tự chuyển album" title="Tự chuyển album" aria-pressed="false">
+                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 3l4 4-4 4M20 7H8a5 5 0 0 0-5 5m5 9-4-4 4-4m-4 4h12a5 5 0 0 0 5-5"/>
+                  </svg>
+                </button>
+                <button type="button" id="hero-prev" class="icon-action" aria-label="Album trước" title="Album trước"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+                <span id="hero-position"></span>
+                <button type="button" id="hero-next" class="icon-action" aria-label="Album tiếp theo" title="Album tiếp theo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+              </div>
+            </div>
+            <h2><button type="button" id="hero-track-title" data-query="Vu Tru Co Bay Phuong My Chi">Vũ Trụ Cò Bay (Deluxe Edition)</button></h2>
+            <p id="hero-track-artist">Phương Mỹ Chi · DTAP · Resonance Records</p>
           </div>
-          <span id="sidebar-stat-daily-avg" class="font-cyber-vi text-[10px] font-semibold text-outline shrink-0">TB: 0h/ngày</span>
-        </div>
-        <div class="bg-black/70 p-2.5 rounded pixel-border-sm overflow-hidden">
-          <div id="sidebar-weekly-barchart" class="grid grid-cols-7 gap-1.5 w-full items-end h-16 pt-1">
-            <div class="flex flex-col items-center justify-end gap-1 h-full group" id="chart-col-1"><div class="w-full flex flex-col-reverse gap-[2px] items-center justify-start h-11"><div class="w-full max-w-[14px] h-1.5 bg-secondary/30 rounded-[1px]"></div></div><span class="font-silkscreen text-[8px] text-outline leading-none">T2</span></div>
-            <div class="flex flex-col items-center justify-end gap-1 h-full group" id="chart-col-2"><div class="w-full flex flex-col-reverse gap-[2px] items-center justify-start h-11"><div class="w-full max-w-[14px] h-1.5 bg-secondary/30 rounded-[1px]"></div></div><span class="font-silkscreen text-[8px] text-outline leading-none">T3</span></div>
-            <div class="flex flex-col items-center justify-end gap-1 h-full group" id="chart-col-3"><div class="w-full flex flex-col-reverse gap-[2px] items-center justify-start h-11"><div class="w-full max-w-[14px] h-1.5 bg-secondary/30 rounded-[1px]"></div></div><span class="font-silkscreen text-[8px] text-outline leading-none">T4</span></div>
-            <div class="flex flex-col items-center justify-end gap-1 h-full group" id="chart-col-4"><div class="w-full flex flex-col-reverse gap-[2px] items-center justify-start h-11"><div class="w-full max-w-[14px] h-1.5 bg-secondary/30 rounded-[1px]"></div></div><span class="font-silkscreen text-[8px] text-outline leading-none">T5</span></div>
-            <div class="flex flex-col items-center justify-end gap-1 h-full group" id="chart-col-5"><div class="w-full flex flex-col-reverse gap-[2px] items-center justify-start h-11"><div class="w-full max-w-[14px] h-1.5 bg-secondary/30 rounded-[1px]"></div></div><span class="font-silkscreen text-[8px] text-outline leading-none">T6</span></div>
-            <div class="flex flex-col items-center justify-end gap-1 h-full group" id="chart-col-6"><div class="w-full flex flex-col-reverse gap-[2px] items-center justify-start h-11"><div class="w-full max-w-[14px] h-1.5 bg-secondary/30 rounded-[1px]"></div></div><span class="font-silkscreen text-[8px] text-outline leading-none">T7</span></div>
-            <div class="flex flex-col items-center justify-end gap-1 h-full group" id="chart-col-7"><div class="w-full flex flex-col-reverse gap-[2px] items-center justify-start h-11"><div class="w-full max-w-[14px] h-1.5 bg-secondary/30 rounded-[1px]"></div></div><span class="font-silkscreen text-[8px] text-outline leading-none">CN</span></div>
+          <div class="album-actions">
+            <button type="button" id="hero-play-btn">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><polygon fill="currentColor" points="4,2 14,8 4,14"/></svg>
+              <span id="hero-play-text">Phát ngay</span>
+            </button>
+            <button type="button" id="hero-save-album-btn" aria-pressed="false">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M12 4v16"/></svg><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></svg><span id="hero-save-text">Lưu album</span>
+            </button>
           </div>
-        </div>
+        </section>
+
+        <section id="home-made-for-you-section" aria-labelledby="home-made-for-you-title">
+          <div class="home-heading">
+            <h2 id="home-made-for-you-title">Gợi ý cho bạn</h2>
+            <button type="button" id="btn-home-see-more-explore">Xem thêm <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+          <div id="home-made-for-you-grid" aria-live="polite" aria-busy="true">
+            <div class="feed-message">Đang tải bài hát…</div>
+          </div>
+        </section>
       </div>
-      <div class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between px-1">
-          <span class="font-cyber-vi text-[10px] text-secondary flex items-center gap-1.5 font-bold uppercase tracking-wider">
-            <svg class="w-3 h-3 pixel-icon text-secondary shrink-0" fill="currentColor" viewBox="0 0 16 16">
-              <rect x="2" y="2" width="2" height="3"></rect>
-              <rect x="6" y="2" width="8" height="2"></rect>
-              <rect x="2" y="7" width="2" height="3"></rect>
-              <rect x="6" y="7" width="8" height="2"></rect>
-              <rect x="2" y="12" width="2" height="3"></rect>
-              <rect x="6" y="12" width="8" height="2"></rect>
-            </svg>
-            TOP 3 NGHE NHIỀU NHẤT
-          </span>
-          <span class="font-cyber-vi text-[10px] text-outline uppercase">Tuần này</span>
-        </div>
-        <div id="sidebar-top-tracks-list" class="flex flex-col gap-1"><div class="py-2 text-center font-cyber-vi text-[11px] text-on-surface-variant">Đang tải top bài hát...</div></div>
+    </main>
+<aside id="app-right-sidebar" class="custom-scroll" aria-label="Hoạt động nghe nhạc">
+  <div id="sidebar-normal-content">
+    <section aria-labelledby="rail-week-heading">
+      <div class="rail-heading">
+        <h2 id="rail-week-heading">Tuần này</h2>
+        <span id="sidebar-week-range"></span>
       </div>
-    </div>
-    <div class="flex-1 flex flex-col min-h-0">
-      <div class="flex items-center justify-between mb-1"><span class="font-cyber-vi text-[11px] font-bold text-secondary flex items-center gap-1.5"><span class="w-1.5 h-1.5 bg-secondary"></span>VỪA PHÁT</span><span id="sidebar-recent-count" class="font-mono text-[10px] font-semibold text-primary">LOG (0)</span></div>
-      <div id="sidebar-recent-tracks-list" class="flex-1 overflow-y-auto space-y-1 pr-1"><div class="py-2 text-center font-cyber-vi text-[11px] text-on-surface-variant">Chưa có lịch sử phát</div></div>
-    </div>
+      <div id="sidebar-stat-weekly-hours">0 phút</div>
+      <p id="sidebar-stat-daily-avg">Trung bình 0 phút mỗi ngày</p>
+      <div id="sidebar-weekly-barchart" role="group" aria-label="Thời gian nghe theo ngày">
+        <div id="chart-col-1" class="rail-day" role="img"><span></span>T2</div>
+        <div id="chart-col-2" class="rail-day" role="img"><span></span>T3</div>
+        <div id="chart-col-3" class="rail-day" role="img"><span></span>T4</div>
+        <div id="chart-col-4" class="rail-day" role="img"><span></span>T5</div>
+        <div id="chart-col-5" class="rail-day" role="img"><span></span>T6</div>
+        <div id="chart-col-6" class="rail-day" role="img"><span></span>T7</div>
+        <div id="chart-col-7" class="rail-day" role="img"><span></span>CN</div>
+      </div>
+    </section>
+    <section aria-labelledby="rail-ranking-heading">
+      <div class="rail-heading">
+        <h2 id="rail-ranking-heading">Nghe nhiều nhất</h2>
+        <span id="rail-ranking-period">Phiên này</span>
+      </div>
+      <div id="sidebar-top-tracks-list" class="rail-list">Chưa có bài hát nào được phát</div>
+    </section>
+    <section aria-labelledby="rail-recent-heading">
+      <div class="rail-heading">
+        <h2 id="rail-recent-heading">Vừa nghe</h2>
+        <span id="sidebar-recent-count"></span>
+      </div>
+      <div id="sidebar-recent-tracks-list" class="rail-list">Chưa có lịch sử nghe</div>
+    </section>
   </div>
 
-  <!-- RIGHT MEDIA PLAYER RECTANGULAR BOX (Cover art, song info, synced lyrics) -->
-  <div id="sidebar-media-player" class="hidden flex-col gap-3 h-full transition-all duration-300">
-    <!-- Header with animated Equalizer & Close button -->
-    <div class="flex items-center justify-between shrink-0 pb-1.5 border-b border-white/10">
-      <div class="flex items-center gap-2">
-        <div class="flex items-end gap-[2px] h-3.5">
-          <div class="w-1 bg-secondary h-3 animate-pulse"></div>
-          <div class="w-1 bg-[#a78bfa] h-3.5 animate-bounce"></div>
-          <div class="w-1 bg-secondary h-2 animate-pulse"></div>
-        </div>
-        <span class="font-silkscreen text-[10px] text-secondary font-bold tracking-wider">MEDIA PLAYER</span>
-      </div>
-      <button type="button" id="btn-close-right-player" class="w-7 h-7 flex items-center justify-center rounded-lg bg-white/5 hover:bg-white/15 text-gray-400 hover:text-white transition-colors text-xs font-mono cursor-pointer" title="Đóng Media Player (Trở về Thống kê)" aria-label="Đóng Media Player">
-        ✕
+  <div id="sidebar-media-player" class="hidden">
+    <div class="rail-heading">
+      <h2>Trình phát</h2>
+      <button type="button" id="btn-close-right-player" title="Trở về thống kê" aria-label="Trở về thống kê">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
     </div>
-
-    <!-- Rectangular Media Card (Cover art + Title + Format) -->
-    <div id="right-player-media-card" class="right-player-card flex flex-col gap-2.5 p-3 rounded-2xl bg-gradient-to-b from-[#181824] to-[#12121a] border border-[#a78bfa]/30 shadow-[0_0_20px_rgba(167,139,250,0.15)] shrink-0 transition-colors">
-      <!-- Rectangular Cover Image -->
-      <div id="right-player-cover-container" class="relative w-full aspect-[16/10] rounded-xl overflow-hidden bg-gradient-to-br from-[#181824] to-[#0f0f15] shadow-md group border border-white/10 flex items-center justify-center">
-        <img id="right-player-cover" src="" alt="Cover Art" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 hidden">
-        <div id="right-player-cover-gradient" class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none hidden"></div>
-
-        <!-- Idle Placeholder when no track is playing -->
-        <div id="right-player-placeholder" class="absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center select-none bg-gradient-to-b from-[#181826] to-[#101016]">
-          <div class="w-11 h-11 rounded-full bg-black/60 border border-secondary/40 flex items-center justify-center shadow-[0_0_15px_rgba(84,216,232,0.2)]">
-            <svg class="w-5 h-5 text-secondary/80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-            </svg>
-          </div>
-          <span class="font-silkscreen text-[8px] text-gray-400 tracking-wider">CHƯA PHÁT BÀI HÁT</span>
-        </div>
-
-        <!-- Format Badge -->
-        <div class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/80 backdrop-blur-md border border-secondary/60 font-mono text-[9px] font-semibold text-secondary shadow">
-          <span id="right-player-badge">STANDBY</span>
-        </div>
-
-        <!-- Mini Vinyl Disk Indicator -->
-        <div id="right-player-mini-vinyl" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/90 border border-[#a78bfa]/60 flex items-center justify-center shadow animate-spin-slow hidden">
-          <div class="w-2 h-2 rounded-full bg-[#54d8e8]"></div>
-        </div>
-
-        <!-- Center Play/Pause button on cover -->
-        <button type="button" id="right-player-cover-play-btn" class="absolute inset-0 m-auto w-11 h-11 rounded-full bg-[#a78bfa]/90 hover:bg-[#a78bfa] text-black flex items-center justify-center shadow-xl opacity-90 hover:opacity-100 hover:scale-110 active:scale-95 transition-all cursor-pointer" title="Phát bài hát">
-          <svg id="right-player-cover-play-icon" class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
+    <div id="right-player-media-card">
+      <div id="right-player-cover-container">
+        <img id="right-player-cover" alt="" class="hidden">
+        <div id="right-player-placeholder"></div>
+        <button type="button" id="right-player-cover-play-btn" title="Phát hoặc tạm dừng" aria-label="Phát hoặc tạm dừng">
+          <svg id="right-player-cover-play-icon" width="20" height="20" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>
         </button>
       </div>
-
-      <!-- Song Title & Artist -->
-      <div class="flex items-center justify-between gap-2 min-w-0">
-        <div class="flex flex-col min-w-0 flex-1">
-          <h4 id="right-player-title" class="text-[13px] font-bold text-white tracking-wide truncate" title="Chưa có bài hát">Chưa có bài hát</h4>
-          <p id="right-player-artist" class="text-[11px] text-[#54d8e8] font-silkscreen truncate">Minh Đức Ear</p>
+      <div class="rail-heading">
+        <div class="rail-track">
+          <h3 id="right-player-title">Chưa chọn bài hát</h3>
+          <p id="right-player-artist">MinhDucEar</p>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" id="right-player-download-btn" class="text-[#54d8e8] hover:text-white hover:scale-110 p-1.5 rounded-lg hover:bg-white/5 transition-transform cursor-pointer shrink-0" title="Tải bài hát này về máy (MP3)">
-            <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-            </svg>
-          </button>
-          <button type="button" id="right-player-fav-btn" class="text-tertiary hover:scale-110 p-1.5 rounded-lg hover:bg-white/5 transition-transform cursor-pointer shrink-0" title="Thêm vào yêu thích">
-          <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-            <rect fill="currentColor" height="3" width="4" x="2" y="2"></rect>
-            <rect fill="currentColor" height="3" width="4" x="10" y="2"></rect>
-            <rect fill="currentColor" height="4" width="14" x="1" y="4"></rect>
-            <rect fill="currentColor" height="3" width="10" x="3" y="8"></rect>
-            <rect fill="currentColor" height="2" width="6" x="5" y="11"></rect>
-            <rect fill="currentColor" height="2" width="2" x="7" y="13"></rect>
+        <button type="button" id="right-player-download-btn" title="Tải bài hát" aria-label="Tải bài hát">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M8 11l4 4 4-4m-4 4V4"/>
           </svg>
         </button>
-        </div>
+        <button type="button" id="right-player-fav-btn" title="Thêm hoặc bỏ yêu thích" aria-label="Thêm hoặc bỏ yêu thích">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21 3.8 12.8a5.6 5.6 0 0 1 7.9-7.9l.3.4.3-.4a5.6 5.6 0 0 1 7.9 7.9Z"/>
+          </svg>
+        </button>
       </div>
-
-      <!-- Mini Timeline Progress in Card -->
-      <div class="flex flex-col gap-1 pt-1 border-t border-white/5">
-        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden cursor-pointer relative" id="right-player-progressbar" title="Tua nhạc">
-          <div id="right-player-buffer" class="h-full bg-white/20 absolute left-0 top-0 rounded-full w-0 transition-all duration-300 pointer-events-none"></div>
-          <div id="right-player-progress" class="h-full bg-gradient-to-r from-secondary to-[#a78bfa] rounded-full w-0 relative z-10 transition-all duration-150"></div>
-        </div>
-        <div class="flex items-center justify-between font-mono text-[9px] text-gray-400">
-          <span id="right-player-curtime">00:00</span>
-          <span id="right-player-duration">00:00</span>
-        </div>
+      <div id="right-player-progressbar" title="Tua nhạc">
+        <div id="right-player-buffer"></div>
+        <div id="right-player-progress"></div>
       </div>
-    </div>
-
-    <!-- Lyrics Box (Lời bài hát Karaoke đồng bộ) -->
-    <div class="right-player-lyrics-box flex-1 min-h-[200px] rounded-2xl bg-black/50 backdrop-blur-md border border-white/10 p-3 flex flex-col overflow-hidden relative shadow-inner transition-colors">
-      <!-- Lyrics Header -->
-      <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/5 shrink-0">
-        <div class="flex items-center gap-1.5">
-          <span class="text-xs">🎤</span>
-          <span class="font-silkscreen text-[9px] text-secondary font-bold tracking-wider">LỜI BÀI HÁT / LYRICS</span>
-        </div>
-        <span id="right-player-lyrics-status" class="hidden"></span>
-      </div>
-
-      <!-- Scrollable Lyrics Lines Container -->
-      <div id="right-player-lyrics-container" class="relative flex-1 overflow-y-auto custom-scroll space-y-1.5 py-3 text-center pr-1 select-none">
-        <div class="py-10 text-center flex flex-col items-center justify-center gap-2 text-gray-500 font-silkscreen text-[9px]">
-          <span class="text-xl">🎧</span>
-          <span class="text-gray-400">Chưa phát bài hát nào</span>
-          <span class="text-[8px] text-gray-600 font-mono">Chọn bài hát bất kỳ để bắt đầu nghe nhạc</span>
-        </div>
+      <div class="rail-heading">
+        <span id="right-player-curtime">00:00</span>
+        <span id="right-player-duration">00:00</span>
       </div>
     </div>
+    <section class="rail-lyrics" aria-labelledby="rail-lyrics-heading">
+      <h2 id="rail-lyrics-heading">Lời bài hát</h2>
+      <div id="right-player-lyrics-container" class="lyrics-list custom-scroll">Chọn một bài hát để xem lời</div>
+    </section>
   </div>
 </aside>
 </div>
 
-<!-- IN-PAGE SEARCH & BROWSE VIEW -->
-<div id="view-search" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden bg-surface-dim/30 backdrop-blur-sm min-w-0">
-  <!-- Top Bar -->
-  <div class="flex flex-col gap-3 mb-5 shrink-0">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-secondary/20 text-secondary border border-secondary/40 flex items-center justify-center font-bold">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
-        <div>
-          <h2 class="font-pixel text-xs sm:text-sm text-secondary uppercase tracking-wider">TÌM KIẾM ÂM NHẠC YOUTUBE</h2>
-          <p class="font-silkscreen text-[8px] sm:text-[9px] text-gray-400">KHÁM PHÁ HÀNG TRIỆU BÀI HÁT TỪ YOUTUBE MUSIC VỚI CHẤT LƯỢNG CAO</p>
-        </div>
+<!-- Search -->
+<main id="view-search" class="home-main custom-scroll hidden" aria-labelledby="search-title">
+  <div class="home-content">
+    <div class="home-heading">
+      <h1 id="search-title">Tìm kiếm</h1>
+      <button type="button" id="btn-search-back-home">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+        Trang chủ
+      </button>
+    </div>
+    <form class="search-field" role="search" aria-label="Tìm trên YouTube Music">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      <input id="view-search-input" type="search" placeholder="Bài hát, nghệ sĩ, album" aria-label="Tìm bài hát, nghệ sĩ, album" aria-controls="search-results-grid" aria-keyshortcuts="Control+k Meta+k" autocomplete="off">
+      <button type="submit" id="btn-view-search-submit">Tìm</button>
+    </form>
+    <div class="mood-strip">
+      <button type="button" id="search-prev" class="icon-action" aria-label="Cuộn về trước" title="Cuộn về trước" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div id="search-category-pills" role="group" aria-label="Lọc kết quả theo chủ đề">
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="all" aria-pressed="true">Tất cả</button>
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="supermix" aria-pressed="false">My Supermix</button>
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="chill" aria-pressed="false">Thư giãn</button>
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="energy" aria-pressed="false">Năng lượng</button>
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="mood" aria-pressed="false">Tâm trạng</button>
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="focus" aria-pressed="false">Tập trung</button>
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="vpop" aria-pressed="false">Thịnh hành</button>
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="retro" aria-pressed="false">Hoài niệm</button>
+        <button type="button" class="search-filter-pill home-mood-chip" data-category="audiophile" aria-pressed="false">Audiophile</button>
       </div>
-      <button type="button" id="btn-search-back-home" class="px-3 py-1 rounded bg-surface-container-high hover:bg-surface-container text-xs font-silkscreen text-primary hover:text-white transition-colors pixel-btn border border-outline-variant/30 cursor-pointer">
-        ← VỀ TRANG CHỦ
-      </button>
+      <button type="button" id="search-next" class="icon-action" aria-label="Cuộn tiếp" title="Cuộn tiếp" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
 
-    <!-- Search Input in View -->
-    <div class="relative flex items-center">
-      <div class="absolute left-3.5 pointer-events-none text-gray-400">
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
-      </div>
-      <input id="view-search-input" type="text" placeholder="Tìm kiếm tên bài hát, nghệ sĩ, ca sĩ (ví dụ: Sơn Tùng, Đen Vâu, Lofi, Synthwave)..." class="w-full bg-surface-container-lowest/90 border border-outline-variant/40 rounded-xl pl-10 pr-28 py-2.5 text-xs text-on-surface focus:outline-none focus:border-secondary font-mono shadow-inner">
-      <button type="button" id="btn-view-search-submit" class="absolute right-2 px-3.5 py-1.5 bg-secondary-container text-on-secondary font-bold text-xs rounded-lg pixel-btn font-silkscreen hover:brightness-110 cursor-pointer">
-        TÌM KIẾM
-      </button>
+    <div class="home-heading" id="search-status-label" role="status">
+      <h2 id="search-query-text">Gợi ý từ YouTube Music</h2>
+      <span id="search-count-badge"></span>
     </div>
-
-    <!-- Category Filter Pills -->
-    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scroll" id="search-category-pills">
-      <button type="button" data-category="all" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-secondary text-on-secondary font-bold shadow-[0_0_10px_rgba(84,216,232,0.4)] cursor-pointer">
-        🌐 TẤT CẢ (ALL)
-      </button>
-      <button type="button" data-category="supermix" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer">
-        🔀 MY SUPERMIX
-      </button>
-      <button type="button" data-category="chill" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer">
-        ☕ THƯ GIÃN (CHILL)
-      </button>
-      <button type="button" data-category="energy" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer">
-        ⚡ NĂNG LƯỢNG (WORKOUT)
-      </button>
-      <button type="button" data-category="mood" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer">
-        🌧️ TÂM TRẠNG (BALLAD)
-      </button>
-      <button type="button" data-category="focus" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer">
-        🎯 TẬP TRUNG (FOCUS)
-      </button>
-      <button type="button" data-category="vpop" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer">
-        🔥 BẢNG XẾP HẠNG (CHARTS)
-      </button>
-      <button type="button" data-category="retro" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer">
-        📼 HOÀI NIỆM (RETRO)
-      </button>
-      <button type="button" data-category="audiophile" class="search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer">
-        🎧 HI-RES AUDIOPHILE
-      </button>
+    <div id="search-results-grid"></div>
+    <div id="search-scroll-sentinel">
+      <span id="search-sentinel-spinner" class="hidden" role="status">Đang tải thêm bài hát…</span>
+      <button type="button" id="btn-search-load-more" class="hidden">Xem thêm bài hát</button>
     </div>
   </div>
+</main>
 
-  <!-- Search Status / Query Info -->
-  <div class="flex items-center justify-between mb-3 text-xs font-cyber-vi font-semibold text-on-surface-variant shrink-0">
-    <span id="search-status-label">KẾT QUẢ TÌM KIẾM CHO: <span class="text-secondary font-bold" id="search-query-text">"lofi synthwave"</span></span>
-    <span id="search-count-badge" class="font-cyber-vi text-[10px] font-bold bg-surface-container-high px-2 py-0.5 rounded text-secondary border border-secondary/30">8 BÀI HÁT</span>
-  </div>
-
-  <!-- Search Results Grid -->
-  <div id="search-results-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 pb-10">
-    <!-- Dynamic Cards Rendered by JS -->
-  </div>
-  <!-- Search Infinite Scroll Indicator & Load More Action -->
-  <div id="search-scroll-sentinel" class="py-6 text-center flex flex-col items-center justify-center gap-3">
-    <div id="search-sentinel-spinner" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/40 border border-secondary/30 text-xs font-silkscreen text-secondary hidden">
-      <div class="w-3.5 h-3.5 rounded-full border-2 border-secondary border-t-transparent animate-spin"></div>
-      <span id="search-sentinel-text">Đang tải thêm kết quả...</span>
-    </div>
-    <button type="button" id="btn-search-load-more" class="px-5 py-2.5 rounded-xl bg-secondary/15 hover:bg-secondary text-secondary hover:text-black border border-secondary/40 font-silkscreen text-xs font-bold transition-all shadow-[0_0_15px_rgba(84,216,232,0.2)] hover:shadow-[0_0_20px_rgba(84,216,232,0.5)] cursor-pointer hidden inline-flex items-center gap-2">
-      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path></svg>
-      <span>TẢI THÊM BÀI HÁT MỚI</span>
+<!-- Account -->
+<div id="view-account" class="flex-1 flex flex-col overflow-y-auto custom-scroll min-w-0 hidden">
+  <div class="account-wrap">
+    <button type="button" id="btn-account-back-home" class="account-back">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg>
+      Về trang chủ
     </button>
-  </div>
-</div>
-
-<!-- IN-PAGE ACCOUNT & AUTH VIEW (Displayed in Yellow Box Area) -->
-<div id="view-account" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden bg-surface-dim/40 backdrop-blur-md min-w-0">
-  <!-- Top Action Bar -->
-  <div class="max-w-2xl w-full mx-auto mb-4 flex items-center justify-between">
-    <button type="button" id="btn-account-back-home" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container border border-outline-variant/30 text-xs font-silkscreen text-primary hover:text-white transition-all pixel-btn">
-      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-      </svg>
-      <span>← QUAY LẠI TRANG CHỦ</span>
-    </button>
-    <div class="font-silkscreen text-[9px] text-gray-500">MINHDUCEAR / ACCOUNT CENTER</div>
-  </div>
-
-  <!-- Main Container Card -->
-  <div class="max-w-2xl w-full mx-auto bg-[#121217] rounded-2xl pixel-border p-6 sm:p-8 shadow-[0_0_60px_rgba(167,139,250,0.25)] relative my-auto">
-    <!-- Top Glowing Accent -->
-    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-70"></div>
-
-    <!-- Alert Box -->
-    <div id="inpage-account-alert" class="hidden mb-4 p-3 rounded-lg text-xs font-silkscreen border"></div>
+    <div class="account-panel">
+      <div id="inpage-account-alert" class="auth-alert hidden" role="status"></div>
 
     <!-- 1. VIEW WHEN LOGGED IN -->
     <div id="inpage-logged-in-view" class="space-y-5 hidden">
@@ -1653,7 +461,7 @@ html.light #modal-app-settings kbd {
             </svg>
           </div>
           <div>
-            <h2 class="font-pixel text-xs sm:text-sm text-primary tracking-wider uppercase">TRANG THÔNG TIN TÀI KHOẢN</h2>
+            <h2 class="font-pixel text-xs sm:text-sm text-primary">Tài khoản</h2>
             <p class="font-silkscreen text-[8px] sm:text-[9px] text-gray-400">MINHDUCEAR ACCOUNT &amp; ĐỒNG BỘ YOUTUBE MUSIC</p>
           </div>
         </div>
@@ -1669,11 +477,11 @@ html.light #modal-app-settings kbd {
       <!-- Profile Overview Card -->
       <div class="flex items-center gap-4 p-4 bg-surface-container-high/60 border border-white/10 rounded-xl relative overflow-hidden">
         <div class="w-16 h-16 rounded-xl bg-primary/20 border-2 border-primary flex items-center justify-center overflow-hidden shrink-0 relative shadow-md">
-          <img alt="" id="inpage-avatar-preview" src="assets/images/avatars/default.png" class="w-full h-full object-cover">
+          <img alt="" id="inpage-avatar-preview" src="assets/images/avatar.svg" class="w-full h-full object-cover">
         </div>
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-2">
-            <h3 id="inpage-display-name-text" class="font-bold text-sm sm:text-base text-white truncate">Minh Đức (Google)</h3>
+            <h3 id="inpage-display-name-text" class="text-sm sm:text-base text-white truncate">Minh Đức (Google)</h3>
             <span id="inpage-role-badge" class="font-silkscreen text-[8px] bg-primary/20 text-primary border border-primary/40 px-2 py-0.5 rounded">AUDIOPHILE</span>
           </div>
           <p id="inpage-email-text" class="text-xs text-gray-400 truncate font-mono mt-0.5">minhduc.audiophile@gmail.com</p>
@@ -1801,87 +609,62 @@ html.light #modal-app-settings kbd {
       </form>
     </div>
 
-    <!-- 2. VIEW WHEN NOT LOGGED IN (AUTH) -->
-    <div id="inpage-logged-out-view" class="space-y-5">
-      <!-- Title -->
-      <div class="text-center mb-6">
-        <div class="w-12 h-12 rounded-xl bg-primary/20 border-2 border-primary mx-auto flex items-center justify-center mb-3 shadow-[0_0_20px_rgba(167,139,250,0.4)]">
-          <svg class="w-6 h-6 text-primary" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.289 10 8 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z"/>
-          </svg>
-        </div>
-        <h2 class="font-pixel text-sm text-primary tracking-wider uppercase mb-1">CỔNG TÀI KHOẢN MINHDUCEAR</h2>
-        <p class="font-silkscreen text-[9px] text-gray-400">Đăng nhập bằng Google để tự động đồng bộ hóa nhạc với YouTube Music</p>
-      </div>
-
-      <!-- Google Sign In Quick Banner -->
-      <div class="p-4 bg-[#181822] border border-secondary/40 rounded-xl text-center shadow-inner">
-        <div class="font-silkscreen text-[9px] text-secondary mb-2 tracking-wide flex items-center justify-center gap-1.5">
-          <span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
-          <span>ĐỒNG BỘ HÓA TỰ ĐỘNG VỚI YOUTUBE MUSIC</span>
-        </div>
-        <button type="button" id="inpage-btn-google-login" class="w-full mt-2 py-2.5 px-4 bg-[#1e1e2c] hover:bg-[#252538] border border-secondary/60 rounded-lg text-xs font-semibold text-white flex items-center justify-center gap-2.5 transition-all shadow-md pixel-btn">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-          </svg>
-          <span>Đăng nhập với Google &amp; Đồng bộ</span>
-        </button>
-      </div>
-
-      <!-- Divider -->
-      <div class="relative flex items-center justify-center my-4">
-        <div class="border-t border-white/10 w-full"></div>
-        <span class="bg-[#121217] px-3 font-silkscreen text-[8px] text-gray-400 uppercase tracking-wider">HOẶC TÀI KHOẢN MINHDUCEAR</span>
-      </div>
-
-      <!-- Tabs: ĐĂNG NHẬP / ĐĂNG KÝ -->
-      <div class="flex border-b border-white/10 mb-4">
-        <button type="button" id="inpage-auth-tab-login" class="flex-1 py-2.5 font-silkscreen text-xs text-primary border-b-2 border-primary font-bold transition-all">ĐĂNG NHẬP</button>
-        <button type="button" id="inpage-auth-tab-register" class="flex-1 py-2.5 font-silkscreen text-xs text-gray-400 hover:text-white transition-all">ĐĂNG KÝ</button>
-      </div>
-
-      <!-- Form Login -->
-      <form id="inpage-form-login" class="space-y-3.5">
+    <div id="inpage-logged-out-view">
+      <header class="auth-heading">
+        <span class="record" aria-hidden="true"></span>
         <div>
-          <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">TÊN ĐĂNG NHẬP HOẶC EMAIL</label>
-          <input id="inpage-login-username" type="text" placeholder="Nhập tên đăng nhập hoặc email..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono transition-colors">
+          <h1>Tài khoản MinhDucEar</h1>
+          <p>Lưu bài hát và danh sách phát</p>
+        </div>
+      </header>
+      <button type="button" id="inpage-btn-google-login" class="auth-google" aria-haspopup="dialog" aria-controls="google-signin-modal">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+        </svg>
+        Tiếp tục với Google
+      </button>
+
+      <div class="auth-divider">hoặc</div>
+      <div class="auth-tabs" role="tablist" aria-label="Tài khoản MinhDucEar">
+        <button type="button" role="tab" id="inpage-auth-tab-login" aria-selected="true" aria-controls="inpage-form-login">Đăng nhập</button>
+        <button type="button" role="tab" id="inpage-auth-tab-register" aria-selected="false" aria-controls="inpage-form-register" tabindex="-1">Đăng ký</button>
+      </div>
+      <form id="inpage-form-login" class="auth-form" role="tabpanel" aria-labelledby="inpage-auth-tab-login">
+        <div>
+          <label for="inpage-login-username">Tên đăng nhập hoặc email</label>
+          <input id="inpage-login-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         </div>
         <div>
-          <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">MẬT KHẨU</label>
-          <input id="inpage-login-password" type="password" placeholder="Nhập mật khẩu..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono transition-colors">
+          <label for="inpage-login-password">Mật khẩu</label>
+          <input id="inpage-login-password" type="password" autocomplete="current-password" required>
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-lg bg-primary-container text-on-primary font-bold text-xs pixel-btn pixel-border-sm hover:brightness-110 tracking-wider">
-          ĐĂNG NHẬP NGAY
-        </button>
+        <button type="submit" class="auth-submit">Đăng nhập</button>
       </form>
 
-      <!-- Form Register -->
-      <form id="inpage-form-register" class="space-y-3 hidden">
+      <form id="inpage-form-register" class="auth-form hidden" role="tabpanel" aria-labelledby="inpage-auth-tab-register">
         <div>
-          <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">TÊN ĐĂNG NHẬP (USERNAME) *</label>
-          <input id="inpage-reg-username" type="text" placeholder="Tên đăng nhập..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono">
+          <label for="inpage-reg-username">Tên đăng nhập</label>
+          <input id="inpage-reg-username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         </div>
         <div>
-          <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">TÊN HIỂN THỊ (DISPLAY NAME) *</label>
-          <input id="inpage-reg-display-name" type="text" placeholder="Tên của bạn..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono">
+          <label for="inpage-reg-display-name">Tên hiển thị</label>
+          <input id="inpage-reg-display-name" type="text" autocomplete="nickname" required>
         </div>
         <div>
-          <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">EMAIL *</label>
-          <input id="inpage-reg-email" type="email" placeholder="Địa chỉ email..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono">
+          <label for="inpage-reg-email">Email</label>
+          <input id="inpage-reg-email" type="email" autocomplete="email" required>
         </div>
         <div>
-          <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">MẬT KHẨU *</label>
-          <input id="inpage-reg-password" type="password" placeholder="Mật khẩu (>= 6 ký tự)..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3.5 py-2 text-xs text-white focus:outline-none focus:border-primary font-mono">
+          <label for="inpage-reg-password">Mật khẩu <span>Ít nhất 6 ký tự</span></label>
+          <input id="inpage-reg-password" type="password" autocomplete="new-password" minlength="6" required>
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-lg bg-secondary-container text-on-secondary font-bold text-xs pixel-btn pixel-border-sm hover:brightness-110 tracking-wider">
-          TẠO TÀI KHOẢN MỚI
-        </button>
+        <button type="submit" class="auth-submit">Tạo tài khoản</button>
       </form>
     </div>
-
+    </div>
   </div>
 </div>
 
@@ -1896,7 +679,7 @@ html.light #modal-app-settings kbd {
         <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="8" x="4" y="1"></rect><rect fill="currentColor" height="2" width="12" x="2" y="3"></rect><rect fill="currentColor" height="6" width="14" x="1" y="5"></rect><rect fill="currentColor" height="2" width="12" x="2" y="11"></rect><rect fill="currentColor" height="2" width="8" x="4" y="13"></rect><rect fill="#131316" height="8" width="2" x="7" y="4"></rect><rect fill="#131316" height="2" width="8" x="4" y="7"></rect></svg>
       </div>
       <div class="min-w-0">
-        <h2 class="font-pixel text-sm md:text-base text-secondary uppercase tracking-wider">KHÁM PHÁ ÂM NHẠC / EXPLORE</h2>
+        <h2 class="font-pixel text-sm md:text-base text-secondary">Khám phá</h2>
         <p class="font-silkscreen text-[9px] text-gray-400 mt-0.5 truncate">Xu hướng YouTube Music, Thể loại nổi bật & Nghệ sĩ thịnh hành</p>
       </div>
     </div>
@@ -1912,7 +695,7 @@ html.light #modal-app-settings kbd {
   <div class="mb-6 shrink-0">
     <div class="flex items-center gap-2 mb-3">
       <span class="w-2 h-2 bg-secondary animate-pulse"></span>
-      <h3 class="font-silkscreen text-xs text-secondary font-bold uppercase tracking-wider">BẢNG XẾP HẠNG & XU HƯỚNG NỔI BẬT</h3>
+      <h3 class="font-silkscreen text-xs text-secondary">Bảng xếp hạng và xu hướng</h3>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <!-- Card 1: V-Pop -->
@@ -1961,7 +744,7 @@ html.light #modal-app-settings kbd {
   <div class="mb-6 shrink-0">
     <div class="flex items-center gap-2 mb-3">
       <span class="w-2 h-2 bg-primary animate-pulse"></span>
-      <h3 class="font-silkscreen text-xs text-primary font-bold uppercase tracking-wider">NGHỆ SĨ TIÊU BIỂU</h3>
+      <h3 class="font-silkscreen text-xs text-primary">Nghệ sĩ nổi bật</h3>
     </div>
     <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
       <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Sơn Tùng M-TP">
@@ -2019,11 +802,11 @@ html.light #modal-app-settings kbd {
     <div class="flex items-center justify-between mb-3">
       <div class="flex items-center gap-2">
         <span class="w-2 h-2 bg-tertiary"></span>
-        <h3 class="font-silkscreen text-xs text-tertiary font-bold uppercase tracking-wider" id="explore-section-title">DANH SÁCH BÀI HÁT ĐỀ XUẤT HÔM NAY</h3>
+        <h3 class="font-silkscreen text-xs text-tertiary" id="explore-section-title">Gợi ý hôm nay</h3>
       </div>
       <span class="font-pixel text-[8px] bg-surface-container-high px-2 py-0.5 rounded text-secondary border border-secondary/30" id="explore-count-badge">12 BÀI HÁT</span>
     </div>
-    <div id="explore-tracks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+    <div id="explore-tracks-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
       <!-- Loaded dynamically via JS -->
         </div>
     <!-- Explore Infinite Scroll Indicator -->
@@ -2048,7 +831,7 @@ html.light #modal-app-settings kbd {
       </div>
       <div class="min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 id="fav-view-title" class="font-pixel text-sm md:text-base text-pink-400 uppercase tracking-wider">BÀI HÁT YÊU THÍCH / FAVORITES</h2>
+          <h2 id="fav-view-title" class="font-pixel text-sm md:text-base text-pink-400">Yêu thích</h2>
           <span id="fav-count-badge" class="font-pixel text-[8px] px-2 py-0.5 rounded bg-pink-500/20 text-pink-300 border border-pink-500/40 shrink-0">0 BÀI HÁT</span>
         </div>
         <p id="fav-view-desc" class="font-silkscreen text-[9px] text-gray-400 mt-0.5 truncate">Kho lưu trữ những bài hát bạn đã đánh dấu trái tim yêu thích</p>
@@ -2105,7 +888,7 @@ html.light #modal-app-settings kbd {
       </div>
       <div class="min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="font-pixel text-sm md:text-base text-secondary uppercase tracking-wider">HISTORY / LỊCH SỬ PHÁT NHẠC</h2>
+          <h2 class="font-pixel text-sm md:text-base text-secondary">Lịch sử nghe</h2>
           <span id="history-count-badge" class="font-pixel text-[8px] px-2 py-0.5 rounded bg-secondary/20 text-secondary border border-secondary/40 shrink-0">0 BÀI HÁT</span>
         </div>
         <p class="font-silkscreen text-[9px] text-gray-400 mt-0.5 truncate">Nhật ký lịch sử các bản nhạc bạn vừa lắng nghe gần đây</p>
@@ -2146,7 +929,7 @@ html.light #modal-app-settings kbd {
       </div>
       <div class="min-w-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="font-pixel text-sm md:text-base text-primary uppercase tracking-wider">DANH MỤC ALBUM / ALBUMS</h2>
+          <h2 class="font-pixel text-sm md:text-base text-primary">Album</h2>
           <span id="albums-view-badge" class="font-pixel text-[8px] px-2 py-0.5 rounded bg-primary-container/20 text-primary border border-primary/40 shrink-0">8 ALBUMS AUDIOPHILE</span>
         </div>
         <p id="albums-view-desc" class="font-silkscreen text-[9px] text-gray-400 mt-0.5 truncate">Tuyển tập Album âm thanh chuẩn FLAC, DSD & Master Audio đặc sắc</p>
@@ -2391,7 +1174,7 @@ html.light #modal-app-settings kbd {
           <span class="text-gray-600 text-[9px]">•</span>
           <span id="album-detail-track-count" class="font-silkscreen text-[9px] text-secondary">8 TRACKS</span>
         </div>
-        <h1 id="album-detail-title" class="font-pixel text-lg sm:text-2xl text-white font-bold tracking-wide mb-2 leading-tight">Farewell of Voyager Star</h1>
+        <h1 id="album-detail-title" class="font-pixel text-lg sm:text-2xl text-white   mb-2 leading-tight">Farewell of Voyager Star</h1>
         <p id="album-detail-artist" class="text-xs sm:text-sm font-semibold text-primary mb-3">鸣潮先约电台 / Emi Evans</p>
         <p id="album-detail-desc" class="font-silkscreen text-[10px] sm:text-xs text-gray-300 leading-relaxed max-w-2xl">
           Tuyển tập nhạc phẩm đỉnh cao kết hợp giữa giao hưởng hiện đại và giai điệu huyền bí của Tarokiki &amp; Emi Evans.
@@ -2418,7 +1201,7 @@ html.light #modal-app-settings kbd {
   <!-- Album Tracklist Header -->
   <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10 shrink-0">
     <div class="flex items-center gap-2">
-      <h3 id="album-detail-section-title" class="font-pixel text-xs sm:text-sm text-secondary uppercase tracking-wider">DANH SÁCH BÀI HÁT TRONG ALBUM</h3>
+      <h3 id="album-detail-section-title" class="font-pixel text-xs sm:text-sm text-secondary">Bài hát trong album</h3>
       <span class="font-pixel text-[8px] px-2 py-0.5 rounded bg-secondary/20 text-secondary border border-secondary/40">HQ AUDIO</span>
     </div>
     <span class="font-silkscreen text-[9px] text-gray-400 hidden sm:inline-block">Nhấn vào từng bài để thưởng thức</span>
@@ -2435,446 +1218,222 @@ html.light #modal-app-settings kbd {
 <!-- ============================================================= -->
 <!-- GLOBAL BOTTOM PLAYER FOOTER BAR                               -->
 <!-- ============================================================= -->
-<footer id="app-player-footer" class="min-h-16 sm:h-16 shrink-0 bg-surface-container-lowest/90 backdrop-blur-3xl border-t border-outline-variant/30 px-2.5 sm:px-space-lg flex items-center justify-between z-50 w-full max-w-full">
-  <!-- Track Info & Vinyl Animation (Clickable to open Right Media Player) -->
-  <div id="footer-track-info-container" class="flex items-center gap-2 sm:gap-space-sm min-w-0 flex-1 sm:w-1/4 sm:flex-initial cursor-pointer group hover:opacity-90 select-none transition-all" title="Bấm để mở Media Player & Lời bài hát bên phải">
-    <div id="footer-vinyl-container" class="relative w-12 h-12 shrink-0 flex items-center justify-center select-none group-hover:scale-105 transition-transform">
-      <!-- Rotating Circular Vinyl Record with slow speed & cover art -->
-      <div id="footer-vinyl" class="w-12 h-12 rounded-full overflow-hidden shrink-0 flex items-center justify-center relative shadow-[0_0_12px_rgba(0,0,0,0.9),0_0_8px_rgba(167,139,250,0.4)] border-2 border-[#a78bfa]/50 bg-[#15151b] transition-all animate-spin-slow vinyl-paused">
-        <img id="footer-vinyl-img" src="" alt="Cover" class="w-full h-full object-cover rounded-full opacity-0 scale-75 pointer-events-none">
-        <!-- Vinyl concentric groove rings -->
-        <div class="absolute inset-0 rounded-full border border-white/15 pointer-events-none"></div>
-        <div class="absolute inset-1.5 rounded-full border border-black/40 pointer-events-none"></div>
-        <div class="absolute inset-3 rounded-full border border-white/15 pointer-events-none"></div>
-        <!-- Center Spindle Pin Hole -->
-        <div class="absolute w-3.5 h-3.5 rounded-full bg-[#0e0e10] border-2 border-[#54d8e8] shadow-inner flex items-center justify-center z-10">
-          <div class="w-1 h-1 rounded-full bg-[#a78bfa]"></div>
-        </div>
-      </div>
-    </div>
-    <div id="footer-track-info-wrap" class="flex flex-col min-w-0 leading-tight opacity-0 -translate-x-2 group-hover:translate-x-0.5 transition-all">
-      <div class="flex items-center gap-1.5 min-w-0">
-        <span id="footer-track-title" class="text-[13px] font-bold text-on-surface truncate group-hover:text-secondary transition-colors"></span>
-        <span class="text-[10px] text-secondary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" title="Mở Media Player">↗</span>
-      </div>
-      <span id="footer-track-artist" class="text-[11px] text-on-surface-variant font-sans truncate"></span>
-    </div>
-  </div>
+<div class="player-dock">
+<footer id="app-player-footer" aria-label="Trình phát nhạc">
+  <button type="button" id="footer-track-info-container" title="Mở trình phát và lời bài hát">
+    <span id="footer-vinyl-container" aria-hidden="true">
+      <span id="footer-vinyl" class="animate-spin-slow vinyl-paused">
+        <img id="footer-vinyl-img" alt="" hidden>
+      </span>
+    </span>
+    <span id="footer-track-info-wrap" aria-live="polite" aria-atomic="true">
+      <span id="footer-track-title">Chưa chọn bài hát</span>
+      <span id="footer-track-artist"></span>
+    </span>
+  </button>
 
-  <!-- Mobile Quick Action Buttons (Favorite, Play/Pause, Next, Lyrics) -->
-  <div class="flex sm:hidden items-center gap-1 shrink-0 ml-2">
-    <button type="button" id="mobile-mini-download-btn" class="w-8 h-8 rounded text-[#54d8e8] hover:scale-110 flex items-center justify-center cursor-pointer active:scale-95 transition-all" title="Tải bài hát về máy (MP3)">
-      <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-      </svg>
+  <div class="mini-controls">
+    <button type="button" id="mobile-mini-download-btn" title="Tải bài hát" aria-label="Tải bài hát">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
     </button>
-    <button type="button" id="mobile-mini-fav-btn" class="w-8 h-8 rounded text-tertiary hover:scale-110 flex items-center justify-center cursor-pointer active:scale-95 transition-all" title="Yêu thích">
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="3" width="4" x="2" y="2"></rect>
-        <rect fill="currentColor" height="3" width="4" x="10" y="2"></rect>
-        <rect fill="currentColor" height="4" width="14" x="1" y="4"></rect>
-        <rect fill="currentColor" height="3" width="10" x="3" y="8"></rect>
-        <rect fill="currentColor" height="2" width="6" x="5" y="11"></rect>
-        <rect fill="currentColor" height="2" width="2" x="7" y="13"></rect>
-      </svg>
+    <button type="button" id="mobile-mini-fav-btn" title="Yêu thích" aria-label="Yêu thích" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.7 5.7 0 0 1 12 5.1 5.7 5.7 0 0 1 20.2 13Z"/></svg>
     </button>
-    <button type="button" id="mobile-mini-play-btn" class="w-9 h-9 rounded bg-primary-container text-on-primary flex items-center justify-center pixel-btn pixel-border-primary cursor-pointer active:scale-95" title="Phát / Dừng">
-      <svg id="mobile-mini-play-icon" class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <polygon fill="#381385" points="4,2 14,8 4,14"></polygon>
-      </svg>
+    <button type="button" id="mobile-mini-play-btn" class="play-toggle" title="Phát" aria-label="Phát">
+      <svg id="mobile-mini-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="play-symbol" d="M7 4v16l13-8Z"/><path class="pause-symbol" d="M6 5h3v14H6zm9 0h3v14h-3z"/></svg>
     </button>
-    <button type="button" id="mobile-mini-next-btn" class="w-8 h-8 rounded text-on-surface-variant hover:text-on-surface flex items-center justify-center cursor-pointer active:scale-95" title="Bài tiếp theo">
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <polygon fill="currentColor" points="2,3 11,8 2,13"></polygon>
-        <rect fill="currentColor" height="10" width="2" x="12" y="3"></rect>
-      </svg>
+    <button type="button" id="mobile-mini-next-btn" title="Bài tiếp theo" aria-label="Bài tiếp theo">
+      <svg class="skip-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7Zm14 0v14"/></svg>
     </button>
-    <button type="button" id="mobile-mini-lyrics-btn" class="w-8 h-8 rounded text-secondary hover:text-white flex items-center justify-center cursor-pointer relative active:scale-95 transition-colors" title="Bật/Tắt Lời bài hát" aria-label="Bật hoặc tắt lời bài hát">
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="2" width="10" x="3" y="3"></rect>
-        <rect fill="currentColor" height="2" width="10" x="3" y="7"></rect>
-        <rect fill="currentColor" height="2" width="6" x="3" y="11"></rect>
-        <rect fill="#54d8e8" height="3" width="3" x="10" y="10"></rect>
-      </svg>
-      <span id="mobile-mini-lyrics-dot" class="hidden absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_6px_#54d8e8] animate-pulse"></span>
+    <button type="button" id="mobile-mini-lyrics-btn" title="Lời bài hát" aria-controls="floating-lyrics-panel" aria-label="Lời bài hát" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 11h16M4 17h6M18 18v-4l3-1"/><circle cx="16" cy="18" r="2"/></svg>
+      <span id="mobile-mini-lyrics-dot" class="lyrics-dot hidden" aria-hidden="true"></span>
     </button>
   </div>
 
-  <!-- Player Controls & Seekbar (Desktop / Tablet) -->
-  <div class="hidden sm:flex flex-col items-center justify-center flex-1 max-w-lg gap-1">
-    <div class="flex items-center gap-space-md">
-      <!-- Favorite Button -->
-      <button type="button" class="w-8 h-8 flex items-center justify-center rounded-md text-tertiary hover:bg-white/5 hover:scale-105 transition-transform cursor-pointer" id="btn-favorite" title="Thêm vào yêu thích / Add to favorites" aria-label="Thêm vào yêu thích">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="currentColor" height="3" width="4" x="2" y="2"></rect>
-          <rect fill="currentColor" height="3" width="4" x="10" y="2"></rect>
-          <rect fill="currentColor" height="4" width="14" x="1" y="4"></rect>
-          <rect fill="currentColor" height="3" width="10" x="3" y="8"></rect>
-          <rect fill="currentColor" height="2" width="6" x="5" y="11"></rect>
-          <rect fill="currentColor" height="2" width="2" x="7" y="13"></rect>
-        </svg>
+  <div class="playback-controls">
+    <div class="playback-actions">
+      <button type="button" id="btn-favorite" title="Yêu thích" aria-label="Yêu thích" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.7 5.7 0 0 1 12 5.1 5.7 5.7 0 0 1 20.2 13Z"/></svg>
       </button>
-
-      <!-- Direct Download Button -->
-      <button type="button" id="btn-footer-download" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-[#54d8e8] hover:bg-white/5 transition-colors cursor-pointer relative group" title="Tải bài hát này về máy (MP3) / Download song" aria-label="Tải bài hát hiện tại">
-        <svg class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-        </svg>
+      <button type="button" id="btn-footer-download" title="Tải bài hát" aria-label="Tải bài hát">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
       </button>
-
-      <!-- Shuffle Button -->
-      <button type="button" id="btn-shuffle" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-secondary hover:bg-white/5 transition-colors cursor-pointer" title="Phát ngẫu nhiên / Shuffle" aria-label="Phát ngẫu nhiên">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="currentColor" height="2" width="4" x="1" y="4"></rect>
-          <rect fill="currentColor" height="2" width="3" x="5" y="6"></rect>
-          <rect fill="currentColor" height="2" width="3" x="8" y="8"></rect>
-          <rect fill="currentColor" height="2" width="4" x="11" y="10"></rect>
-          <rect fill="currentColor" height="2" width="4" x="1" y="10"></rect>
-          <rect fill="currentColor" height="2" width="4" x="11" y="4"></rect>
-          <polygon fill="currentColor" points="12,2 15,4 12,6"></polygon>
-          <polygon fill="currentColor" points="12,8 15,10 12,12"></polygon>
-        </svg>
+      <button type="button" id="btn-shuffle" title="Phát ngẫu nhiên" aria-label="Phát ngẫu nhiên" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c2.4 0 3.6 1.6 5 3.6M3 18h2c6 0 8-12 13-12h3m-3-3 3 3-3 3m-4.5 5.5C15 16.7 16.4 18 18 18h3m-3-3 3 3-3 3"/></svg>
       </button>
-
-      <!-- Previous Button -->
-      <button type="button" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer" id="btn-prev" title="Bài trước / Prev" aria-label="Bài trước">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="currentColor" height="10" width="2" x="2" y="3"></rect>
-          <polygon fill="currentColor" points="14,3 5,8 14,13"></polygon>
-        </svg>
+      <button type="button" id="btn-prev" title="Bài trước" aria-label="Bài trước">
+        <svg class="skip-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14L8 12ZM5 5v14"/></svg>
       </button>
-
-      <!-- Master Play/Pause Button -->
-      <button type="button" id="btn-master-play" class="w-10 h-10 rounded bg-primary-container text-on-primary flex items-center justify-center pixel-btn pixel-border-primary cursor-pointer" title="Phát / Play" aria-label="Phát hoặc tạm dừng">
-        <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <polygon fill="#381385" points="4,2 14,8 4,14"></polygon>
-        </svg>
+      <button type="button" id="btn-master-play" class="play-toggle" title="Phát" aria-label="Phát">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="play-symbol" d="M7 4v16l13-8Z"/><path class="pause-symbol" d="M6 5h3v14H6zm9 0h3v14h-3z"/></svg>
       </button>
-
-      <!-- Next Button -->
-      <button type="button" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-on-surface hover:bg-white/5 transition-colors cursor-pointer" id="btn-next" title="Bài tiếp theo / Next" aria-label="Bài tiếp theo">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <polygon fill="currentColor" points="2,3 11,8 2,13"></polygon>
-          <rect fill="currentColor" height="10" width="2" x="12" y="3"></rect>
-        </svg>
+      <button type="button" id="btn-next" title="Bài tiếp theo" aria-label="Bài tiếp theo">
+        <svg class="skip-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7Zm14 0v14"/></svg>
       </button>
-
-      <!-- Repeat Button -->
-      <button type="button" id="btn-repeat" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-secondary hover:bg-white/5 transition-colors cursor-pointer" title="Lặp lại / Repeat" aria-label="Lặp lại">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="currentColor" height="2" width="9" x="3" y="3"></rect>
-          <rect fill="currentColor" height="7" width="2" x="11" y="3"></rect>
-          <rect fill="currentColor" height="2" width="9" x="4" y="11"></rect>
-          <rect fill="currentColor" height="6" width="2" x="3" y="7"></rect>
-          <polygon fill="currentColor" points="13,1 15,3 13,5"></polygon>
-          <polygon fill="currentColor" points="3,9 1,11 3,13"></polygon>
-        </svg>
+      <button type="button" id="btn-repeat" title="Lặp lại" aria-label="Lặp lại" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 2 3 3-3 3m3-3H7a4 4 0 0 0-4 4v3m6 10-3-3 3-3m-3 3h11a4 4 0 0 0 4-4v-3"/></svg>
       </button>
-
-      <!-- Add to Playlist Button -->
-      <button type="button" id="btn-footer-add-to-playlist" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-secondary hover:bg-white/5 transition-colors cursor-pointer" title="Thêm vào danh sách phát / Add to playlist" aria-label="Thêm vào danh sách phát">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="currentColor" height="2" width="7" x="2" y="4"></rect>
-          <rect fill="currentColor" height="2" width="7" x="2" y="7"></rect>
-          <rect fill="currentColor" height="2" width="5" x="2" y="10"></rect>
-          <rect fill="#54d8e8" height="6" width="2" x="12" y="8"></rect>
-          <rect fill="#54d8e8" height="2" width="6" x="10" y="10"></rect>
-        </svg>
+      <button type="button" id="btn-footer-add-to-playlist" title="Thêm vào danh sách phát" aria-label="Thêm vào danh sách phát">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h13M3 11h10M3 17h6m8-4v8m-4-4h8"/></svg>
       </button>
-
-      <!-- Lyrics / Karaoke Toggle Button -->
-      <button type="button" id="btn-footer-lyrics" class="w-8 h-8 flex items-center justify-center rounded-md text-on-surface-variant hover:text-secondary hover:bg-white/5 transition-colors cursor-pointer relative group" title="Lời bài hát đồng bộ / Synced Lyrics" aria-label="Lời bài hát đồng bộ">
-        <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <rect fill="currentColor" height="2" width="10" x="3" y="3"></rect>
-          <rect fill="currentColor" height="2" width="10" x="3" y="7"></rect>
-          <rect fill="currentColor" height="2" width="6" x="3" y="11"></rect>
-          <rect fill="#54d8e8" height="3" width="3" x="10" y="10"></rect>
-        </svg>
-        <span id="lyrics-indicator-dot" class="hidden absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_6px_#54d8e8] animate-pulse"></span>
+      <button type="button" id="btn-footer-lyrics" title="Lời bài hát" aria-controls="floating-lyrics-panel" aria-label="Lời bài hát" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 11h16M4 17h6M18 18v-4l3-1"/><circle cx="16" cy="18" r="2"/></svg>
+        <span id="lyrics-indicator-dot" class="lyrics-dot hidden" aria-hidden="true"></span>
       </button>
     </div>
 
-
-    <!-- Progress & Seekbar -->
-    <div class="flex items-center gap-3 w-full">
-      <span id="player-current-time" class="font-silkscreen text-[10px] text-secondary shrink-0 text-right font-semibold tracking-wider" style="white-space: nowrap; min-width: 48px;">00:00</span>
-      <div id="player-seekbar" class="flex-1 h-3.5 bg-[#0e0e12] pixel-border-sm relative cursor-pointer group select-none overflow-visible flex items-center min-w-0">
-        <div class="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
-          <div class="absolute top-0.5 left-[12%] w-[2px] h-[2px] bg-white"></div>
-          <div class="absolute bottom-1 left-[28%] w-[1px] h-[1px] bg-primary"></div>
-          <div class="absolute top-1 left-[48%] w-[2px] h-[2px] bg-secondary"></div>
-          <div class="absolute bottom-0.5 left-[64%] w-[1px] h-[1px] bg-white"></div>
-          <div class="absolute top-1 left-[82%] w-[2px] h-[2px] bg-primary-container"></div>
-          <div class="absolute bottom-1 left-[93%] w-[1px] h-[1px] bg-secondary"></div>
-        </div>
-        <div id="player-seek-buffer" class="h-1.5 bg-white/20 absolute left-0 top-1/2 -translate-y-1/2 w-[0%] pointer-events-none transition-all duration-300"></div>
-        <div id="player-seek-progress" class="h-1.5 bg-gradient-to-r from-[#620040] via-[#a78bfa] to-[#54d8e8] w-[0%] relative flex items-center shadow-[0_0_8px_rgba(84,216,232,0.5)]">
-          <div class="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-0.5 pr-0.5">
-            <div class="w-1.5 h-1 bg-[#ffd8e7] animate-pulse"></div>
-            <div class="w-1 h-0.5 bg-[#ffd8e7]"></div>
-          </div>
-        </div>
-        <div id="player-seek-thumb" class="absolute left-[0%] top-1/2 -translate-y-1/2 z-20 transition-transform duration-100 group-hover:scale-125">
-          <svg class="w-6 h-5 pixel-icon drop-shadow-[0_0_6px_rgba(84,216,232,0.8)]" fill="none" viewBox="0 0 24 16">
-            <rect fill="#381385" height="2" width="3" x="0" y="7"></rect>
-            <rect fill="#ffd8e7" height="2" width="2" x="1" y="7"></rect>
-            <rect fill="#201f22" height="4" width="3" x="3" y="6"></rect>
-            <rect fill="#a78bfa" height="6" width="3" x="6" y="5"></rect>
-            <rect fill="#cebdff" height="2" width="2" x="6" y="2"></rect>
-            <rect fill="#cebdff" height="2" width="2" x="6" y="12"></rect>
-            <rect fill="#54d8e8" height="8" width="3" x="9" y="4"></rect>
-            <rect fill="#131316" height="2" width="2" x="8" y="1"></rect>
-            <rect fill="#131316" height="2" width="2" x="8" y="13"></rect>
-            <rect fill="#91f1ff" height="6" width="4" x="12" y="5"></rect>
-            <rect fill="#ffffff" height="2" width="3" x="13" y="6"></rect>
-            <rect fill="#54d8e8" height="4" width="3" x="16" y="6"></rect>
-            <rect fill="#91f1ff" height="2" width="3" x="19" y="7"></rect>
-            <rect fill="#ffffff" height="2" width="1" x="22" y="7"></rect>
-          </svg>
-        </div>
-        <div class="absolute inset-0 border border-primary/20 pointer-events-none group-hover:border-secondary/50 transition-colors"></div>
+    <div class="playback-timeline">
+      <span id="player-current-time">00:00</span>
+      <div id="player-seekbar" class="playback-slider">
+        <span id="player-seek-buffer"></span>
+        <span id="player-seek-progress"></span>
+        <span id="player-seek-thumb"></span>
+        <input type="range" min="0" max="0" value="0" aria-label="Tua bài hát" disabled>
       </div>
-      <span id="player-total-time" class="font-silkscreen text-[10px] text-outline shrink-0 font-semibold tracking-wider" style="white-space: nowrap; min-width: 48px;">00:00</span>
+      <span id="player-total-time">00:00</span>
     </div>
   </div>
 
-  <!-- Format badge, Volume & Fullscreen -->
-  <div class="hidden sm:flex items-center justify-end gap-space-sm w-1/4">
-    <!-- Honest truthful audio quality badge -->
-    <div id="footer-badge-wrap" class="flex items-center gap-1.5 px-2 py-0.5 bg-surface-container-high rounded pixel-border-sm border border-secondary/30 opacity-0">
-      <span class="w-2 h-2 bg-secondary animate-pulse shrink-0"></span>
-      <div class="flex items-center gap-1">
-        <span id="footer-track-badge" class="font-pixel text-[7px] text-secondary font-bold tracking-wider">YT AUDIO 320k</span>
-        <span id="footer-track-quality" class="font-silkscreen text-[8px] text-primary px-1 rounded bg-primary/10 border border-primary/20">STEREO HQ</span>
-      </div>
+  <div class="playback-tools">
+    <span id="footer-badge-wrap" hidden>
+      <span id="footer-track-badge"></span><span id="footer-track-quality"></span>
+    </span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9Zm13 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+    <div id="player-volume-bar" class="playback-slider">
+      <span id="volume-bar-inner"></span>
+      <input type="range" min="0" max="100" value="75" aria-label="Âm lượng">
     </div>
-
-    <!-- Volume Bar -->
-    <div class="flex items-center gap-2">
-      <svg class="w-4 h-4 pixel-icon text-on-surface-variant" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="6" width="3" x="2" y="5"></rect>
-        <polygon fill="currentColor" points="5,5 10,2 10,14 5,11"></polygon>
-        <rect fill="#54d8e8" height="8" width="1" x="12" y="4"></rect>
-        <rect fill="#54d8e8" height="12" width="1" x="14" y="2"></rect>
-      </svg>
-      <div id="player-volume-bar" class="w-20 h-2 bg-surface-container-highest pixel-border-sm overflow-hidden cursor-pointer">
-        <div id="volume-bar-inner" class="h-full bg-secondary w-3/4"></div>
-      </div>
-    </div>
-
-    <!-- Fullscreen toggle -->
-    <button type="button" id="btn-fullscreen-toggle" class="w-8 h-8 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-white/5 cursor-pointer transition-colors flex items-center justify-center" title="Toàn màn hình / Fullscreen (F11)" aria-label="Toàn màn hình">
-      <svg id="fullscreen-icon-expand" class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="1" width="4" x="2" y="2"></rect>
-        <rect fill="currentColor" height="4" width="1" x="2" y="2"></rect>
-        <rect fill="currentColor" height="1" width="4" x="10" y="2"></rect>
-        <rect fill="currentColor" height="4" width="1" x="13" y="2"></rect>
-        <rect fill="currentColor" height="1" width="4" x="2" y="13"></rect>
-        <rect fill="currentColor" height="4" width="1" x="2" y="10"></rect>
-        <rect fill="currentColor" height="1" width="4" x="10" y="13"></rect>
-        <rect fill="currentColor" height="4" width="1" x="13" y="10"></rect>
-      </svg>
-      <svg id="fullscreen-icon-compress" class="w-4 h-4 pixel-icon hidden" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="1" width="4" x="2" y="5"></rect>
-        <rect fill="currentColor" height="4" width="1" x="5" y="2"></rect>
-        <rect fill="currentColor" height="1" width="4" x="10" y="5"></rect>
-        <rect fill="currentColor" height="4" width="1" x="10" y="2"></rect>
-        <rect fill="currentColor" height="1" width="4" x="2" y="10"></rect>
-        <rect fill="currentColor" height="4" width="1" x="5" y="10"></rect>
-        <rect fill="currentColor" height="1" width="4" x="10" y="10"></rect>
-        <rect fill="currentColor" height="4" width="1" x="10" y="10"></rect>
-      </svg>
+    <button type="button" id="btn-fullscreen-toggle" title="Toàn màn hình (F)" aria-label="Toàn màn hình" aria-keyshortcuts="F">
+      <svg id="fullscreen-icon-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+      <svg id="fullscreen-icon-compress" class="hidden" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>
     </button>
   </div>
 </footer>
-
-<!-- BOOTSTRAP 5 OFFCANVAS: FULL MOBILE PLAYER & SYNCED LYRICS BOTTOM SHEET -->
-<div class="offcanvas offcanvas-bottom bg-[#121218] text-[#e5e1e5] border-t border-outline-variant/30 z-[1070] rounded-t-3xl shadow-[0_-10px_40px_rgba(0,0,0,0.8)]" tabindex="-1" id="mobile-player-offcanvas" aria-labelledby="mobilePlayerTitle" style="height: 96dvh !important; max-height: 96dvh !important; --bs-offcanvas-height: 96dvh !important; top: 4dvh !important;">
-  <!-- Header with Drag Indicator and Close Button -->
-  <div class="offcanvas-header py-2.5 px-4 border-b border-white/10 flex items-center justify-between shrink-0">
-    <div class="flex items-center gap-2">
-      <div class="w-2 h-2 rounded-full bg-secondary animate-ping"></div>
-      <h5 class="offcanvas-title font-silkscreen text-[11px] text-secondary font-bold tracking-wider" id="mobilePlayerTitle">TRÌNH PHÁT & LỜI BÀI HÁT</h5>
+  <section id="floating-lyrics-panel" aria-label="Lời bài hát" hidden>
+    <div class="lyrics-bar">
+      <button type="button" id="btn-expand-lyrics" aria-controls="floating-lyrics-list" aria-expanded="false" disabled>
+        <svg class="lyrics-wave" aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+          <path d="M3 14v4m6-10v16M15 4v24m6-19v14m6-10v6"/>
+        </svg>
+        <span id="floating-lyrics-single-line" class="custom-scroll" dir="auto">Chọn một bài hát để xem lời</span>
+        <span class="lyrics-label">Lời bài hát</span>
+        <svg class="lyrics-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+      <button type="button" class="icon-action" id="btn-close-floating-lyrics" title="Đóng lời bài hát" aria-label="Đóng lời bài hát">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
     </div>
-    <button type="button" class="btn-close btn-close-white cursor-pointer" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    <div id="floating-lyrics-list" class="lyrics-list custom-scroll" hidden></div>
+  </section>
+</div>
+
+<!-- Expanded player on phones and narrow windows -->
+<div class="offcanvas offcanvas-bottom" tabindex="-1" id="mobile-player-offcanvas" aria-labelledby="mobilePlayerTitle">
+  <div class="offcanvas-header">
+    <h2 id="mobilePlayerTitle">Trình phát</h2>
+    <button type="button" class="icon-action" data-bs-dismiss="offcanvas" aria-label="Thu gọn trình phát">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+    </button>
   </div>
-
-  <div class="offcanvas-body p-3.5 flex flex-col gap-2.5 overflow-y-auto custom-scroll">
-    <!-- Album Cover & Meta Card (Compact horizontal row for maximum space on mobile) -->
-    <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-white/10 shrink-0">
-      <div class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden shadow-xl border border-white/15 bg-black/60 shrink-0 flex items-center justify-center">
-        <img id="mobile-drawer-cover" src="" alt="Cover Art" class="w-full h-full object-cover hidden">
-        <div id="mobile-drawer-placeholder" class="flex flex-col items-center justify-center text-secondary/60">
-          <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-          </svg>
-        </div>
-        <div id="mobile-drawer-gradient" class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none hidden"></div>
+  <div class="offcanvas-body custom-scroll">
+    <div class="drawer-track">
+      <div class="drawer-art">
+        <img id="mobile-drawer-cover" alt="" class="hidden">
+        <img id="mobile-drawer-placeholder" src="assets/images/record.svg" alt="">
       </div>
-      <div class="flex-1 min-w-0 flex flex-col justify-center">
-        <h3 id="mobile-drawer-title" class="text-sm sm:text-base font-bold text-white truncate mb-0.5">Chưa chọn bài hát</h3>
-        <p id="mobile-drawer-artist" class="text-xs text-secondary font-silkscreen truncate mb-1.5">MinhDuc Audio</p>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <span id="mobile-drawer-badge" class="font-mono text-[9px] text-[#a78bfa] bg-[#a78bfa]/10 px-2 py-0.5 rounded border border-[#a78bfa]/30 font-semibold">YT AUDIO 320k</span>
-          <span class="font-silkscreen text-[8px] text-secondary bg-secondary/10 px-1.5 py-0.5 rounded border border-secondary/30">STEREO HQ</span>
-        </div>
+      <div class="drawer-meta">
+        <h3 id="mobile-drawer-title">Chưa chọn bài hát</h3>
+        <p id="mobile-drawer-artist">MinhDucEar</p>
+        <span id="mobile-drawer-badge"></span>
       </div>
-    </div>
-
-    <!-- Mobile Drawer Seekbar -->
-    <div class="flex flex-col gap-1.5 px-1 shrink-0">
-      <div class="flex items-center justify-between font-silkscreen text-[10px] text-outline">
-        <span id="mobile-drawer-cur-time" class="text-secondary font-bold">00:00</span>
-        <span id="mobile-drawer-total-time">00:00</span>
-      </div>
-      <div id="mobile-drawer-seekbar" class="w-full h-3 bg-black/70 rounded-full border border-white/15 relative cursor-pointer flex items-center overflow-hidden">
-        <div id="mobile-drawer-seek-buffer" class="h-full bg-white/20 absolute left-0 top-0 rounded-full w-[0%] pointer-events-none transition-all duration-300"></div>
-        <div id="mobile-drawer-seek-progress" class="h-full bg-gradient-to-r from-primary to-secondary rounded-full w-[0%] relative z-10"></div>
-      </div>
-    </div>
-
-    <!-- Mobile Drawer Full Playback Controls -->
-    <div class="flex items-center justify-around py-2 shrink-0 border-y border-white/10 select-none">
-      <button type="button" id="mobile-drawer-shuffle-btn" class="p-2 text-on-surface-variant hover:text-secondary cursor-pointer transition-colors" title="Phát ngẫu nhiên">
-        <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="4" x="1" y="4"></rect><rect fill="currentColor" height="2" width="3" x="5" y="6"></rect><rect fill="currentColor" height="2" width="3" x="8" y="8"></rect><rect fill="currentColor" height="2" width="4" x="11" y="10"></rect><rect fill="currentColor" height="2" width="4" x="1" y="10"></rect><rect fill="currentColor" height="2" width="4" x="11" y="4"></rect><polygon fill="currentColor" points="12,2 15,4 12,6"></polygon><polygon fill="currentColor" points="12,8 15,10 12,12"></polygon></svg>
-      </button>
-      <button type="button" id="mobile-drawer-prev-btn" class="p-2 text-on-surface-variant hover:text-on-surface cursor-pointer" title="Bài trước">
-        <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="10" width="2" x="2" y="3"></rect><polygon fill="currentColor" points="14,3 5,8 14,13"></polygon></svg>
-      </button>
-      <button type="button" id="mobile-drawer-play-btn" class="w-12 h-12 rounded-full bg-primary-container text-on-primary flex items-center justify-center pixel-btn shadow-[0_0_15px_rgba(167,139,250,0.5)] cursor-pointer active:scale-95 transition-transform" title="Phát / Dừng">
-        <svg id="mobile-drawer-play-icon" class="w-6 h-6 pixel-icon" fill="none" viewBox="0 0 16 16">
-          <polygon fill="#381385" points="4,2 14,8 4,14"></polygon>
-        </svg>
-      </button>
-      <button type="button" id="mobile-drawer-next-btn" class="p-2 text-on-surface-variant hover:text-on-surface cursor-pointer" title="Bài tiếp">
-        <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16"><polygon fill="currentColor" points="2,3 11,8 2,13"></polygon><rect fill="currentColor" height="10" width="2" x="12" y="3"></rect></svg>
-      </button>
-      <button type="button" id="mobile-drawer-download-btn" class="p-2 text-[#54d8e8] hover:text-white cursor-pointer transition-transform active:scale-125" title="Tải bài hát này về máy (MP3)">
-        <svg class="w-5 h-5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-        </svg>
-      </button>
-      <button type="button" id="mobile-drawer-fav-btn" class="p-2 text-tertiary cursor-pointer transition-transform active:scale-125" title="Yêu thích">
-        <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="3" width="4" x="2" y="2"></rect><rect fill="currentColor" height="3" width="4" x="10" y="2"></rect><rect fill="currentColor" height="4" width="14" x="1" y="4"></rect><rect fill="currentColor" height="3" width="10" x="3" y="8"></rect><rect fill="currentColor" height="2" width="6" x="5" y="11"></rect><rect fill="currentColor" height="2" width="2" x="7" y="13"></rect></svg>
+      <button type="button" id="mobile-drawer-fav-btn" class="icon-action" title="Yêu thích" aria-label="Yêu thích" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.8 13A5.7 5.7 0 0 1 12 5.1 5.7 5.7 0 0 1 20.2 13Z"/></svg>
       </button>
     </div>
-
-    <!-- Mobile Drawer Synced Karaoke Lyrics -->
-    <div class="flex-1 min-h-[220px] rounded-2xl bg-black/40 border border-white/10 p-3 flex flex-col">
-      <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10 shrink-0">
-        <div class="flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 text-secondary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
-          <span class="font-cyber-vi text-[11px] text-secondary font-bold uppercase tracking-wider">LỜI BÀI HÁT ĐỒNG BỘ</span>
-        </div>
+    <div class="drawer-time">
+      <span id="mobile-drawer-cur-time">00:00</span>
+      <div id="mobile-drawer-seekbar" class="playback-slider">
+        <span id="mobile-drawer-seek-buffer"></span>
+        <span id="mobile-drawer-seek-progress"></span>
+        <input type="range" min="0" max="0" step="1" value="0" aria-label="Tua bài hát" disabled>
       </div>
-      <div id="mobile-drawer-lyrics-container" class="relative flex-1 overflow-y-auto custom-scroll space-y-2 text-center py-2 select-none">
-        <div class="text-gray-500 font-silkscreen text-[10px] py-8">Đang đồng bộ lời bài hát...</div>
-      </div>
+      <span id="mobile-drawer-total-time">00:00</span>
     </div>
+    <div class="drawer-actions">
+      <button type="button" id="mobile-drawer-shuffle-btn" class="icon-action" title="Phát ngẫu nhiên" aria-label="Phát ngẫu nhiên" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c2.4 0 3.6 1.6 5 3.6M3 18h2c6 0 8-12 13-12h3m-3-3 3 3-3 3m-4.5 5.5C15 16.7 16.4 18 18 18h3m-3-3 3 3-3 3"/></svg>
+      </button>
+      <button type="button" id="mobile-drawer-prev-btn" class="icon-action" title="Bài trước" aria-label="Bài trước">
+        <svg class="skip-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14L8 12ZM5 5v14"/></svg>
+      </button>
+      <button type="button" id="mobile-drawer-play-btn" class="icon-action" title="Phát" aria-label="Phát">
+        <svg id="mobile-drawer-play-icon" width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><polygon points="4,2 14,8 4,14"/></svg>
+      </button>
+      <button type="button" id="mobile-drawer-next-btn" class="icon-action" title="Bài tiếp theo" aria-label="Bài tiếp theo">
+        <svg class="skip-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l11-7Zm14 0v14"/></svg>
+      </button>
+      <button type="button" id="mobile-drawer-download-btn" class="icon-action" title="Tải bài hát" aria-label="Tải bài hát">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+      </button>
+    </div>
+    <section class="drawer-lyrics" aria-labelledby="drawer-lyrics-heading">
+      <h2 id="drawer-lyrics-heading">Lời bài hát</h2>
+      <div id="mobile-drawer-lyrics-container" class="lyrics-list custom-scroll">Chọn một bài hát để xem lời</div>
+    </section>
   </div>
 </div>
 
-<!-- COMPACT SINGLE-LINE FLOATING LYRICS PILL (KARAOKE MINI BAR) -->
-<div id="floating-lyrics-panel" class="fixed left-1/2 -translate-x-1/2 bottom-[84px] sm:bottom-[84px] z-[999] max-w-[94vw] sm:max-w-2xl bg-[#111116]/95 backdrop-blur-xl border border-secondary/60 rounded-full shadow-[0_4px_25px_rgba(0,0,0,0.85),0_0_20px_rgba(84,216,232,0.3)] transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none px-4 py-2 text-on-surface flex items-center justify-between gap-3 select-none">
-  <div class="flex items-center gap-2.5 min-w-0 flex-1 justify-center">
-    <svg class="w-4 h-4 text-secondary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
-    <p id="floating-lyrics-single-line" class="font-sans font-bold text-sm sm:text-base text-white tracking-wide text-center truncate transition-all duration-200">
-      Đang đồng bộ lời bài hát...
-    </p>
-  </div>
-  <button type="button" id="btn-close-floating-lyrics" class="text-gray-300 hover:text-white p-0.5 rounded transition-colors cursor-pointer text-xs shrink-0 ml-1 leading-none" title="Đóng thanh lời (✕)">✕</button>
-</div>
-
-
-
-
-<script src="<?= (strpos($_SERVER['REQUEST_URI'] ?? '', '/pages/') !== false) ? '../' : '' ?>assets/js/player.js?v=<?= time() ?>"></script>
+<script defer src="assets/js/auth-tabs.js"></script>
+<script src="assets/js/player.js?v=5.7.0"></script>
   <!-- YouTube Audio Engine & HTML5 Audio (Positioned off-screen so it never occludes footer UI) -->
   <div id="yt-player-container" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0.001;pointer-events:none;z-index:-1;overflow:hidden">
     <div id="yt-player"></div>
   </div>
   <audio id="real-audio-player" preload="auto"></audio>
 
-    
-<!-- REAL GOOGLE SIGN-IN MODAL DIALOG -->
-<div id="google-signin-modal" role="dialog" aria-modal="true" aria-label="Đăng nhập tài khoản Google" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
-  <div class="bg-[#121217] border-2 border-[#54d8e8] rounded-2xl max-w-md w-full p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.2)] relative text-on-surface">
-    <!-- Close Button -->
-    <button type="button" id="btn-close-google-modal" class="absolute top-3.5 right-3.5 w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer" aria-label="Đóng">✕</button>
-
-    <!-- Header -->
-    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-white/10">
-      <div class="w-10 h-10 rounded-lg bg-secondary/20 border border-secondary flex items-center justify-center shadow-md shrink-0">
-        <svg class="w-6 h-6" viewBox="0 0 24 24">
+<!-- Google sign-in and library sync -->
+<dialog id="google-signin-modal" class="auth-dialog custom-scroll" aria-labelledby="google-signin-heading" aria-describedby="google-signin-description">
+  <div class="auth-dialog-content">
+    <div class="auth-dialog-title">
+      <h2 id="google-signin-heading">Kết nối Google</h2>
+      <button type="button" id="btn-close-google-modal" class="icon-action" aria-label="Đóng">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <p id="google-signin-description">Đăng nhập bằng Google để đồng bộ thư viện và danh sách phát từ YouTube Music</p>
+    <div id="google-modal-alert" class="auth-alert hidden" role="status"></div>
+    <div id="google-gsi-button-slot">
+      <button type="button" id="btn-firebase-google-auth" class="auth-google" autofocus>
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
           <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
           <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
           <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
         </svg>
-      </div>
-      <div>
-        <h3 class="font-pixel text-xs text-secondary tracking-wider">ĐĂNG NHẬP TÀI KHOẢN GOOGLE</h3>
-        <p class="font-silkscreen text-[8px] text-gray-400">Đồng bộ hóa thư viện âm nhạc YouTube thật</p>
-      </div>
-    </div>
-
-    <!-- Alert in Google Modal -->
-    <div id="google-modal-alert" class="hidden mb-3 p-2.5 rounded text-xs font-silkscreen border"></div>
-
-    <!-- Official Google Button Slot -->
-    <div class="mb-4 p-3 bg-[#181822] border border-secondary/30 rounded-xl text-center">
-      <div class="font-silkscreen text-[8px] text-secondary mb-2 flex items-center justify-center gap-1.5">
-        <span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
-        <span>ĐĂNG NHẬP CHÍNH THỨC VỚI GOOGLE</span>
-      </div>
-      <div id="google-gsi-button-slot" class="flex justify-center my-1.5">
-        <button type="button" id="btn-firebase-google-auth" class="w-full py-2.5 px-4 bg-white hover:bg-gray-100 text-gray-800 font-bold text-xs rounded-lg shadow-md flex items-center justify-center gap-3 transition-all hover:scale-[1.01] cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
-            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-          </svg>
-          <span>Đăng nhập Google &amp; Đồng bộ Gu Nhạc</span>
-        </button>
-      </div>
-      <p class="font-silkscreen text-[7px] text-gray-400 mt-1">Đồng bộ tự động thư viện và danh sách phát cá nhân</p>
-    </div>
-
-    <div class="relative flex items-center justify-center my-3">
-      <div class="border-t border-white/10 w-full"></div>
-      <span class="bg-[#121217] px-2 font-silkscreen text-[7px] text-gray-400 uppercase">Hoặc nhập email Google trực tiếp</span>
-    </div>
-
-    <!-- Direct Real Google Sign-In Form -->
-    <form id="form-real-google-login" class="space-y-3">
-      <div>
-        <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">EMAIL GOOGLE CỦA BẠN *</label>
-        <input id="input-real-google-email" type="email" placeholder="yourname@gmail.com..." required class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-secondary font-mono transition-colors">
-      </div>
-      <div>
-        <label class="block font-silkscreen text-[8px] text-gray-400 mb-1">TÊN HIỂN THỊ CỦA BẠN</label>
-        <input id="input-real-google-name" type="text" placeholder="Tên hiển thị..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-secondary font-mono transition-colors">
-      </div>
-      <button type="submit" class="w-full py-2.5 rounded-lg bg-secondary-container text-on-secondary font-bold text-xs pixel-btn pixel-border-sm hover:brightness-110 tracking-wider flex items-center justify-center gap-2">
-        <svg class="w-4 h-4" viewBox="0 0 24 24">
-          <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-          <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-          <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-          <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-        </svg>
-        <span>XÁC NHẬN ĐĂNG NHẬP &amp; ĐỒNG BỘ</span>
+        Đăng nhập bằng Google
       </button>
+    </div>
+    <div class="auth-divider">hoặc nhập email</div>
+    <form id="form-real-google-login" class="auth-form">
+      <div>
+        <label for="input-real-google-email">Email Google</label>
+        <input id="input-real-google-email" type="email" autocomplete="email" required>
+      </div>
+      <div>
+        <label for="input-real-google-name">Tên hiển thị <span>Không bắt buộc</span></label>
+        <input id="input-real-google-name" type="text" autocomplete="nickname">
+      </div>
+      <button type="submit" class="auth-submit">Tiếp tục bằng email</button>
     </form>
   </div>
-</div>
-
+</dialog>
 
 <!-- ========================================== -->
 <!-- PLAYLIST MANAGEMENT MODALS -->
 <!-- ========================================== -->
 
-<!-- MODAL: TẠO PLAYLIST MỚI -->
+<!-- MODAL: Tạo playlist -->
 <div id="modal-playlist-create" role="dialog" aria-modal="true" aria-label="Tạo playlist mới" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
   <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.18)] relative text-on-surface">
     <!-- Header -->
@@ -2885,7 +1444,7 @@ html.light #modal-app-settings kbd {
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
           </svg>
         </div>
-        <h3 class="font-cyber-vi text-sm font-bold text-secondary uppercase tracking-wider">TẠO PLAYLIST MỚI</h3>
+        <h3 class="font-cyber-vi text-sm  text-secondary">Tạo playlist</h3>
       </div>
       <button type="button" id="btn-close-playlist-create" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer" aria-label="Đóng">✕</button>
     </div>
@@ -2910,7 +1469,7 @@ html.light #modal-app-settings kbd {
 
       <div class="flex gap-2 pt-2">
         <button type="button" id="btn-cancel-playlist-create" class="flex-1 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container text-gray-300 hover:text-white text-xs font-silkscreen transition-colors cursor-pointer">
-          HỦY BỎ
+          Hủy
         </button>
         <button type="submit" class="flex-1 py-2 rounded-lg bg-secondary-container text-on-secondary font-bold text-xs pixel-btn pixel-border-sm hover:brightness-110 tracking-wider cursor-pointer">
           TẠO PLAYLIST
@@ -2931,7 +1490,7 @@ html.light #modal-app-settings kbd {
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
           </svg>
         </div>
-        <h3 class="font-cyber-vi text-sm font-bold text-primary uppercase tracking-wider">CHỈNH SỬA PLAYLIST</h3>
+        <h3 class="font-cyber-vi text-sm  text-primary">Sửa playlist</h3>
       </div>
       <button type="button" id="btn-close-playlist-edit" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer" aria-label="Đóng">✕</button>
     </div>
@@ -2957,7 +1516,7 @@ html.light #modal-app-settings kbd {
 
       <div class="flex gap-2 pt-2">
         <button type="button" id="btn-cancel-playlist-edit" class="flex-1 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container text-gray-300 hover:text-white text-xs font-silkscreen transition-colors cursor-pointer">
-          HỦY BỎ
+          Hủy
         </button>
         <button type="submit" class="flex-1 py-2 rounded-lg bg-primary-container text-on-primary font-bold text-xs pixel-btn pixel-border-sm hover:brightness-110 tracking-wider cursor-pointer">
           LƯU THAY ĐỔI
@@ -2976,7 +1535,7 @@ html.light #modal-app-settings kbd {
       </svg>
     </div>
 
-    <h3 class="font-pixel text-xs sm:text-sm text-red-400 uppercase tracking-wider mb-2">XÁC NHẬN XÓA PLAYLIST?</h3>
+    <h3 class="font-pixel text-xs sm:text-sm text-red-400  mb-2">Xóa playlist?</h3>
     <p class="text-xs text-gray-300 leading-relaxed mb-1">
       Bạn có chắc chắn muốn xóa playlist:
     </p>
@@ -2989,7 +1548,7 @@ html.light #modal-app-settings kbd {
 
     <div class="flex gap-2.5">
       <button type="button" id="btn-cancel-playlist-delete" class="flex-1 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container text-gray-300 hover:text-white text-xs font-silkscreen transition-colors cursor-pointer">
-        HỦY BỎ
+        Hủy
       </button>
       <button type="button" id="btn-confirm-playlist-delete" class="flex-1 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs pixel-btn pixel-border-sm tracking-wider shadow-md cursor-pointer">
         XÓA PLAYLIST
@@ -3006,7 +1565,7 @@ html.light #modal-app-settings kbd {
         <div class="w-7 h-7 rounded bg-secondary/20 text-secondary border border-secondary/40 flex items-center justify-center font-bold">
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
         </div>
-        <h3 class="font-cyber-vi text-sm font-bold text-secondary uppercase tracking-wider">THÊM VÀO PLAYLIST</h3>
+        <h3 class="font-cyber-vi text-sm  text-secondary">Thêm vào playlist</h3>
       </div>
       <button type="button" id="btn-close-add-to-pl" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer" aria-label="Đóng">✕</button>
     </div>
@@ -3040,19 +1599,12 @@ html.light #modal-app-settings kbd {
 
 <!-- MODAL: TÙY CHỈNH GU ÂM NHẠC TÀI KHOẢN GOOGLE -->
 <div id="modal-music-taste" role="dialog" aria-modal="true" aria-label="Gu âm nhạc theo tài khoản" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
-  <div class="w-full max-w-lg bg-[#14141d] rounded-2xl pixel-border p-6 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(167,139,250,0.2)] relative text-on-surface flex flex-col gap-4">
-    <!-- Header -->
-    <div class="flex items-center justify-between pb-3 border-b border-white/10">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg bg-secondary/15 text-secondary border border-secondary/40 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-        </div>
-        <div>
-          <h3 class="font-cyber-vi text-sm text-secondary font-bold uppercase tracking-wider">GU ÂM NHẠC THEO TÀI KHOẢN</h3>
-          <p class="text-[11px] text-on-surface-variant font-sans">Chọn thể loại và nghệ sĩ để YouTube Music cập nhật chính xác theo bạn</p>
-        </div>
-      </div>
-      <button type="button" id="btn-close-taste-modal" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer text-base" aria-label="Đóng">✕</button>
+  <div class="preference-panel">
+    <div class="preference-heading">
+      <h3>Gu âm nhạc</h3>
+      <button type="button" id="btn-close-taste-modal" class="icon-action" aria-label="Đóng">
+        <svg width="18" height="18" aria-hidden="true" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round"><path d="m5 5 14 14M5 19 19 5"/></svg>
+      </button>
     </div>
 
     <!-- Alert -->
@@ -3064,23 +1616,23 @@ html.light #modal-app-settings kbd {
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <svg class="w-4 h-4 text-secondary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>
-            <span class="font-cyber-vi text-xs font-bold text-secondary uppercase tracking-wider">ĐỒNG BỘ GU NHẠC TỪ YOUTUBE</span>
+            <span class="font-cyber-vi text-xs font-bold text-secondary">Kết nối YouTube</span>
           </div>
-          <p class="text-[11px] text-on-surface-variant font-sans mt-0.5 leading-snug">Tự động học bài hát bạn đã Thích &amp; Kênh ca sĩ trên YouTube (chỉ lọc nhạc <code>Music</code>, bỏ qua vlog/game) cho cả Trang chủ và nút Next.</p>
+          <p class="text-[11px] text-on-surface-variant font-sans mt-0.5 leading-snug">Dùng các bài hát đã thích và kênh nghệ sĩ bạn theo dõi để gợi ý nhạc.</p>
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span id="yt-taste-sync-status" class="font-mono text-[10px] text-outline truncate">Chế độ hiện tại: Hybrid (Lịch sử nghe MinhDucEar)</span>
+        <span id="yt-taste-sync-status" class="font-mono text-[10px] text-outline truncate">Đang dùng lịch sử nghe</span>
         <button type="button" id="btn-sync-youtube-taste" class="px-3 py-1.5 min-h-[30px] rounded-lg bg-secondary/15 hover:bg-secondary/25 text-secondary border border-secondary/45 font-cyber-vi text-[11px] font-bold tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 shrink-0">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          <span>ĐỒNG BỘ YOUTUBE</span>
+          <span>Đồng bộ YouTube</span>
         </button>
       </div>
     </div>
 
     <!-- Taste Genre Options -->
     <div class="flex flex-col gap-2">
-      <label class="font-cyber-vi text-[11px] font-bold text-[#a78bfa] tracking-wider">1. THỂ LOẠI BẠN HAY NGHE (CHỌN NHIỀU):</label>
+      <label class="font-cyber-vi text-[11px] font-bold text-[#a78bfa] tracking-wider">Thể loại thường nghe</label>
       <div id="taste-genre-pills" class="flex flex-wrap gap-2">
         <button type="button" data-val="lofi" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Lo-Fi Beats</button>
         <button type="button" data-val="synthwave" class="taste-chip px-3 py-1.5 rounded-full text-xs font-cyber-vi font-medium border border-white/20 text-gray-300 hover:border-secondary transition-colors cursor-pointer">Synthwave &amp; Retro</button>
@@ -3097,23 +1649,22 @@ html.light #modal-app-settings kbd {
 
     <!-- Favorite Artists / Keywords -->
     <div class="flex flex-col gap-1.5">
-      <label for="input-taste-artists" class="font-cyber-vi text-[11px] font-bold text-[#a78bfa] tracking-wider">2. NGHỆ SĨ / TỪ KHÓA BẠN YÊU THÍCH:</label>
-      <input id="input-taste-artists" type="text" placeholder="Ví dụ: Timecop1983, Lofi Girl, Vũ, Đen, Billie Eilish, J-Pop..." class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-secondary font-mono">
-      <span class="text-[11px] text-on-surface-variant font-sans">Cách nhau bằng dấu phẩy. Hệ thống sẽ cá nhân hóa danh sách phát theo nghệ sĩ này.</span>
+      <label for="input-taste-artists" class="font-cyber-vi text-[11px] font-bold text-[#a78bfa] tracking-wider">Nghệ sĩ hoặc từ khóa yêu thích</label>
+      <input id="input-taste-artists" type="text" placeholder="Vũ, Đen, J-Pop" class="w-full bg-black/60 border border-white/15 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-secondary font-mono">
+      <span class="text-[11px] text-on-surface-variant font-sans">Ngăn cách các tên bằng dấu phẩy</span>
     </div>
 
     <!-- Actions -->
     <div class="flex items-center justify-end gap-3 pt-2 border-t border-white/10">
       <button type="button" id="btn-cancel-taste" class="px-4 py-2 rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-xs font-cyber-vi font-semibold transition-colors cursor-pointer">
-        HỦY BỎ
+        Hủy
       </button>
       <button type="button" id="btn-save-taste-submit" class="px-5 py-2 rounded-lg bg-secondary text-black font-bold text-xs font-cyber-vi pixel-btn pixel-border-sm hover:brightness-110 tracking-wider shadow-[0_0_15px_rgba(84,216,232,0.3)] cursor-pointer flex items-center gap-2">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>LƯU &amp; CẬP NHẬT THEO TÀI KHOẢN</span>
+        Lưu thay đổi
       </button>
     </div>
   </div>
 </div>
-  
 <!-- MODAL: TẢI BÀI HÁT TRỰC TIẾP (VEVIOZ DOWNLOADER API) -->
 <div id="modal-vevioz-download" role="dialog" aria-modal="true" aria-label="Tải bài hát MP3 qua Vevioz" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
   <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.2)] relative text-on-surface flex flex-col gap-3">
@@ -3124,7 +1675,7 @@ html.light #modal-app-settings kbd {
           <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         </div>
         <div>
-          <h3 class="font-cyber-vi text-xs text-secondary font-bold uppercase tracking-wider">VEVIOZ AUDIO DOWNLOADER</h3>
+          <h3 class="font-cyber-vi text-xs text-secondary">VEVIOZ AUDIO DOWNLOADER</h3>
           <p class="text-[11px] text-on-surface-variant font-sans">Tải nhạc trực tiếp vào máy qua API api.vevioz.com</p>
         </div>
       </div>
@@ -3169,36 +1720,21 @@ html.light #modal-app-settings kbd {
   </div>
 </div>
 
-<!-- MODAL: CÀI ĐẶT NHANH HỆ THỐNG (APP SETTINGS) -->
+<!-- MODAL: Cài đặt nhanh HỆ THỐNG (APP SETTINGS) -->
 <div id="modal-app-settings" role="dialog" aria-modal="true" aria-label="Cài đặt hệ thống" class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md hidden p-4">
-  <div class="w-full max-w-md bg-[#14141d] rounded-2xl pixel-border p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_24px_rgba(84,216,232,0.2)] relative text-on-surface flex flex-col gap-4 max-h-[90vh] overflow-y-auto custom-scroll">
-    <!-- Header -->
-    <div class="flex items-center justify-between pb-3 border-b border-white/10">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-secondary/15 text-secondary border border-secondary/40 flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-            <rect fill="currentColor" height="2" width="4" x="6" y="0"></rect>
-            <rect fill="currentColor" height="2" width="4" x="6" y="14"></rect>
-            <rect fill="currentColor" height="4" width="2" x="0" y="6"></rect>
-            <rect fill="currentColor" height="4" width="2" x="14" y="6"></rect>
-            <rect fill="currentColor" height="10" width="10" x="3" y="3"></rect>
-            <rect fill="#14141d" height="4" width="4" x="6" y="6"></rect>
-            <rect fill="#54d8e8" height="2" width="2" x="7" y="7"></rect>
-          </svg>
-        </div>
-        <div>
-          <h3 class="font-cyber-vi text-sm text-secondary font-bold uppercase tracking-wider">CÀI ĐẶT NHANH</h3>
-          <p class="text-[11px] text-on-surface-variant font-sans">Tùy chỉnh giao diện, âm thanh &amp; hành vi phát nhạc</p>
-        </div>
-      </div>
-      <button type="button" id="btn-close-app-settings" class="w-8 h-8 flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors cursor-pointer text-base" aria-label="Đóng cài đặt">✕</button>
+  <div class="preference-panel">
+    <div class="preference-heading">
+      <h3>Cài đặt nhanh</h3>
+      <button type="button" id="btn-close-app-settings" class="icon-action" aria-label="Đóng">
+        <svg width="18" height="18" aria-hidden="true" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.7" stroke-linecap="round"><path d="m5 5 14 14M5 19 19 5"/></svg>
+      </button>
     </div>
 
     <!-- 1. Giao diện (Dark / Light) -->
     <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-black/40 border border-white/10">
       <div class="min-w-0">
-        <div class="font-cyber-vi text-xs font-bold text-on-surface">GIAO DIỆN HIỂN THỊ</div>
-        <div class="text-[11px] text-on-surface-variant">Chuyển nhanh chế độ Sáng / Tối</div>
+        <div class="font-cyber-vi text-xs font-bold text-on-surface">Giao diện</div>
+        <div class="text-[11px] text-on-surface-variant">Chọn màu nền</div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Chọn giao diện">
         <button type="button" data-setting-theme="dark" class="settings-seg-btn settings-theme-btn is-active px-2.5 py-1.5 min-h-[30px] rounded-lg text-[11px] font-cyber-vi font-bold border border-secondary bg-secondary text-black transition-colors cursor-pointer">Tối</button>
@@ -3209,7 +1745,7 @@ html.light #modal-app-settings kbd {
     <!-- 2. Âm lượng (Volume Slider) -->
     <div class="flex flex-col gap-2 p-3 rounded-xl bg-black/40 border border-white/10">
       <div class="flex items-center justify-between">
-        <label for="settings-volume-slider" class="font-cyber-vi text-xs font-bold text-on-surface">ÂM LƯỢNG PHÁT</label>
+        <label for="settings-volume-slider" class="font-cyber-vi text-xs font-bold text-on-surface">Âm lượng</label>
         <span id="settings-volume-value" class="font-mono text-xs font-bold text-secondary">75%</span>
       </div>
       <input id="settings-volume-slider" type="range" min="0" max="100" step="1" value="75" class="w-full h-2 accent-[#54d8e8] cursor-pointer" aria-label="Điều chỉnh âm lượng phát">
@@ -3218,7 +1754,7 @@ html.light #modal-app-settings kbd {
     <!-- 3. Tốc độ phát (Playback Speed) -->
     <div class="flex flex-col gap-2 p-3 rounded-xl bg-black/40 border border-white/10">
       <div class="flex items-center justify-between">
-        <span class="font-cyber-vi text-xs font-bold text-on-surface">TỐC ĐỘ PHÁT NHẠC</span>
+        <span class="font-cyber-vi text-xs font-bold text-on-surface">Tốc độ phát</span>
         <span id="settings-speed-value" class="font-mono text-[11px] font-semibold text-primary">1.0×</span>
       </div>
       <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Chọn tốc độ phát">
@@ -3232,7 +1768,7 @@ html.light #modal-app-settings kbd {
     <!-- 4. Hẹn giờ tắt nhạc (Sleep Timer) -->
     <div class="flex flex-col gap-2 p-3 rounded-xl bg-black/40 border border-white/10">
       <div class="flex items-center justify-between">
-        <span class="font-cyber-vi text-xs font-bold text-on-surface">HẸN GIỜ TẮT NHẠC</span>
+        <span class="font-cyber-vi text-xs font-bold text-on-surface">Hẹn giờ tắt nhạc</span>
         <span id="settings-sleep-status" class="font-mono text-[11px] font-semibold text-outline">Đang tắt</span>
       </div>
       <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Chọn thời gian hẹn giờ tắt nhạc">
@@ -3247,15 +1783,15 @@ html.light #modal-app-settings kbd {
     <div class="flex flex-col divide-y divide-white/10 rounded-xl bg-black/40 border border-white/10 px-3">
       <div class="flex items-center justify-between gap-3 py-2.5">
         <div class="min-w-0">
-          <div class="font-cyber-vi text-xs font-bold text-on-surface">TỰ ĐỘNG CHUYỂN BÀI</div>
+          <div class="font-cyber-vi text-xs font-bold text-on-surface">Tự động chuyển bài</div>
           <div class="text-[11px] text-on-surface-variant">Phát bài tiếp theo khi kết thúc bài hiện tại</div>
         </div>
         <button type="button" id="toggle-setting-autonext" role="switch" aria-checked="true" aria-label="Tự động chuyển bài" class="settings-toggle-track"></button>
       </div>
       <div class="flex items-center justify-between gap-3 py-2.5">
         <div class="min-w-0">
-          <div class="font-cyber-vi text-xs font-bold text-on-surface">GIẢM HIỆU ỨNG ĐỘNG</div>
-          <div class="text-[11px] text-on-surface-variant">Tắt xoay đĩa than &amp; sóng nhịp tiết kiệm pin</div>
+          <div class="font-cyber-vi text-xs font-bold text-on-surface">Giảm chuyển động</div>
+          <div class="text-[11px] text-on-surface-variant">Dừng hiệu ứng xoay đĩa và sóng âm</div>
         </div>
         <button type="button" id="toggle-setting-reducemotion" role="switch" aria-checked="false" aria-label="Giảm hiệu ứng động" class="settings-toggle-track"></button>
       </div>
@@ -3271,10 +1807,10 @@ html.light #modal-app-settings kbd {
     <!-- Footer Actions -->
     <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
       <button type="button" id="btn-reset-app-settings" class="px-3 py-1.5 min-h-[32px] rounded-lg bg-surface-container-high hover:bg-surface-container text-on-surface-variant hover:text-on-surface text-[11px] font-cyber-vi font-semibold transition-colors cursor-pointer">
-        ĐẶT LẠI MẶC ĐỊNH
+        Đặt lại mặc định
       </button>
       <button type="button" id="btn-done-app-settings" class="px-4 py-1.5 min-h-[32px] rounded-lg bg-secondary text-black font-bold text-[11px] font-cyber-vi pixel-btn pixel-border-sm hover:brightness-110 tracking-wider cursor-pointer">
-        XONG
+        Xong
       </button>
     </div>
   </div>

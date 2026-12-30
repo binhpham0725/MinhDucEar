@@ -1,21 +1,15 @@
+"""Publish the PHP player template to the two static entry points."""
+from pathlib import Path
 import re
 
-with open('pages/index.php', 'r', encoding='utf-8') as f:
-    content = f.read()
+ROOT = Path(__file__).resolve().parents[1]
+template = (ROOT / 'pages/index.php').read_text(encoding='utf-8')
 
-# Replace PHP tags with clean root assets
-content = re.sub(
-    r'<script src="<\?=[^>]+>assets/js/player\.js\?v=<\?=[^>]+>"></script>',
-    '<script src="assets/js/player.js"></script>',
-    content
-)
-content = re.sub(
-    r'<script type="module" src="<\?=[^>]+>scripts/index\.js"></script>',
-    '<script type="module" src="scripts/index.js"></script>',
-    content
-)
+# Static pages are always served from the project root.
+html = re.sub(r'^<base href="<\?=.*?\?>">\n', '', template, flags=re.MULTILINE)
+if '<?' in html:
+    raise ValueError('Unexpected PHP in the static player template')
 
-with open('index.html', 'w', encoding='utf-8') as f:
-    f.write(content)
-
-print("Generated index.html successfully!")
+for name in ('index.html', 'code.html'):
+    (ROOT / name).write_text(html, encoding='utf-8')
+    print(f'Generated {name}')

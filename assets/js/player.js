@@ -26,7 +26,6 @@ class MinhDucAudioEngine {
     this.currentTrack = null;
     this.currentTrackIndex = -1;
     this.displayedTrackId = null;
-    this.isTransitioningTrack = false;
     this.currentTime = 0;
     this.duration = 0;
     this.lastRenderedIntSec = -1;
@@ -55,10 +54,9 @@ class MinhDucAudioEngine {
     this.pendingAddToPlaylistTrack = null;
     this.featuredAlbums = [];
     this.featuredAlbumIndex = 0;
-    this.featuredAlbumTimer = null;
+    this.featuredRequest = 0;
     this.isShuffle = false;
     this.repeatMode = 'off'; // 'off' | 'all' | 'one'
-    this.isHeroHovered = false;
     this.smartRadioQueue = [];
     this.sessionPlayedIds = [];
     this.isFetchingRadio = false;
@@ -67,10 +65,12 @@ class MinhDucAudioEngine {
     this.queue = null;
     this.queueIndex = -1;
 
-    // Floating Synced Lyrics (Karaoke) state
+    // Lyrics shared by the floating panel, mobile drawer and sidebar
     this.isFloatingLyricsOpen = false;
     this.currentLyrics = [];
-    this.currentLyricsTrackId = null;
+    this.currentLyricsTrackKey = null;
+    this.lyricsRequest = null;
+    this.lyricsFailed = false;
     this.activeLyricIndex = -1;
 
     // Live listening statistics tracking
@@ -78,15 +78,12 @@ class MinhDucAudioEngine {
     this.pendingSyncSeconds = 0;
     this.initialLifetimeSeconds = 0;
     this.initialWeeklySeconds = 0;
-    this.initialTodaySeconds = 0;
-    this.chartMaxMinutes = 30;
-    this.sevenDaysChartData = null;
+    this.weeklyDaySeconds = Array(7).fill(0);
+    this.sessionTracks = new Map();
+    this.weeklyTopTracks = [];
     this.lastActiveTrack = null;
     this.activeFavTab = 'songs'; // 'songs' | 'albums'
     this.isRightMediaPlayerOpen = false;
-    this.rightLyrics = [];
-    this.activeRightLyricIndex = -1;
-    this.currentLyricsTrackKey = null;
 
     // Real curated tracklist (No synthesized demo loops)
     this.tracks = [
@@ -276,7 +273,7 @@ class MinhDucAudioEngine {
     const toggleBtn = document.getElementById('btn-theme-toggle');
     if (toggleBtn) {
       toggleBtn.setAttribute('title', isLight ? 'Chế độ Sáng đang bật (Bấm để chuyển sang Tối)' : 'Chế độ Tối đang bật (Bấm để chuyển sang Sáng)');
-      toggleBtn.setAttribute('aria-label', isLight ? 'Chế độ Sáng' : 'Chế độ Tối');
+      toggleBtn.setAttribute('aria-label', isLight ? 'Chuyển sang nền tối' : 'Chuyển sang nền sáng');
     }
 
     // Also update any mood button if present
@@ -462,8 +459,7 @@ class MinhDucAudioEngine {
         this.showToast(`🔄 "${trackTitle}": ${reason}. Đang tự động tìm luồng phát thay thế...`, 'warning');
       }
 
-      const isPagesDir = window.location.pathname.includes('/pages/');
-      const apiUrl = (isPagesDir ? '../' : '') + 'api/endpoints/tracks.php';
+      const apiUrl = 'api/endpoints/tracks.php';
       const params = new URLSearchParams({
         action: 'resolve_alternative',
         track_id: track.id || '',
@@ -1025,7 +1021,7 @@ class MinhDucAudioEngine {
       totalDur = track.duration;
     }
 
-    const targetSeconds = Math.max(0, Math.min(totalDur, Math.floor(totalDur * fraction)));
+    const targetSeconds = Math.max(0, Math.min(totalDur, Math.round(totalDur * fraction)));
     this.currentTime = targetSeconds;
     this.lastRenderedIntSec = -1;
 
@@ -1049,6 +1045,16 @@ class MinhDucAudioEngine {
     this.updateUI();
   }
 
+  renderVolume(pct) {
+    const fill = document.getElementById('volume-bar-inner');
+    const control = document.querySelector('#player-volume-bar input');
+    if (fill) fill.style.width = `${pct}%`;
+    if (control) {
+      control.value = String(pct);
+      control.setAttribute('aria-valuetext', `${pct}%`);
+    }
+  }
+
   setVolume(fraction) {
     this.volume = Math.max(0, Math.min(1, fraction));
     if (this.ytPlayer && this.ytReady && this.ytPlayer.setVolume) {
@@ -1057,9 +1063,8 @@ class MinhDucAudioEngine {
     if (this.audioEl) {
       this.audioEl.volume = this.volume;
     }
-    const pct = Math.floor(this.volume * 100);
-    const volEl = document.getElementById('volume-bar-inner');
-    if (volEl) volEl.style.width = `${pct}%`;
+    const pct = Math.round(this.volume * 100);
+    this.renderVolume(pct);
     const slider = document.getElementById('settings-volume-slider');
     const valLabel = document.getElementById('settings-volume-value');
     if (slider && Number(slider.value) !== pct) slider.value = String(pct);
@@ -1151,83 +1156,68 @@ class MinhDucAudioEngine {
       this.lastActiveTrack = currentTrack;
     }
 
-    const lifetimeSeconds = this.initialLifetimeSeconds + this.liveListeningSeconds;
-    const weeklySeconds = this.initialWeeklySeconds + this.liveListeningSeconds;
-
-    // 1. Header listening hours (honest lifetime listening hours)
-    const headerHoursEl = document.getElementById('header-listening-hours');
-    if (headerHoursEl) {
-      const hrs = (lifetimeSeconds / 3600).toFixed(2);
-      headerHoursEl.textContent = `${hrs} hrs`;
+    this.renderListeningStats();
+    if (currentTrack && !this.weeklyTopTracks.length) {
+      const key = currentTrack.youtube_id || currentTrack.id || currentTrack.title;
+      const item = this.sessionTracks.get(key) || { track: currentTrack, seconds: 0 };
+      item.seconds++;
+      this.sessionTracks.set(key, item);
+      this.renderTopTracks();
     }
 
-    // 2. Sidebar weekly total badge
-    const weeklyTotalBadge = document.getElementById('sidebar-stat-weekly-total');
-    if (weeklyTotalBadge) {
-      const wHrs = (weeklySeconds / 3600).toFixed(2);
-      weeklyTotalBadge.textContent = `TỔNG: ${wHrs} HRS`;
-    }
-
-    // 3. Sidebar weekly hours with live ticking seconds
-    const weeklyHoursEl = document.getElementById('sidebar-stat-weekly-hours');
-    if (weeklyHoursEl) {
-      const wH = Math.floor(weeklySeconds / 3600);
-      const wM = Math.floor((weeklySeconds % 3600) / 60);
-      const wS = weeklySeconds % 60;
-      weeklyHoursEl.innerHTML = `
-        <span class="px-1.5 py-0.5 rounded bg-surface-container-high/90 text-white font-bold border border-outline-variant/30 leading-none">${wH}<span class="text-secondary text-[10px] ml-0.5">h</span></span>
-        <span class="px-1.5 py-0.5 rounded bg-surface-container-high/90 text-white font-bold border border-outline-variant/30 leading-none">${wM}<span class="text-secondary text-[10px] ml-0.5">m</span></span>
-        <span class="px-1.5 py-0.5 rounded bg-secondary/15 text-secondary font-bold border border-secondary/40 leading-none">${wS.toString().padStart(2, '0')}<span class="text-[10px] ml-0.5">s</span></span>
-      `;
-    }
-
-    // 4. Daily average
-    const dailyAvgEl = document.getElementById('sidebar-stat-daily-avg');
-    if (dailyAvgEl) {
-      const avgHrs = (weeklySeconds / 3600 / 7).toFixed(2);
-      dailyAvgEl.textContent = `TB: ${avgHrs}h/ngày`;
-    }
-
-    // 5. Update Today's bar in 7-day chart
-    this.updateBarChartToday();
-
-    // 6. Auto sync to database every 10 seconds
     if (this.pendingSyncSeconds >= 10) {
       this.flushListeningTime();
     }
   }
 
-  // Update today's bar in the 7-day weekly bar chart
-  updateBarChartToday() {
-    if (!this.sevenDaysChartData || !Array.isArray(this.sevenDaysChartData)) return;
-    const todayCode = (new Date().getDay() || 7);
-    const todayIdx = this.sevenDaysChartData.findIndex(d => d.day_code === todayCode);
-    if (todayIdx === -1) return;
+  formatListeningTime(value) {
+    const seconds = Math.max(0, Math.floor(value) || 0);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor(seconds / 60) % 60;
+    if (hours) return minutes ? `${hours} giờ ${minutes} phút` : `${hours} giờ`;
+    if (minutes) return `${minutes} phút`;
+    return seconds ? `${seconds} giây` : '0 phút';
+  }
 
-    const todaySec = this.initialTodaySeconds + this.liveListeningSeconds;
-    this.sevenDaysChartData[todayIdx].seconds = todaySec;
-    this.sevenDaysChartData[todayIdx].minutes = Math.round((todaySec / 60) * 10) / 10;
-    this.sevenDaysChartData[todayIdx].hours = Math.round((todaySec / 3600) * 100) / 100;
+  renderListeningStats() {
+    const lifetime = this.initialLifetimeSeconds + this.liveListeningSeconds;
+    const weekly = this.initialWeeklySeconds + this.liveListeningSeconds;
+    const setText = (id, text) => {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    setText('header-listening-hours', this.formatListeningTime(lifetime));
+    setText('sidebar-stat-weekly-hours', this.formatListeningTime(weekly));
+    setText('sidebar-stat-daily-avg', `Trung bình ${this.formatListeningTime(weekly / 7)} mỗi ngày`);
 
-    const maxMins = Math.max(...this.sevenDaysChartData.map(d => d.minutes || 0), 10);
-    const colEl = document.getElementById(`chart-col-${todayCode}`);
-    if (colEl) {
-      const barWrap = colEl.querySelector('div');
-      if (barWrap) {
-        const heightPct = Math.min(100, Math.max(10, Math.round(((this.sevenDaysChartData[todayIdx].minutes || 0) / maxMins) * 100)));
-        barWrap.innerHTML = `
-          <div class="w-full max-w-[14px] rounded-[1px] transition-all duration-300 bg-secondary shadow-[0_0_8px_rgba(84,216,232,0.6)]" 
-               style="height: ${heightPct}%;" 
-               title="${this.sevenDaysChartData[todayIdx].day_name || 'Hôm nay'}: ${this.sevenDaysChartData[todayIdx].minutes} phút (${this.sevenDaysChartData[todayIdx].hours}h)">
-          </div>
-        `;
-      }
-    }
+    const monday = new Date();
+    const today = (monday.getDay() + 6) % 7;
+    monday.setDate(monday.getDate() - today);
+    const sunday = new Date(monday);
+    sunday.setDate(sunday.getDate() + 6);
+    const shortDate = d => `${d.getDate()}/${d.getMonth() + 1}`;
+    setText('sidebar-week-range', `${shortDate(monday)} – ${shortDate(sunday)}`);
+
+    const days = this.weeklyDaySeconds.slice();
+    days[today] += this.liveListeningSeconds;
+    const maximum = Math.max(60, ...days);
+    days.forEach((seconds, i) => {
+      const col = document.getElementById(`chart-col-${i + 1}`);
+      if (!col) return;
+      const name = i === 6 ? 'Chủ nhật' : `Thứ ${i + 2}`;
+      const label = `${name}, ${this.formatListeningTime(seconds)}`;
+      col.title = label;
+      col.setAttribute('aria-label', label);
+      if (i === today) col.setAttribute('aria-current', 'date');
+      else col.removeAttribute('aria-current');
+      col.style.setProperty('--bar-height', `${seconds * 100 / maximum}%`);
+    });
   }
 
   // Flush accumulated listening seconds to MySQL
   async flushListeningTime(isBeacon = false) {
     if (this.pendingSyncSeconds <= 0) return;
+    const owner = this.statsUser;
     const durationToFlush = this.pendingSyncSeconds;
     const track = this.lastActiveTrack || this.currentTrack || (this.tracks ? this.tracks[this.currentTrackIndex] : null);
     if (!track) return;
@@ -1259,11 +1249,11 @@ class MinhDucAudioEngine {
       });
       const resData = await res.json();
       if (!resData || !resData.success) {
-        this.pendingSyncSeconds += durationToFlush;
+        if (this.statsUser === owner) this.pendingSyncSeconds += durationToFlush;
       }
     } catch (err) {
       console.warn('Flush listening time error:', err);
-      this.pendingSyncSeconds += durationToFlush;
+      if (this.statsUser === owner) this.pendingSyncSeconds += durationToFlush;
     }
   }
 
@@ -1288,8 +1278,14 @@ class MinhDucAudioEngine {
     const seekProgEl = document.getElementById('player-seek-progress');
     const seekThumbEl = document.getElementById('player-seek-thumb');
     const seekBufferEl = document.getElementById('player-seek-buffer');
+    const seekControls = document.querySelectorAll('#player-seekbar input, #mobile-drawer-seekbar input');
 
     if (!this.currentTrack) {
+      for (const seekControl of seekControls) {
+        seekControl.disabled = true;
+        seekControl.value = '0';
+        seekControl.removeAttribute('aria-valuetext');
+      }
       this.lastRenderedIntSec = -1;
       this.lastRenderedTotalSec = -1;
       if (curTimeEl) curTimeEl.textContent = '00:00';
@@ -1335,6 +1331,12 @@ class MinhDucAudioEngine {
 
       if (curTimeEl) curTimeEl.textContent = formattedCur;
       if (totTimeEl) totTimeEl.textContent = formattedTot;
+      for (const seekControl of seekControls) {
+        seekControl.disabled = false;
+        seekControl.max = String(totalIntSec);
+        seekControl.value = String(currentIntSec);
+        seekControl.setAttribute('aria-valuetext', `${formattedCur} / ${formattedTot}`);
+      }
 
       const rightCurTime = document.getElementById('right-player-curtime');
       const rightDuration = document.getElementById('right-player-duration');
@@ -1365,9 +1367,7 @@ class MinhDucAudioEngine {
     // Seekbars update smoothly with subsecond resolution (at 250ms)
     if (seekBufferEl) seekBufferEl.style.width = `${bufferedPct}%`;
     if (seekProgEl) seekProgEl.style.width = `${pct}%`;
-    if (seekThumbEl) {
-      seekThumbEl.style.left = `calc(${pct}% - ${(pct / 100) * 18}px)`;
-    }
+    if (seekThumbEl) seekThumbEl.style.left = `${pct}%`;
 
     const rightBufferEl = document.getElementById('right-player-buffer');
     if (rightBufferEl) rightBufferEl.style.width = `${bufferedPct}%`;
@@ -1383,218 +1383,49 @@ class MinhDucAudioEngine {
       mobProgress.style.width = `${pct}%`;
     }
 
-    // Synchronize floating lyrics with current playback time
-    this.syncFloatingLyrics(curSecs);
-
-    // Synchronize right sidebar media player progress & lyrics
-    this.syncRightLyrics(curSecs);
+    this.syncLyrics(curSecs);
   }
 
 
   updateUI() {
-    const titleEl = document.getElementById('footer-track-title');
-    const artistEl = document.getElementById('footer-track-artist');
-    const badgeEl = document.getElementById('footer-track-badge');
-    const badgeWrap = document.getElementById('footer-badge-wrap');
-    const infoWrap = document.getElementById('footer-track-info-wrap');
-    const vinylImg = document.getElementById('footer-vinyl-img');
-    const vinylContainer = document.getElementById('footer-vinyl');
-    const btnPlay = document.getElementById('btn-master-play');
-
-    if (!this.currentTrack) {
-      // Idle state: No track chosen yet
-      this.displayedTrackId = null;
-      if (titleEl) titleEl.textContent = '';
-      if (artistEl) artistEl.textContent = '';
-      if (infoWrap) {
-        infoWrap.classList.add('opacity-0', '-translate-x-2');
-        infoWrap.classList.remove('opacity-100', 'translate-x-0', 'track-info-switching');
-      }
-      if (vinylImg) {
-        vinylImg.src = '';
-        vinylImg.classList.add('opacity-0', 'scale-75');
-        vinylImg.classList.remove('opacity-100', 'scale-100', 'vinyl-img-switching');
-      }
-      if (vinylContainer) {
-        vinylContainer.classList.remove('vinyl-running');
-        vinylContainer.classList.add('vinyl-paused');
-      }
-      if (badgeWrap) {
-        badgeWrap.classList.add('opacity-0');
-        badgeWrap.classList.remove('opacity-100');
-      }
-      if (btnPlay) {
-        const isLight = document.documentElement.classList.contains('light');
-        const iconColor = isLight ? 'text-black' : 'text-[#381385]';
-        btnPlay.innerHTML = `<svg class="w-5 h-5 pixel-icon ${iconColor}" fill="none" viewBox="0 0 16 16"><polygon fill="currentColor" points="4,2 14,8 4,14"></polygon></svg>`;
-      }
-      const heroPlayBtn = document.getElementById('hero-play-btn');
-      if (heroPlayBtn) {
-        const heroSpan = document.getElementById('hero-play-text') || heroPlayBtn.querySelector('span');
-        const heroSvg = heroPlayBtn.querySelector('svg');
-        if (heroSpan) heroSpan.textContent = 'phát ngay';
-        if (heroSvg) {
-          heroSvg.innerHTML = '<polygon fill="currentColor" points="4,2 14,8 4,14"></polygon>';
-        }
-      }
-      const eqBars = document.querySelectorAll('.eq-bar-anim');
-      eqBars.forEach((bar, idx) => {
-        bar.style.height = `${(idx % 3 + 1) * 4}px`;
-      });
-      this.updateTimelineUI();
-      this.updateRightMediaPlayer();
-      this.updateMobilePlayerUI();
-      return;
-    }
-
     const track = this.currentTrack;
-    const coverUrl = track.cover || track.cover_url || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg');
-    const badgeText = track.badge || track.format || "YT AUDIO 320k";
-
-    // Check track identity for transition animation
-    const currentTrackId = track.id || track.youtube_id || track.title;
-    if (this.displayedTrackId !== currentTrackId) {
-      const isFirstEntrance = (this.displayedTrackId === null);
-      this.displayedTrackId = currentTrackId;
-
-      if (isFirstEntrance) {
-        // First selection entrance: smoothly fade and scale in
-        if (titleEl) titleEl.textContent = track.title;
-        if (artistEl) artistEl.textContent = track.artist;
-        if (badgeEl) badgeEl.textContent = badgeText;
-        if (vinylImg && coverUrl) vinylImg.src = coverUrl;
-
-        requestAnimationFrame(() => {
-          if (infoWrap) {
-            infoWrap.classList.remove('opacity-0', '-translate-x-2', 'track-info-switching');
-            infoWrap.classList.add('opacity-100', 'translate-x-0');
-          }
-          if (vinylImg) {
-            vinylImg.classList.remove('opacity-0', 'scale-75', 'vinyl-img-switching');
-            vinylImg.classList.add('opacity-100', 'scale-100');
-          }
-          if (badgeWrap) {
-            badgeWrap.classList.remove('opacity-0');
-            badgeWrap.classList.add('opacity-100');
-          }
-        });
-      } else {
-        // Track switching transition: crossfade exit -> update -> smooth enter
-        if (!this.isTransitioningTrack) {
-          this.isTransitioningTrack = true;
-          if (infoWrap) infoWrap.classList.add('track-info-switching');
-          if (vinylImg) vinylImg.classList.add('vinyl-img-switching');
-
-          setTimeout(() => {
-            if (titleEl) titleEl.textContent = track.title;
-            if (artistEl) artistEl.textContent = track.artist;
-            if (badgeEl) badgeEl.textContent = badgeText;
-            if (vinylImg && coverUrl) vinylImg.src = coverUrl;
-
-            requestAnimationFrame(() => {
-              if (infoWrap) {
-                infoWrap.classList.remove('opacity-0', '-translate-x-2', 'track-info-switching');
-                infoWrap.classList.add('opacity-100', 'translate-x-0');
-              }
-              if (vinylImg) {
-                vinylImg.classList.remove('opacity-0', 'scale-75', 'vinyl-img-switching');
-                vinylImg.classList.add('opacity-100', 'scale-100');
-              }
-              if (badgeWrap) {
-                badgeWrap.classList.remove('opacity-0');
-                badgeWrap.classList.add('opacity-100');
-              }
-              if (this.isFloatingLyricsOpen && this.currentTrack) {
-                this.loadTrackLyrics(this.currentTrack);
-              }
-              this.isTransitioningTrack = false;
-            });
-          }, 160);
-        }
-      }
-    } else {
-      // Same track: update badge text if needed
-      if (badgeEl) badgeEl.textContent = badgeText;
-      if (infoWrap && infoWrap.classList.contains('opacity-0')) {
-        infoWrap.classList.remove('opacity-0', '-translate-x-2');
-        infoWrap.classList.add('opacity-100', 'translate-x-0');
-      }
-      if (vinylImg && vinylImg.classList.contains('opacity-0')) {
-        vinylImg.classList.remove('opacity-0', 'scale-75');
-        vinylImg.classList.add('opacity-100', 'scale-100');
-      }
-      if (badgeWrap && badgeWrap.classList.contains('opacity-0')) {
-        badgeWrap.classList.remove('opacity-0');
-        badgeWrap.classList.add('opacity-100');
+    const playing = Boolean(track && this.isPlaying);
+    const title = document.getElementById('footer-track-title');
+    const artist = document.getElementById('footer-track-artist');
+    const albumArt = document.getElementById('footer-vinyl-img');
+    const vinyl = document.getElementById('footer-vinyl');
+    const badgeWrap = document.getElementById('footer-badge-wrap');
+    const source = document.getElementById('footer-track-badge');
+    const quality = document.getElementById('footer-track-quality');
+    const trackKey = track && (track.id || track.youtube_id || track.title);
+    if (this.displayedTrackId !== trackKey) {
+      this.displayedTrackId = trackKey;
+      if (title) title.textContent = track?.title || 'Chưa chọn bài hát';
+      if (artist) artist.textContent = track?.artist || '';
+      if (albumArt) {
+        const cover = track?.cover || track?.cover_url || (track?.youtube_id ? `https://i.ytimg.com/vi/${track.youtube_id}/hqdefault.jpg` : '');
+        albumArt.hidden = !cover;
+        if (cover) albumArt.src = cover;
+        else albumArt.removeAttribute('src');
       }
     }
+    vinyl?.classList.toggle('vinyl-running', playing);
+    vinyl?.classList.toggle('vinyl-paused', !playing);
+    if (badgeWrap) badgeWrap.hidden = !track;
+    if (source) source.textContent = this.currentSource === 'youtube' ? 'YouTube' : 'Audio';
+    if (quality) quality.textContent = this.currentSource === 'audio' && track?.codec ? ' · ' + track.codec : '';
 
-    // Vinyl spinning state (1/3 slow spin)
-    if (vinylContainer) {
-      if (this.isPlaying) {
-        vinylContainer.classList.remove('vinyl-paused');
-        vinylContainer.classList.add('vinyl-running');
-      } else {
-        vinylContainer.classList.remove('vinyl-running');
-        vinylContainer.classList.add('vinyl-paused');
-      }
+    for (const button of document.querySelectorAll('#app-player-footer .play-toggle')) {
+      button.dataset.playing = String(playing);
+      button.title = playing ? 'Tạm dừng' : 'Phát';
+      button.setAttribute('aria-label', button.title);
     }
-
-    // Play/Pause master button in footer
-    const btnPlayEl = document.getElementById('btn-master-play');
-    if (btnPlayEl) {
-      const isLight = document.documentElement.classList.contains('light');
-      const iconColor = isLight ? 'text-black' : 'text-[#381385]';
-      if (this.isPlaying) {
-        btnPlayEl.innerHTML = `<svg class="w-5 h-5 pixel-icon ${iconColor}" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="12" width="3" x="3" y="2"></rect><rect fill="currentColor" height="12" width="3" x="10" y="2"></rect></svg>`;
-      } else {
-        btnPlayEl.innerHTML = `<svg class="w-5 h-5 pixel-icon ${iconColor}" fill="none" viewBox="0 0 16 16"><polygon fill="currentColor" points="4,2 14,8 4,14"></polygon></svg>`;
-      }
-    }
-
-    // Hero section play button sync
-    const heroPlayBtn = document.getElementById('hero-play-btn');
-    if (heroPlayBtn) {
-      const heroSpan = document.getElementById('hero-play-text') || heroPlayBtn.querySelector('span');
-      const heroSvg = heroPlayBtn.querySelector('svg');
-      if (this.isPlaying) {
-        if (heroSpan) heroSpan.textContent = 'tạm dừng';
-        if (heroSvg) {
-          heroSvg.innerHTML = '<rect fill="currentColor" height="12" width="3" x="3" y="2"></rect><rect fill="currentColor" height="12" width="3" x="10" y="2"></rect>';
-        }
-      } else {
-        if (heroSpan) heroSpan.textContent = 'phát ngay';
-        if (heroSvg) {
-          heroSvg.innerHTML = '<polygon fill="currentColor" points="4,2 14,8 4,14"></polygon>';
-        }
-      }
-    }
-
-    // Equalizer bars animation
-    const eqBars = document.querySelectorAll('.eq-bar-anim');
-    eqBars.forEach((bar, idx) => {
-      if (this.isPlaying) {
-        const heights = [6, 12, 18, 24, 16, 20, 10, 26];
-        const h = heights[(idx + Math.floor(this.currentTime)) % heights.length];
-        bar.style.height = `${h}px`;
-      } else {
-        bar.style.height = `${(idx % 3 + 1) * 6}px`;
-      }
-    });
-
+    this.loadTrackLyrics(track);
+    this.updateFeaturedPlayButton();
     this.updateTimelineUI();
     this.updateControllerFavoriteUI();
     this.updateRightMediaPlayer();
     this.updateMobilePlayerUI();
-
-    // Always fetch lyrics for current track so mobile drawer and right sidebar are in sync
-    if (this.currentTrack) {
-      const trkKey = this.currentTrack.id || this.currentTrack.youtube_id || this.currentTrack.title;
-      if (this.currentLyricsTrackKey !== trkKey) {
-        this.currentLyricsTrackKey = trkKey;
-        this.fetchLyricsForRightPlayer(this.currentTrack);
-      }
-    }
   }
 
   showToast(msg, type = 'info') {
@@ -1602,23 +1433,14 @@ class MinhDucAudioEngine {
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'minhduc-global-toast';
-      toast.className = 'fixed bottom-24 right-6 z-50 px-4 py-2.5 rounded-xl text-xs font-silkscreen shadow-2xl flex items-center gap-2 transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none';
+      toast.setAttribute('role', 'status');
       document.body.appendChild(toast);
     }
-    const bgClass = type === 'success'
-      ? 'bg-emerald-950/90 text-emerald-300 border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.3)]'
-      : type === 'error'
-      ? 'bg-red-950/90 text-red-300 border border-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.3)]'
-      : 'bg-[#181824]/95 text-secondary border border-secondary/50 shadow-[0_0_20px_rgba(84,216,232,0.3)]';
-    toast.className = `fixed bottom-24 right-6 z-50 px-4 py-2.5 rounded-xl text-xs font-silkscreen flex items-center gap-2 transition-all duration-300 transform translate-y-0 opacity-100 ${bgClass}`;
-    toast.innerHTML = `<span>${type === 'success' ? '✔' : type === 'error' ? '✖' : '♥'}</span> <span>${msg}</span>`;
+    toast.dataset.type = type;
+    toast.textContent = msg;
+    toast.hidden = false;
     clearTimeout(this._toastTimeout);
-    this._toastTimeout = setTimeout(() => {
-      if (toast) {
-        toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('translate-y-4', 'opacity-0');
-      }
-    }, 2800);
+    this._toastTimeout = setTimeout(() => { toast.hidden = true; }, 2800);
   }
 
   isTrackFavorite(track) {
@@ -1673,47 +1495,18 @@ class MinhDucAudioEngine {
     const track = this.currentTrack;
     const isFav = track ? this.isTrackFavorite(track) : false;
 
-    const activeSvg = `
-      <svg class="w-4 h-4 pixel-icon fill-current" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="3" width="4" x="2" y="2"></rect>
-        <rect fill="currentColor" height="3" width="4" x="10" y="2"></rect>
-        <rect fill="currentColor" height="4" width="14" x="1" y="4"></rect>
-        <rect fill="currentColor" height="3" width="10" x="3" y="8"></rect>
-        <rect fill="currentColor" height="2" width="6" x="5" y="11"></rect>
-        <rect fill="currentColor" height="2" width="2" x="7" y="13"></rect>
-      </svg>
-    `;
-    const inactiveSvg = `
-      <svg class="w-4 h-4 pixel-icon" fill="none" viewBox="0 0 16 16">
-        <rect fill="currentColor" height="3" width="4" x="2" y="2"></rect>
-        <rect fill="currentColor" height="3" width="4" x="10" y="2"></rect>
-        <rect fill="currentColor" height="4" width="14" x="1" y="4"></rect>
-        <rect fill="currentColor" height="3" width="10" x="3" y="8"></rect>
-        <rect fill="currentColor" height="2" width="6" x="5" y="11"></rect>
-        <rect fill="currentColor" height="2" width="2" x="7" y="13"></rect>
-      </svg>
-    `;
-
-    [btnFav, mobMiniFav, mobDrawerFav].forEach(btn => {
-      if (!btn) return;
-      if (isFav) {
-        btn.classList.remove('text-tertiary', 'text-gray-400', 'text-on-surface-variant');
-        btn.classList.add('text-pink-500', 'drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]');
-        btn.title = 'Đã yêu thích (Nhấn để hủy)';
-        btn.innerHTML = activeSvg;
-      } else {
-        btn.classList.remove('text-pink-500', 'drop-shadow-[0_0_8px_rgba(236,72,153,0.8)]');
-        btn.classList.add('text-tertiary');
-        btn.title = 'Thêm vào yêu thích';
-        btn.innerHTML = inactiveSvg;
-      }
+    const railFav = document.getElementById('right-player-fav-btn');
+    [btnFav, mobMiniFav, mobDrawerFav, railFav].forEach(button => {
+      if (!button) return;
+      button.setAttribute('aria-pressed', String(isFav));
+      button.title = isFav ? 'Bỏ yêu thích' : 'Thêm vào yêu thích';
     });
   }
 
   async toggleCurrentTrackFavorite() {
     const track = this.currentTrack;
     if (!track) {
-      this.showToast('Chưa có bài hát nào đang phát!', 'info');
+      this.showToast('Hãy chọn một bài hát', 'info');
       return;
     }
     const btnFav = document.getElementById('btn-favorite');
@@ -1743,7 +1536,9 @@ class MinhDucAudioEngine {
     this._sleepTimerEndsAt = null;
 
     // Apply persisted initial values
-    this.volume = Math.max(0, Math.min(1, (Number(this.appSettings.volume) || 75) / 100));
+    const savedVolume = Number(this.appSettings.volume);
+    this.volume = Number.isFinite(savedVolume) ? Math.max(0, Math.min(1, savedVolume / 100)) : 0.75;
+    this.renderVolume(Math.round(this.volume * 100));
     this.applyReduceMotion(Boolean(this.appSettings.reduceMotion), true);
 
     const openBtn = document.getElementById('btn-header-settings');
@@ -1756,9 +1551,11 @@ class MinhDucAudioEngine {
       if (!modal) return;
       this.syncSettingsModalUI();
       modal.classList.remove('hidden');
+      closeBtn.focus();
     };
     const closeModal = () => {
       if (modal) modal.classList.add('hidden');
+      openBtn?.focus();
     };
 
     if (openBtn) openBtn.addEventListener('click', openModal);
@@ -1850,6 +1647,7 @@ class MinhDucAudioEngine {
   syncSettingsThemeButtons(theme) {
     document.querySelectorAll('.settings-theme-btn').forEach(btn => {
       const active = btn.getAttribute('data-setting-theme') === theme;
+      btn.setAttribute('aria-pressed', String(active));
       btn.classList.toggle('is-active', active);
       btn.classList.toggle('bg-secondary', active);
       btn.classList.toggle('text-black', active);
@@ -1945,7 +1743,7 @@ class MinhDucAudioEngine {
     const isLight = document.documentElement.classList.contains('light');
     this.syncSettingsThemeButtons(isLight ? 'light' : 'dark');
 
-    const pct = Math.floor((this.volume ?? 0.75) * 100);
+    const pct = Math.round((this.volume ?? 0.75) * 100);
     const slider = document.getElementById('settings-volume-slider');
     const valLabel = document.getElementById('settings-volume-value');
     if (slider) slider.value = String(pct);
@@ -1956,6 +1754,7 @@ class MinhDucAudioEngine {
     if (speedLabel) speedLabel.textContent = `${Number(rate).toFixed(rate % 1 === 0 ? 1 : 2)}×`;
     document.querySelectorAll('.settings-speed-btn').forEach(btn => {
       const active = parseFloat(btn.getAttribute('data-setting-speed')) === rate;
+      btn.setAttribute('aria-pressed', String(active));
       btn.classList.toggle('is-active', active);
       btn.classList.toggle('bg-secondary', active);
       btn.classList.toggle('text-black', active);
@@ -1969,6 +1768,7 @@ class MinhDucAudioEngine {
     const sleepMins = this._sleepTimerMinutes || 0;
     document.querySelectorAll('.settings-sleep-btn').forEach(btn => {
       const active = parseInt(btn.getAttribute('data-setting-sleep') || '0', 10) === sleepMins;
+      btn.setAttribute('aria-pressed', String(active));
       btn.classList.toggle('is-active', active);
       btn.classList.toggle('bg-secondary', active);
       btn.classList.toggle('text-black', active);
@@ -2162,13 +1962,12 @@ class MinhDucAudioEngine {
     }
 
     const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const isPagesDir = window.location.pathname.includes('/pages/');
 
     try {
       if (isLocalhost) {
         this.showToast(`📥 Đang nén file MP3 bài hát "${title}"...`, 'info');
         // Localhost: Use native XAMPP yt-dlp + ffmpeg backend
-        const apiBase = isPagesDir ? '../api/endpoints/' : 'api/endpoints/';
+        const apiBase = 'api/endpoints/';
         const params = new URLSearchParams({
           action: 'prepare',
           title: title,
@@ -2268,17 +2067,17 @@ class MinhDucAudioEngine {
       }
     });
 
-    // Bottom-left track info click to toggle Right Media Player
+    const albumArt = document.getElementById('footer-vinyl-img');
+    albumArt?.addEventListener('error', () => { albumArt.hidden = true; });
+
+    // Use the drawer at all widths where the right player is hidden.
     const footerTrackInfo = document.getElementById('footer-track-info-container');
     if (footerTrackInfo) {
-      footerTrackInfo.addEventListener('click', (e) => {
-        // Prevent toggle if clicking internal buttons/links
-        if (e.target.closest('button') || e.target.closest('a')) return;
-        if (window.innerWidth < 1024 && window.bootstrap) {
+      footerTrackInfo.addEventListener('click', () => {
+        if (window.innerWidth < 1280 && window.bootstrap) {
           const offcanvasEl = document.getElementById('mobile-player-offcanvas');
           if (offcanvasEl) {
             bootstrap.Offcanvas.getOrCreateInstance(offcanvasEl).show();
-            this.updateMobilePlayerUI();
             return;
           }
         }
@@ -2320,79 +2119,41 @@ class MinhDucAudioEngine {
       });
     }
 
-    // Seekbar scrubbing
-    const seekbar = document.getElementById('player-seekbar');
-    if (seekbar) {
-      let isDragging = false;
-      let lastFraction = 0;
-
-      const updateScrubUI = (e) => {
-        const rect = seekbar.getBoundingClientRect();
-        lastFraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const totalDur = (this.duration && this.duration > 0) ? this.duration : 254;
-        this.currentTime = Math.floor(totalDur * lastFraction);
-        this.updateTimelineUI();
-      };
-
-      seekbar.addEventListener('click', (e) => {
-        const rect = seekbar.getBoundingClientRect();
-        const fraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        this.seek(fraction);
-      });
-      
-      seekbar.addEventListener('mousedown', (e) => {
-        isDragging = true;
+    for (const seekbar of document.querySelectorAll('#player-seekbar input, #mobile-drawer-seekbar input')) {
+      seekbar.addEventListener('input', () => {
         this.isSeeking = true;
-        updateScrubUI(e);
+        this.currentTime = seekbar.valueAsNumber;
+        this.updateTimelineUI();
       });
-      window.addEventListener('mousemove', (e) => {
-        if (isDragging) {
-          updateScrubUI(e);
-        }
+      seekbar.addEventListener('change', () => {
+        this.isSeeking = false;
+        if (this.currentTrack && Number(seekbar.max) > 0) this.seek(seekbar.valueAsNumber / (this.duration || this.currentTrack.duration || Number(seekbar.max)));
       });
-      window.addEventListener('mouseup', () => {
-        if (isDragging) {
-          isDragging = false;
-          this.isSeeking = false;
-          this.seek(lastFraction);
-        }
-      });
+      for (const event of ['pointercancel', 'pointerup', 'blur']) {
+        seekbar.addEventListener(event, () => { this.isSeeking = false; });
+      }
     }
 
-    // Shuffle toggle button
-    const btnShuffle = document.getElementById('btn-shuffle');
-    if (btnShuffle) {
-      btnShuffle.addEventListener('click', () => {
+    const shuffleButtons = document.querySelectorAll('#btn-shuffle, #mobile-drawer-shuffle-btn');
+    shuffleButtons.forEach(button => {
+      button.addEventListener('click', () => {
         this.isShuffle = !this.isShuffle;
-        btnShuffle.classList.toggle('text-secondary', this.isShuffle);
-        btnShuffle.classList.toggle('text-on-surface-variant', !this.isShuffle);
-        this.showToast(this.isShuffle ? 'Bật phát ngẫu nhiên / Shuffle ON' : 'Tắt phát ngẫu nhiên / Shuffle OFF');
+        shuffleButtons.forEach(control => control.setAttribute('aria-pressed', String(this.isShuffle)));
+        this.showToast(this.isShuffle ? 'Bật phát ngẫu nhiên' : 'Tắt phát ngẫu nhiên');
       });
-    }
+    });
 
-    // Repeat mode button (off -> all -> one -> off)
     const btnRepeat = document.getElementById('btn-repeat');
     if (btnRepeat) {
       btnRepeat.addEventListener('click', () => {
-        if (this.repeatMode === 'off') {
-          this.repeatMode = 'all';
-          btnRepeat.classList.add('text-secondary');
-          btnRepeat.classList.remove('text-on-surface-variant');
-          btnRepeat.title = 'Lặp lại danh sách / Repeat All';
-          this.showToast('Lặp lại toàn bộ danh sách');
-        } else if (this.repeatMode === 'all') {
-          this.repeatMode = 'one';
-          btnRepeat.classList.add('text-secondary');
-          btnRepeat.classList.remove('text-on-surface-variant');
-          btnRepeat.title = 'Lặp lại 1 bài / Repeat One';
-          this.showToast('Lặp lại bài hát hiện tại');
-        } else {
-          this.repeatMode = 'off';
-          btnRepeat.classList.remove('text-secondary');
-          btnRepeat.classList.add('text-on-surface-variant');
-          btnRepeat.title = 'Lặp lại: Tắt';
-          this.showToast('Tắt lặp lại / Repeat OFF');
-        }
+        const modes = { off: 'all', all: 'one', one: 'off' };
+        const labels = { off: 'Tắt lặp lại', all: 'Lặp lại danh sách', one: 'Lặp lại bài hát hiện tại' };
+        this.repeatMode = modes[this.repeatMode];
+        btnRepeat.dataset.mode = this.repeatMode;
+        btnRepeat.title = labels[this.repeatMode];
+        btnRepeat.setAttribute('aria-label', btnRepeat.title);
+        btnRepeat.setAttribute('aria-pressed', String(this.repeatMode !== 'off'));
+        this.showToast(btnRepeat.title);
       });
     }
 
@@ -2417,35 +2178,21 @@ class MinhDucAudioEngine {
       });
     }
 
-    // Close button inside floating lyrics panel
-    const btnCloseFloatingLyrics = document.getElementById('btn-close-floating-lyrics');
-    if (btnCloseFloatingLyrics) {
-      btnCloseFloatingLyrics.addEventListener('click', () => {
+    document.getElementById('btn-close-floating-lyrics').addEventListener('click', () => this.toggleFloatingLyrics(false));
+    const expand = document.getElementById('btn-expand-lyrics');
+    expand.addEventListener('click', () => this.setLyricsExpanded(expand.getAttribute('aria-expanded') !== 'true'));
+    document.getElementById('floating-lyrics-panel').addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
         this.toggleFloatingLyrics(false);
+      }
+    });
+    document.querySelectorAll('.lyrics-list').forEach(list => {
+      list.addEventListener('click', e => {
+        const line = e.target.closest('button[data-time]');
+        if (line) this.seekToSeconds(Number(line.dataset.time));
       });
-    }
-
-    // Volume bar with click and drag scrubbing
-    const volBar = document.getElementById('player-volume-bar');
-    if (volBar) {
-      let isVolDragging = false;
-      const updateVolFromEvent = (e) => {
-        const rect = volBar.getBoundingClientRect();
-        const fraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        this.setVolume(fraction);
-      };
-      volBar.addEventListener('click', updateVolFromEvent);
-      volBar.addEventListener('mousedown', (e) => {
-        isVolDragging = true;
-        updateVolFromEvent(e);
-      });
-      window.addEventListener('mousemove', (e) => {
-        if (isVolDragging) updateVolFromEvent(e);
-      });
-      window.addEventListener('mouseup', () => {
-        if (isVolDragging) isVolDragging = false;
-      });
-    }
+    });
 
     // Fullscreen toggle (Like pressing F11)
     const btnFullscreen = document.getElementById('btn-fullscreen-toggle');
@@ -2484,7 +2231,8 @@ class MinhDucAudioEngine {
         const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement);
         const iconExpand = document.getElementById('fullscreen-icon-expand');
         const iconCompress = document.getElementById('fullscreen-icon-compress');
-        btnFullscreen.title = isFs ? 'Thoát toàn màn hình / Exit Fullscreen (Esc/F11)' : 'Toàn màn hình / Fullscreen (F11)';
+        btnFullscreen.title = isFs ? 'Thoát toàn màn hình (Esc)' : 'Toàn màn hình (F)';
+        btnFullscreen.setAttribute('aria-label', isFs ? 'Thoát toàn màn hình' : 'Toàn màn hình');
         if (iconExpand && iconCompress) {
           if (isFs) {
             iconExpand.classList.add('hidden');
@@ -2514,14 +2262,6 @@ class MinhDucAudioEngine {
       });
     }
 
-    // Made For You card clicks
-    document.querySelectorAll('.music-card-item').forEach((card) => {
-      card.addEventListener('click', () => {
-        const idx = parseInt(card.getAttribute('data-track-index') || '1', 10);
-        this.playTrack((idx - 1) % this.tracks.length);
-      });
-    });
-
     // Theme Toggle persistence
     const themeBtn = document.getElementById('btn-theme-toggle');
     if (themeBtn) {
@@ -2531,233 +2271,156 @@ class MinhDucAudioEngine {
     }
   }
 
-// 8. Dynamic Search & Category Filters (Real YouTube Music)
+  // Header suggestions and the full search view share one query.
   bindSearch() {
     const globalInput = document.getElementById('global-search-input');
-    const quickDropdown = document.getElementById('search-quick-dropdown');
+    const dropdown = document.getElementById('search-quick-dropdown');
     const viewInput = document.getElementById('view-search-input');
-    const viewSubmit = document.getElementById('btn-view-search-submit');
-    const backHomeBtn = document.getElementById('btn-search-back-home');
-    const sidebarSearchBtn = document.getElementById('sidebar-nav-search');
+    const mobileSearch = document.getElementById('btn-mobile-search-toggle');
+    let quickDebounce, quickRequest;
 
-    let quickDebounce = null;
-    let viewDebounce = null;
+    const closeSuggestions = () => {
+      clearTimeout(quickDebounce);
+      quickRequest?.abort();
+      dropdown.classList.add('hidden');
+    };
+    const openResults = () => {
+      closeSuggestions();
+      viewInput.value = globalInput.value.trim();
+      this.switchView('search');
+      if (viewInput.value) this.performSearch(viewInput.value, 'all');
+      viewInput.focus();
+    };
+    const showNote = text => {
+      const note = document.createElement('p');
+      note.className = 'search-note';
+      note.setAttribute('role', 'status');
+      note.textContent = text;
+      dropdown.replaceChildren(note);
+      dropdown.classList.remove('hidden');
+    };
+    globalInput.addEventListener('input', () => {
+      closeSuggestions();
+      const q = globalInput.value.trim();
+      if (!q) return;
+      quickDebounce = setTimeout(async () => {
+        const request = quickRequest = new AbortController();
+        showNote('Đang tìm trên YouTube Music…');
+        try {
+          const res = await fetch(`api/endpoints/tracks.php?action=search&q=${encodeURIComponent(q)}&limit=6`, { signal: request.signal });
+          const data = await res.json();
+          if (request.signal.aborted) return;
+          if (!res.ok || !data.success) throw new Error('Search failed');
+          if (!data.tracks?.length) return showNote('Không tìm thấy bài hát phù hợp');
 
-    // A. Global Search Bar (Header)
-    const globalSearchBtn = document.getElementById('global-search-btn');
-    if (globalSearchBtn) {
-      globalSearchBtn.addEventListener('click', (e) => {
-        if (e) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
-        const q = globalInput ? globalInput.value.trim() : '';
-        clearTimeout(quickDebounce);
-        if (quickDropdown) quickDropdown.classList.add('hidden');
-        this.searchQuery = q;
-        if (viewInput) viewInput.value = q;
-        this.switchView('search');
-        if (q) {
-          this.performSearch(q, this.currentSearchCategory || 'all');
-        } else if (viewInput) {
-          viewInput.focus();
-        } else if (globalInput) {
-          globalInput.focus();
-        }
-      });
-    }
-
-    if (globalInput) {
-      globalInput.addEventListener('input', () => {
-        clearTimeout(quickDebounce);
-        const q = globalInput.value.trim();
-        if (!q) {
-          if (quickDropdown) quickDropdown.classList.add('hidden');
-          return;
-        }
-
-        quickDebounce = setTimeout(async () => {
-          if (!quickDropdown) return;
-          quickDropdown.innerHTML = '<div class="p-3 text-center text-xs font-silkscreen text-gray-400 flex items-center justify-center gap-2"><span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span> Đang tìm kiếm YouTube Music...</div>';
-          quickDropdown.classList.remove('hidden');
-
-          try {
-            const res = await fetch(`api/endpoints/tracks.php?action=search&q=${encodeURIComponent(q)}&limit=6`);
-            const data = await res.json();
-            if (data.success && data.tracks && data.tracks.length > 0) {
-              quickDropdown.innerHTML = '';
-              data.tracks.forEach(track => {
-                const row = document.createElement('div');
-                row.className = 'flex items-center gap-3 p-2 hover:bg-surface-container-high rounded-lg cursor-pointer transition-colors group select-none';
-                row.innerHTML = `
-                  <img src="${track.cover_url || 'https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg'}" class="w-9 h-9 rounded object-cover shrink-0 border border-white/10">
-                  <div class="flex-1 min-w-0">
-                    <div class="text-xs font-bold text-on-surface group-hover:text-primary transition-colors truncate">${this.escapeHtml(track.title)}</div>
-                    <div class="text-[10px] text-gray-400 truncate">${this.escapeHtml(track.artist)}</div>
-                  </div>
-                  <span class="font-silkscreen text-[7px] text-secondary border border-secondary/40 px-1 py-0.5 rounded shrink-0">YT 320k</span>
-                `;
-                row.addEventListener('click', () => {
-                  this.playTrackDirect(track);
-                  quickDropdown.classList.add('hidden');
-                });
-                quickDropdown.appendChild(row);
-              });
-
-              // Footer row to see full results
-              const seeAll = document.createElement('div');
-              seeAll.className = 'pt-2 mt-1 border-t border-white/10 text-center';
-              seeAll.innerHTML = `<button type="button" class="text-[11px] font-silkscreen text-secondary hover:underline cursor-pointer">Xem tất cả kết quả cho "${this.escapeHtml(q)}" →</button>`;
-              seeAll.addEventListener('click', () => {
-                quickDropdown.classList.add('hidden');
-                this.searchQuery = q;
-                if (viewInput) viewInput.value = q;
-                this.switchView('search');
-                this.performSearch(q, this.currentSearchCategory || 'all');
-              });
-              quickDropdown.appendChild(seeAll);
-            } else {
-              quickDropdown.innerHTML = '<div class="p-3 text-center text-xs font-silkscreen text-gray-400">Không tìm thấy bài hát nào.</div>';
-            }
-          } catch (e) {
-            quickDropdown.innerHTML = '<div class="p-3 text-center text-xs font-silkscreen text-red-400">Lỗi tìm kiếm.</div>';
+          dropdown.replaceChildren();
+          dropdown.scrollTop = 0;
+          for (const track of data.tracks) {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'search-option';
+            row.innerHTML = `
+              <img alt="">
+              <span><strong></strong><small></small></span>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3v18l15-9z"/></svg>`;
+            const img = row.querySelector('img');
+            const fallback = 'assets/images/record.svg';
+            img.onerror = () => { img.onerror = null; img.src = fallback; };
+            img.src = track.cover_url || track.cover || (track.youtube_id ? `https://i.ytimg.com/vi/${track.youtube_id}/hqdefault.jpg` : fallback);
+            const title = track.title || 'Bài hát';
+            const artist = track.artist || 'YouTube Music';
+            row.querySelector('strong').textContent = title;
+            row.querySelector('small').textContent = artist;
+            row.setAttribute('aria-label', `Phát ${title}, ${artist}`);
+            row.addEventListener('click', () => {
+              closeSuggestions();
+              this.playTrackDirect(track);
+            });
+            dropdown.appendChild(row);
           }
-        }, 300);
-      });
-
-      globalInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          clearTimeout(quickDebounce);
-          if (quickDropdown) quickDropdown.classList.add('hidden');
-          const q = globalInput.value.trim();
-          this.searchQuery = q;
-          if (viewInput) viewInput.value = q;
-          this.switchView('search');
-          this.performSearch(q, this.currentSearchCategory || 'all');
-        } else if (e.key === 'Escape') {
-          if (quickDropdown) quickDropdown.classList.add('hidden');
+          const seeAll = document.createElement('button');
+          seeAll.type = 'button';
+          seeAll.className = 'search-all';
+          seeAll.textContent = 'Xem tất cả kết quả';
+          seeAll.addEventListener('click', openResults);
+          dropdown.appendChild(seeAll);
+        } catch (err) {
+          if (!request.signal.aborted) showNote('Không tải được gợi ý tìm kiếm');
         }
-      });
-    }
+      }, 300);
+    });
 
-    // Close dropdown on outside click
-    document.addEventListener('click', (e) => {
-      if (quickDropdown && globalInput && !globalInput.contains(e.target) && !quickDropdown.contains(e.target)) {
-        quickDropdown.classList.add('hidden');
+    document.getElementById('global-search-btn').addEventListener('click', openResults);
+    globalInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing) openResults();
+    });
+    const headerSearch = globalInput.closest('.app-search');
+    headerSearch.addEventListener('keydown', event => {
+      if (dropdown.classList.contains('hidden') || event.isComposing) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const options = [globalInput, ...dropdown.querySelectorAll('button')];
+        const index = options.indexOf(event.target);
+        if (index < 0 || options.length === 1) return;
+        event.preventDefault();
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        options[(index + step + options.length) % options.length].focus();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeSuggestions();
+        globalInput.focus();
       }
     });
-
-    // Global shortcut Ctrl+K or Cmd+K
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
-        e.preventDefault();
-        if (globalInput) {
-          globalInput.focus();
-          globalInput.select();
-        }
-      }
+    document.addEventListener('click', event => {
+      if (!headerSearch.contains(event.target)) closeSuggestions();
+    });
+    headerSearch.addEventListener('focusout', event => {
+      if (event.relatedTarget && !headerSearch.contains(event.relatedTarget)) closeSuggestions();
+    });
+    document.addEventListener('keydown', event => {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      if (!viewInput.offsetWidth && !globalInput.offsetWidth) mobileSearch.click();
+      const input = viewInput.offsetWidth ? viewInput : globalInput;
+      input.focus();
+      input.select();
     });
 
-    // B. View Search Controls
-    if (viewInput) {
-      viewInput.addEventListener('input', () => {
-        clearTimeout(viewDebounce);
-        viewDebounce = setTimeout(() => {
-          this.searchQuery = viewInput.value.trim();
-          this.performSearch(this.searchQuery, this.currentSearchCategory || 'all');
-        }, 350);
-      });
-
-      viewInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          clearTimeout(viewDebounce);
-          this.searchQuery = viewInput.value.trim();
-          this.performSearch(this.searchQuery, this.currentSearchCategory || 'all');
-        }
-      });
-    }
-
-    if (viewSubmit) {
-      viewSubmit.addEventListener('click', () => {
-        if (viewInput) {
-          this.searchQuery = viewInput.value.trim();
-          this.performSearch(this.searchQuery, this.currentSearchCategory || 'all');
-        }
-      });
-    }
-
-    if (backHomeBtn) {
-      backHomeBtn.addEventListener('click', () => {
-        this.switchView('home');
-      });
-    }
-
-    if (sidebarSearchBtn) {
-      sidebarSearchBtn.addEventListener('click', () => {
-        this.switchView('search');
-        if (viewInput) viewInput.focus();
-      });
-    }
-
-    // C. Category Filter Pills
-    document.querySelectorAll('#search-category-pills .search-filter-pill').forEach(pill => {
-      pill.addEventListener('click', () => {
-        const cat = pill.getAttribute('data-category') || 'all';
-        this.currentSearchCategory = cat;
-
-        // Update pills active styling
-        document.querySelectorAll('#search-category-pills .search-filter-pill').forEach(p => {
-          if (p === pill) {
-            p.className = 'search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-secondary text-on-secondary font-bold shadow-[0_0_10px_rgba(84,216,232,0.4)] cursor-pointer';
-          } else {
-            p.className = 'search-filter-pill px-3 py-1.5 rounded-lg text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-400 hover:text-white hover:bg-surface-container-highest cursor-pointer';
-          }
-        });
-
-        this.performSearch(this.searchQuery || '', cat);
-      });
+    const submit = (category = this.currentSearchCategory) => {
+      this.performSearch(viewInput.value.trim(), category);
+    };
+    viewInput.addEventListener('input', () => {
+      clearTimeout(this.viewSearchDebounce);
+      this.viewSearchDebounce = setTimeout(submit, 350);
+    });
+    viewInput.form.addEventListener('submit', event => {
+      event.preventDefault();
+      submit();
+    });
+    document.getElementById('btn-search-back-home').addEventListener('click', () => this.switchView('home'));
+    mobileSearch.addEventListener('click', () => {
+      this.switchView('search');
+      viewInput.focus();
+    });
+    const filters = document.getElementById('search-category-pills');
+    this.bindFilterScroll(filters);
+    filters.addEventListener('click', event => {
+      const pill = event.target.closest('[data-category]');
+      if (pill) submit(pill.dataset.category);
     });
 
-    // D. Add to Playlist Modal Events
+    // Add to playlist modal events
     this.bindAddToPlaylistModal();
-    // Offcanvas Mobile Player Show & Shown Events - Refresh UI & Lyrics instantly
-    const mobPlayerOffcanvas = document.getElementById('mobile-player-offcanvas');
-    if (mobPlayerOffcanvas) {
-      mobPlayerOffcanvas.addEventListener('show.bs.offcanvas', () => {
-        // Temporarily hide floating lyrics pill if visible to prevent layer overlap
-        const flPanel = document.getElementById('floating-lyrics-panel');
-        if (flPanel) flPanel.style.display = 'none';
-
-        this.activeRightLyricIndex = -1;
-        this.updateMobilePlayerUI();
-        const curTrk = this.currentTrack || (this.tracks && this.tracks[this.currentTrackIndex]);
-        if (curTrk) {
-          const k = curTrk.id || curTrk.youtube_id || curTrk.title;
-          if (this.currentLyricsTrackKey !== k || !this.rightLyrics || this.rightLyrics.length === 0) {
-            this.currentLyricsTrackKey = k;
-            this.fetchLyricsForRightPlayer(curTrk);
-          } else {
-            this.renderRightLrcLines();
-            this.syncRightLyrics(this.currentTime || 0);
-          }
-        }
-      });
-
-      mobPlayerOffcanvas.addEventListener('shown.bs.offcanvas', () => {
-        // Reset index so shown event forces an accurate scroll after animation completes
-        this.activeRightLyricIndex = -1;
-        this.syncRightLyrics(this.currentTime || 0);
-      });
-
-      mobPlayerOffcanvas.addEventListener('hide.bs.offcanvas', () => {
-        // Restore floating lyrics pill if it was previously active
-        const flPanel = document.getElementById('floating-lyrics-panel');
-        if (flPanel && this.isFloatingLyricsOpen) {
-          flPanel.style.display = 'flex';
-        }
-      });
-    }
-
+    const drawer = document.getElementById('mobile-player-offcanvas');
+    drawer?.addEventListener('show.bs.offcanvas', () => {
+      document.getElementById('floating-lyrics-panel').hidden = true;
+      this.loadTrackLyrics(this.currentTrack, true);
+      this.updateMobilePlayerUI();
+    });
+    drawer?.addEventListener('shown.bs.offcanvas', () => this.syncLyrics(this.currentTime, true));
+    drawer?.addEventListener('hidden.bs.offcanvas', () => {
+      document.getElementById('floating-lyrics-panel').hidden = !this.isFloatingLyricsOpen;
+      this.syncLyrics(this.currentTime, true);
+    });
 
     // E. Mobile Navigation & Dock Events
     document.querySelectorAll('.mobile-dock-btn').forEach(btn => {
@@ -2807,7 +2470,11 @@ class MinhDucAudioEngine {
       });
     }
 
-    // G. Mobile Player Offcanvas Controls
+    // Mobile player drawer
+    document.getElementById('mobile-drawer-cover').addEventListener('error', e => {
+      e.target.classList.add('hidden');
+      document.getElementById('mobile-drawer-placeholder').classList.remove('hidden');
+    });
     const mobPlayBtn = document.getElementById('mobile-drawer-play-btn');
     if (mobPlayBtn) mobPlayBtn.addEventListener('click', () => this.togglePlay());
 
@@ -2817,266 +2484,111 @@ class MinhDucAudioEngine {
     const mobNextBtn = document.getElementById('mobile-drawer-next-btn');
     if (mobNextBtn) mobNextBtn.addEventListener('click', () => this.next());
 
-    const mobShuffleBtn = document.getElementById('mobile-drawer-shuffle-btn');
-    if (mobShuffleBtn) mobShuffleBtn.addEventListener('click', () => this.toggleShuffle());
-
-    const mobFavBtn = document.getElementById('mobile-drawer-fav-btn');
-    if (mobFavBtn) mobFavBtn.addEventListener('click', () => this.toggleCurrentTrackFavorite());
-
-    const mobSeekbar = document.getElementById('mobile-drawer-seekbar');
-    if (mobSeekbar) {
-      mobSeekbar.addEventListener('click', (e) => {
-        const rect = mobSeekbar.getBoundingClientRect();
-        const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        this.seek(frac);
-      });
-    }
 
   }
 
-  // Perform full search via backend (8 tracks initially + Infinite Scroll strictly matching keyword)
-  async performSearch(query = '', category = 'all') {
-    const grid = document.getElementById('search-results-grid');
-    const queryText = document.getElementById('search-query-text');
-    const countBadge = document.getElementById('search-count-badge');
-    const sentinel = document.getElementById('search-scroll-sentinel');
-    const spinner = document.getElementById('search-sentinel-spinner');
-    const loadMoreBtn = document.getElementById('btn-search-load-more');
+  loadMoreSearchResults() {
+    if (this.isSearchLoading || this.noMoreSearchResults || this.viewSearchDebounce) return;
+    return this.performSearch(this.searchQuery, this.currentSearchCategory, true);
+  }
 
-    this.searchQuery = query;
-    this.currentSearchCategory = category;
-    this.searchOffset = 0;
+  async performSearch(query = '', category = 'all', append = false) {
+    const grid = document.getElementById('search-results-grid');
+    const count = document.getElementById('search-count-badge');
+    const spinner = document.getElementById('search-sentinel-spinner');
+    const more = document.getElementById('btn-search-load-more');
+    const size = 8;
+    const offset = append ? this.searchOffset : 0;
+    const params = new URLSearchParams({ action: 'search', q: query, category, limit: size, offset });
+    const showStatus = (text, action, onClick) => {
+      const note = document.createElement('div');
+      note.className = 'feed-message';
+      note.setAttribute('role', 'status');
+      note.textContent = text;
+      if (action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = action;
+        button.addEventListener('click', onClick);
+        note.appendChild(button);
+      }
+      grid.replaceChildren(note);
+    };
+
+    // A late response or pagination timeout must not change a newer search.
+    clearTimeout(this.viewSearchDebounce);
+    this.viewSearchDebounce = null;
+    this.searchRequest?.abort();
+    const request = this.searchRequest = new AbortController();
     this.isSearchLoading = true;
     this.noMoreSearchResults = false;
-    this.searchSeenIds = new Set();
-
-    if (sentinel) sentinel.classList.remove('hidden');
-    if (spinner) spinner.classList.add('hidden');
-    if (loadMoreBtn) loadMoreBtn.classList.add('hidden');
-
-    if (queryText) {
-      queryText.textContent = query ? `"${query}" [${category.toUpperCase()}]` : `[${category.toUpperCase()}]`;
+    more.classList.add('hidden');
+    spinner.classList.toggle('hidden', !append);
+    if (append) {
+      params.set('exclude', [...this.searchSeenIds].slice(-40).join(','));
+    } else {
+      this.searchQuery = query;
+      this.currentSearchCategory = category;
+      this.searchResults = [];
+      this.searchSeenIds = new Set();
+      document.getElementById('view-search').scrollTop = 0;
+      document.getElementById('global-search-input').value = query;
+      const heading = document.getElementById('search-query-text');
+      for (const pill of document.querySelectorAll('#search-category-pills [data-category]')) {
+        const active = pill.dataset.category === category;
+        pill.setAttribute('aria-pressed', String(active));
+        if (active) {
+          heading.textContent = query ? `Kết quả cho “${query}”` : (category === 'all' ? 'Gợi ý từ YouTube Music' : pill.textContent);
+          pill.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }
+      count.textContent = '';
+      showStatus('Đang tìm trên YouTube Music…');
     }
 
-    if (grid) {
-      grid.innerHTML = `
-        <div class="col-span-full py-12 flex flex-col items-center justify-center gap-3">
-          <div class="w-8 h-8 rounded-full border-2 border-secondary border-t-transparent animate-spin"></div>
-          <span class="font-silkscreen text-xs text-gray-400">Đang tìm kiếm YouTube Music...</span>
-        </div>
-      `;
-    }
-
+    const timeout = setTimeout(() => request.abort(), append ? 8000 : 20000);
     try {
-      const res = await fetch(`api/endpoints/tracks.php?action=search&q=${encodeURIComponent(query)}&category=${encodeURIComponent(category)}&limit=8&offset=0`);
+      const res = await fetch(`api/endpoints/tracks.php?${params}`, { signal: request.signal });
       const data = await res.json();
+      if (request !== this.searchRequest) return;
+      if (!res.ok || !data.success || !Array.isArray(data.tracks)) throw new Error('Search failed');
 
-      this.isSearchLoading = false;
-
-      if (data.success && data.tracks && data.tracks.length > 0) {
-        this.searchResults = data.tracks;
-        data.tracks.forEach(t => {
-          const tid = t.youtube_id || t.id;
-          if (tid) this.searchSeenIds.add(tid);
-        });
-
-        if (countBadge) countBadge.textContent = `${data.tracks.length} BÀI HÁT`;
-        this.renderSearchResults(data.tracks, false);
-
-        this.noMoreSearchResults = (data.has_more === false);
-        if (loadMoreBtn && !this.noMoreSearchResults) {
-          loadMoreBtn.classList.remove('hidden');
-        }
-      } else {
-        this.searchResults = [];
-        this.noMoreSearchResults = true;
-        if (grid) {
-          grid.innerHTML = `
-            <div class="col-span-full py-12 text-center">
-              <p class="font-silkscreen text-xs text-gray-400 mb-2">Không tìm thấy bài hát nào cho từ khóa "${this.escapeHtml(query)}".</p>
-              <button type="button" class="px-3 py-1.5 rounded bg-surface-container-high text-xs text-secondary font-silkscreen cursor-pointer" onclick="minhDucPlayer.performSearch('', 'all')">
-                Khám phá nhạc thịnh hành
-              </button>
-            </div>
-          `;
-        }
-        if (countBadge) countBadge.textContent = '0 BÀI HÁT';
-      }
-    } catch (err) {
-      this.isSearchLoading = false;
-      if (grid) {
-        grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs font-silkscreen text-red-400">Lỗi kết nối máy chủ khi tìm kiếm!</div>`;
-      }
-    }
-  }
-
-  // Infinite Scroll: Load more search results strictly for the current keyword
-  async loadMoreSearchResults() {
-    if (this.isSearchLoading || this.noMoreSearchResults) return;
-    this.isSearchLoading = true;
-
-    // Safety timeout: release loading flag after 8s so user is never stuck
-    const timeoutId = setTimeout(() => {
-      if (this.isSearchLoading) {
-        this.isSearchLoading = false;
-        const sp = document.getElementById('search-sentinel-spinner');
-        if (sp) sp.classList.add('hidden');
-        const btn = document.getElementById('btn-search-load-more');
-        if (btn && !this.noMoreSearchResults) btn.classList.remove('hidden');
-      }
-    }, 8000);
-
-    const sentinel = document.getElementById('search-scroll-sentinel');
-    const spinner = document.getElementById('search-sentinel-spinner');
-    const loadMoreBtn = document.getElementById('btn-search-load-more');
-    const sentinelText = document.getElementById('search-sentinel-text');
-    const countBadge = document.getElementById('search-count-badge');
-
-    if (loadMoreBtn) loadMoreBtn.classList.add('hidden');
-    if (spinner) spinner.classList.remove('hidden');
-    if (sentinel) sentinel.classList.remove('hidden');
-
-    this.searchOffset += 8;
-    const excludeList = Array.from(this.searchSeenIds || []).slice(-40).join(',');
-
-    try {
-      const res = await fetch(`api/endpoints/tracks.php?action=search&q=${encodeURIComponent(this.searchQuery || '')}&category=${encodeURIComponent(this.currentSearchCategory || 'all')}&limit=8&offset=${this.searchOffset}&exclude=${encodeURIComponent(excludeList)}`);
-      const data = await res.json();
-
-      clearTimeout(timeoutId);
-      this.isSearchLoading = false;
-      if (spinner) spinner.classList.add('hidden');
-
-      if (data.success && data.tracks && data.tracks.length > 0) {
-        // Strict 2-layer deduplication against searchSeenIds
-        const uniqueTracks = data.tracks.filter(t => {
-          const tid = t.youtube_id || t.id;
-          if (!tid || (this.searchSeenIds && this.searchSeenIds.has(tid))) return false;
-          if (this.searchSeenIds) this.searchSeenIds.add(tid);
-          return true;
-        });
-
-        if (uniqueTracks.length > 0) {
-          this.searchResults = (this.searchResults || []).concat(uniqueTracks);
-          if (countBadge) countBadge.textContent = `${this.searchResults.length} BÀI HÁT`;
-          this.renderSearchResults(uniqueTracks, true);
-        }
-
-        if (data.has_more === false) {
-          this.noMoreSearchResults = true;
-          if (sentinelText) sentinelText.textContent = 'Đã tải hết toàn bộ kết quả phù hợp!';
-          if (spinner) spinner.classList.remove('hidden');
-          setTimeout(() => { if (spinner) spinner.classList.add('hidden'); }, 3000);
-        } else if (loadMoreBtn) {
-          loadMoreBtn.classList.remove('hidden');
-        }
-      } else {
-        this.noMoreSearchResults = true;
-        if (sentinelText) sentinelText.textContent = 'Đã tải hết toàn bộ kết quả phù hợp!';
-        if (spinner) spinner.classList.remove('hidden');
-        setTimeout(() => { if (spinner) spinner.classList.add('hidden'); }, 3000);
-      }
-    } catch (err) {
-      clearTimeout(timeoutId);
-      this.isSearchLoading = false;
-      if (spinner) spinner.classList.add('hidden');
-      if (loadMoreBtn && !this.noMoreSearchResults) loadMoreBtn.classList.remove('hidden');
-    }
-  }
-
-  // Render search result cards
-  renderSearchResults(tracks, append = false) {
-    const grid = document.getElementById('search-results-grid');
-    if (!grid) return;
-    if (!append) grid.innerHTML = '';
-
-    tracks.forEach((track, idx) => {
-      const tid = track.youtube_id || track.id;
-      if (tid && this.searchSeenIds) this.searchSeenIds.add(tid);
-
-      const card = document.createElement('div');
-      card.className = 'music-card-item group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-secondary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_25px_rgba(84,216,232,0.15)] cursor-pointer select-none';
-
-      const coverImg = track.cover_url || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg');
-      const duration = track.duration_str || (track.duration ? gmdate_min_sec(track.duration) : '03:40');
-
-      card.innerHTML = `
-        <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5">
-          <img alt="${this.escapeHtml(track.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="${coverImg}">
-          <div class="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-black/90 font-mono text-[9px] font-semibold text-secondary border border-secondary/60 rounded shadow">
-            ${track.format || 'YT 320k'}
-          </div>
-          <div class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-black/85 font-mono text-[8px] text-gray-300 rounded">
-            ${duration}
-          </div>
-          <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-            <button type="button" class="btn-card-play w-10 h-10 bg-secondary text-black flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform hover:brightness-110" title="Phát ngay">
-              <svg class="w-5 h-5 ml-0.5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-            </button>
-          </div>
-        </div>
-        <div class="flex flex-col min-w-0">
-          <h3 class="text-xs sm:text-sm font-semibold text-white tracking-wide truncate group-hover:text-secondary transition-colors mb-0.5" title="${this.escapeHtml(track.title)}">
-            ${this.escapeHtml(track.title)}
-          </h3>
-          <p class="text-[11px] text-gray-400 truncate mb-2" title="${this.escapeHtml(track.artist)}">
-            ${this.escapeHtml(track.artist)}
-          </p>
-          <div class="flex items-center justify-between pt-1.5 border-t border-white/5">
-            <span class="font-mono text-[9px] text-secondary bg-secondary/10 px-1.5 py-0.5 rounded border border-secondary/30 font-semibold">YOUTUBE</span>
-            <div class="flex items-center gap-1">
-              <!-- Nút Tải bài hát -->
-              <button type="button" class="btn-card-download p-1 text-gray-400 hover:text-[#54d8e8] rounded transition-colors" title="Tải bài hát này về máy (MP3)">
-                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-              </button>
-              <!-- Nút Thêm vào Playlist -->
-              <button type="button" class="btn-card-add-pl p-1 text-gray-400 hover:text-white rounded transition-colors" title="Thêm vào Playlist">
-                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-              </button>
-              <!-- Nút Yêu thích -->
-              <button type="button" class="btn-card-fav p-1 text-gray-400 hover:text-red-400 rounded transition-colors" title="Yêu thích">
-                <svg class="w-3.5 h-3.5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Click card or play button plays directly
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.btn-card-add-pl') || e.target.closest('.btn-card-fav') || e.target.closest('.btn-card-download')) return;
-        this.playTrackDirect(track);
+      const tracks = data.tracks.filter(track => {
+        const id = track.youtube_id || track.id;
+        if (id && this.searchSeenIds.has(id)) return false;
+        if (id) this.searchSeenIds.add(id);
+        return true;
       });
-
-      // Bind Download
-      const dlBtn = card.querySelector('.btn-card-download');
-      if (dlBtn) {
-        dlBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.downloadTrack(track, dlBtn);
+      this.searchOffset = offset + data.tracks.length;
+      this.searchResults.push(...tracks);
+      this.noMoreSearchResults = !tracks.length || data.has_more === false;
+      count.textContent = `${this.searchResults.length} bài hát`;
+      if (!this.searchResults.length) {
+        showStatus('Không tìm thấy bài hát phù hợp', 'Xem nhạc thịnh hành', () => {
+          document.getElementById('view-search-input').value = '';
+          this.performSearch('', 'vpop');
         });
+      } else {
+        if (!append) grid.replaceChildren();
+        for (const track of tracks) grid.appendChild(this.createYtMusicCard(track, true));
       }
-
-      // Bind Add to Playlist
-      const addPlBtn = card.querySelector('.btn-card-add-pl');
-      if (addPlBtn) {
-        addPlBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.openAddToPlaylistModal(track);
-        });
+      more.textContent = 'Xem thêm bài hát';
+    } catch (err) {
+      if (request !== this.searchRequest) return;
+      if (append) {
+        more.textContent = 'Tải lại các bài tiếp theo';
+      } else {
+        this.noMoreSearchResults = true;
+        showStatus('Không tải được kết quả tìm kiếm', 'Thử lại', () => this.performSearch(query, category));
       }
-
-      // Bind Favorite
-      const favBtn = card.querySelector('.btn-card-fav');
-      if (favBtn) {
-        favBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          await this.toggleFavorite(track, favBtn);
-        });
+    } finally {
+      clearTimeout(timeout);
+      if (request === this.searchRequest) {
+        this.isSearchLoading = false;
+        spinner.classList.add('hidden');
+        more.classList.toggle('hidden', this.noMoreSearchResults);
       }
-
-      grid.appendChild(card);
-    });
+    }
   }
 
   // Play any track directly (YouTube or DB) - 100% Guaranteed sync with audio & UI
@@ -3088,6 +2600,7 @@ class MinhDucAudioEngine {
     }
 
     const formattedTrack = {
+      albumQuery: track.albumQuery,
       id: track.id || ('yt_' + (track.youtube_id || Math.random().toString(36).substr(2, 9))),
       title: track.title,
       artist: track.artist || 'YouTube Music',
@@ -3193,120 +2706,130 @@ class MinhDucAudioEngine {
     }
   }
 
-  // ─── Floating Synced Lyrics (Single-Line Karaoke Pill) ────────────────────
-
-  toggleFloatingLyrics(forceState = null) {
+  // The compact bar, side panel and mobile drawer share a single lyric timeline.
+  toggleFloatingLyrics(open = !this.isFloatingLyricsOpen) {
     const panel = document.getElementById('floating-lyrics-panel');
-    const btn = document.getElementById('btn-footer-lyrics');
-    const dot = document.getElementById('lyrics-indicator-dot');
-    const mobLyricsBtn = document.getElementById('mobile-mini-lyrics-btn');
-    const mobLyricsDot = document.getElementById('mobile-mini-lyrics-dot');
-    if (!panel) return;
-
-    if (forceState !== null) {
-      this.isFloatingLyricsOpen = forceState;
-    } else {
-      this.isFloatingLyricsOpen = !this.isFloatingLyricsOpen;
+    const buttons = document.querySelectorAll('[aria-controls="floating-lyrics-panel"]');
+    this.isFloatingLyricsOpen = open;
+    if (!open && panel.contains(document.activeElement)) {
+      [...buttons].find(button => button.offsetWidth)?.focus({ preventScroll: true });
     }
-
-    if (this.isFloatingLyricsOpen) {
-      panel.classList.remove('translate-y-4', 'opacity-0', 'pointer-events-none');
-      panel.classList.add('translate-y-0', 'opacity-100', 'pointer-events-auto');
-
-      if (btn) {
-        btn.classList.add('text-secondary', 'drop-shadow-[0_0_8px_rgba(84,216,232,0.8)]');
-        btn.classList.remove('text-on-surface-variant');
-      }
-      if (dot) dot.classList.remove('hidden');
-
-      if (mobLyricsBtn) {
-        mobLyricsBtn.classList.add('text-secondary', 'drop-shadow-[0_0_8px_rgba(84,216,232,0.8)]');
-      }
-      if (mobLyricsDot) mobLyricsDot.classList.remove('hidden');
-
-      if (this.currentTrack) {
-        this.loadTrackLyrics(this.currentTrack);
-      } else {
-        this.setFloatingLyricsText('Chưa chọn bài hát nào để hiển thị lời.');
-      }
-    } else {
-      panel.classList.remove('translate-y-0', 'opacity-100', 'pointer-events-auto');
-      panel.classList.add('translate-y-4', 'opacity-0', 'pointer-events-none');
-
-      if (btn) {
-        btn.classList.remove('text-secondary', 'drop-shadow-[0_0_8px_rgba(84,216,232,0.8)]');
-        btn.classList.add('text-on-surface-variant');
-      }
-      if (dot) dot.classList.add('hidden');
-
-      if (mobLyricsBtn) {
-        mobLyricsBtn.classList.remove('text-secondary', 'drop-shadow-[0_0_8px_rgba(84,216,232,0.8)]');
-      }
-      if (mobLyricsDot) mobLyricsDot.classList.add('hidden');
-    }
+    panel.hidden = !open;
+    buttons.forEach(button => {
+      button.setAttribute('aria-pressed', String(open));
+      button.querySelector('.lyrics-dot')?.classList.toggle('hidden', !open);
+    });
+    if (!open) this.setLyricsExpanded(false);
+    else this.loadTrackLyrics(this.currentTrack, true);
   }
 
-  setFloatingLyricsText(text, isAnimated = true) {
-    const lineEl = document.getElementById('floating-lyrics-single-line');
-    if (!lineEl) return;
-    if (!isAnimated || lineEl.textContent === text) {
-      lineEl.textContent = text;
-      return;
-    }
-    lineEl.classList.add('opacity-0', 'scale-95');
-    setTimeout(() => {
-      lineEl.textContent = text;
-      lineEl.classList.remove('opacity-0', 'scale-95');
-      lineEl.classList.add('opacity-100', 'scale-100');
-    }, 120);
+  setLyricsExpanded(expand) {
+    const toggle = document.getElementById('btn-expand-lyrics');
+    const list = document.getElementById('floating-lyrics-list');
+    list.hidden = !expand;
+    toggle.setAttribute('aria-expanded', String(expand));
+    toggle.title = toggle.disabled ? '' : expand ? 'Thu gọn lời bài hát' : 'Xem toàn bộ lời bài hát';
+    if (expand) this.syncLyrics(this.currentTime, true);
   }
 
-  async loadTrackLyrics(track) {
-    if (!track) return;
-    const trackId = track.id || track.db_id || track.youtube_id || track.title;
-    if (this.currentLyricsTrackId === trackId && this.currentLyrics && this.currentLyrics.length > 0) {
-      this.syncFloatingLyrics(this.currentTime || 0);
+  async loadTrackLyrics(track, retry = false) {
+    const key = track && JSON.stringify([track.id, track.db_id, track.youtube_id, track.title, track.artist]);
+    if (key === this.currentLyricsTrackKey && !(retry && this.lyricsFailed)) return;
+    this.lyricsRequest?.abort();
+    this.currentLyricsTrackKey = key;
+    this.lyricsFailed = false;
+    if (!track) {
+      this.renderLyrics([], 'Chọn một bài hát để xem lời');
       return;
     }
 
-    this.currentLyricsTrackId = trackId;
-    this.currentLyrics = [];
-    this.activeLyricIndex = -1;
-
-    this.setFloatingLyricsText('Đang đồng bộ lời bài hát từ Musixmatch & LRCLIB...', false);
+    this.renderLyrics([], 'Đang tải lời bài hát…');
+    const request = new AbortController();
+    this.lyricsRequest = request;
+    const params = new URLSearchParams({
+      id: track.db_id || track.id || 0,
+      title: track.title || '',
+      artist: track.artist || '',
+      duration: track.duration || 0
+    });
 
     try {
-      const qTitle = encodeURIComponent(track.title || '');
-      const qArtist = encodeURIComponent(track.artist || '');
-      const qId = track.db_id || (typeof track.id === 'number' ? track.id : 0);
-      const qDur = track.duration || 0;
+      const response = await fetch(`api/endpoints/lyrics.php?${params}`, { signal: request.signal });
+      if (!response.ok) throw new Error('Lyrics unavailable');
+      const data = await response.json();
+      if (request.signal.aborted) return;
 
-      const res = await this.safeFetchJson(`api/endpoints/lyrics.php?title=${qTitle}&artist=${qArtist}&id=${qId}&duration=${qDur}`);
-      if (!res || !res.success || !res.lyrics) {
-        this.currentLyrics = [{ time: 0, text: track.title || 'YouTube Music' }];
-        this.setFloatingLyricsText(track.title || 'YouTube Music');
-        return;
-      }
-
-      const rawLyrics = res.lyrics;
-      let parsedLines = this.parseLrcString(rawLyrics);
-      const isOldFiller = parsedLines.some(l => l.text.includes('Âm thanh mở đầu') || l.text.includes('MinhDucEar - Trải nghiệm'));
-      if (isOldFiller) {
-        parsedLines = [{ time: 0, text: track.title || parsedLines[0]?.text || '' }];
-      }
-
-      if (parsedLines && parsedLines.length > 0) {
-        this.currentLyrics = parsedLines;
-        this.syncFloatingLyrics(this.currentTime || 0);
+      const raw = data?.success && typeof data.lyrics === 'string' ? data.lyrics.trim() : '';
+      const lines = this.parseLrcString(raw);
+      // Older database records also store the title alone at 00:00 on a miss.
+      const titleOnly = lines.length === 1 && lines[0].time === 0 &&
+        [track.title, data.title].some(title => title?.trim() === lines[0].text);
+      const filler = lines.some(({ text }) => text.includes('Âm thanh mở đầu') || text.includes('MinhDucEar - Trải nghiệm'));
+      if (!raw || data.source === 'single_title' || titleOnly || filler) {
+        this.renderLyrics([], 'Bài hát này chưa có lời');
+      } else if (lines.length) {
+        this.renderLyrics(lines);
       } else {
-        this.currentLyrics = [{ time: 0, text: track.title || 'YouTube Music' }];
-        this.setFloatingLyricsText(track.title || 'YouTube Music');
+        const paragraphs = raw.split('\n').map(s => s.trim()).filter(Boolean);
+        this.renderLyrics(paragraphs.map(text => ({ text })), 'Xem lời bài hát');
       }
-    } catch (err) {
-      this.currentLyrics = [{ time: 0, text: track.title || 'YouTube Music' }];
-      this.setFloatingLyricsText(track.title || 'YouTube Music');
+    } catch (error) {
+      if (request.signal.aborted) return;
+      this.lyricsFailed = true;
+      this.renderLyrics([], 'Không tải được lời bài hát');
     }
   }
+
+  renderLyrics(lines, message = 'Nhạc dạo') {
+    this.currentLyrics = lines;
+    this.activeLyricIndex = -1;
+    const toggle = document.getElementById('btn-expand-lyrics');
+    toggle.disabled = !lines.length;
+    document.getElementById('floating-lyrics-single-line').textContent = message;
+    this.setLyricsExpanded(false);
+    const synced = Number.isFinite(lines[0]?.time);
+    const content = document.createDocumentFragment();
+    for (const { time, text } of lines) {
+      const line = document.createElement(synced ? 'button' : 'p');
+      if (synced) {
+        line.type = 'button';
+        line.dataset.time = time;
+        line.title = 'Tua đến ' + (time ? gmdate_min_sec(time) : '00:00');
+      }
+      line.className = 'right-lyric-line';
+      line.dir = 'auto';
+      line.textContent = text;
+      content.append(line);
+    }
+    for (const list of document.querySelectorAll('.lyrics-list')) {
+      if (lines.length) list.replaceChildren(content.cloneNode(true));
+      else list.textContent = message;
+      list.scrollTop = 0;
+    }
+    this.syncLyrics(this.currentTime, true);
+  }
+
+  syncLyrics(seconds, recenter = false) {
+    if (!Number.isFinite(this.currentLyrics[0]?.time)) return;
+    // Keep the existing 350 ms lead so the text appears just before the vocal.
+    const now = (Number(seconds) || 0) + 0.35;
+    const index = this.currentLyrics.findLastIndex(line => line.time <= now);
+    if (!recenter && index === this.activeLyricIndex) return;
+    this.activeLyricIndex = index;
+    const caption = document.getElementById('floating-lyrics-single-line');
+    caption.textContent = this.currentLyrics[index]?.text || 'Nhạc dạo';
+    caption.scrollTop = 0;
+    const instant = recenter || this.appSettings?.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const list of document.querySelectorAll('.lyrics-list')) {
+      list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      const active = list.children[index];
+      active?.setAttribute('aria-current', 'true');
+      if (!list.clientHeight) continue;
+      const top = active ? active.offsetTop - (list.clientHeight - active.offsetHeight) / 2 : 0;
+      list.scrollTo({ top, behavior: instant ? 'auto' : 'smooth' });
+    }
+  }
+
 
   parseLrcString(lrcString) {
     if (!lrcString) return [];
@@ -3341,38 +2864,6 @@ class MinhDucAudioEngine {
     }
 
     return lines.sort((a, b) => a.time - b.time);
-  }
-
-  syncFloatingLyrics(currentTime) {
-    if (!this.isFloatingLyricsOpen || !this.currentLyrics || this.currentLyrics.length === 0) return;
-
-    // Anticipation offset (+0.35s) so the lyric line activates synchronously with the vocal onset
-    const syncTime = (typeof currentTime === 'number') ? currentTime + 0.35 : 0.35;
-
-    let newIndex = -1;
-    for (let i = this.currentLyrics.length - 1; i >= 0; i--) {
-      if (syncTime >= this.currentLyrics[i].time) {
-        newIndex = i;
-        break;
-      }
-    }
-
-    if (newIndex === -1) {
-      if (this.activeLyricIndex !== -2) {
-        this.activeLyricIndex = -2;
-        const introText = this.currentTrack ? `♪ ${this.currentTrack.title} - ${this.currentTrack.artist || 'YouTube Music'} ♪` : '♪ [Dạo nhạc...] ♪';
-        this.setFloatingLyricsText(introText);
-      }
-      return;
-    }
-
-    if (newIndex === this.activeLyricIndex) return;
-    this.activeLyricIndex = newIndex;
-
-    const currentLine = this.currentLyrics[newIndex];
-    if (currentLine && currentLine.text) {
-      this.setFloatingLyricsText(currentLine.text);
-    }
   }
 
   seekToSeconds(seconds) {
@@ -3422,6 +2913,8 @@ class MinhDucAudioEngine {
         mediaPlayer.classList.remove('hidden');
         mediaPlayer.classList.add('flex');
         this.updateRightMediaPlayer();
+        this.loadTrackLyrics(this.currentTrack, true);
+        this.syncLyrics(this.currentTime, true);
       } else {
         mediaPlayer.classList.add('hidden');
         mediaPlayer.classList.remove('flex');
@@ -3454,26 +2947,17 @@ class MinhDucAudioEngine {
       if (gradientEl) gradientEl.classList.add('hidden');
       if (miniVinyl) miniVinyl.classList.add('hidden');
       if (titleEl) {
-        titleEl.textContent = 'CHƯA PHÁT BÀI HÁT';
+        titleEl.textContent = 'Chưa chọn bài hát';
         titleEl.title = 'Chưa phát bài hát';
       }
-      if (artistEl) artistEl.textContent = 'Minh Đức Ear';
-      if (badgeEl) badgeEl.textContent = 'STANDBY';
+      if (artistEl) artistEl.textContent = 'MinhDucEar';
+      if (badgeEl) badgeEl.textContent = '';
       if (favBtn) {
         favBtn.classList.remove('text-red-500');
         favBtn.classList.add('text-tertiary');
       }
       if (playIcon) {
         playIcon.innerHTML = `<polygon points="6,4 20,12 6,20" fill="currentColor"></polygon>`;
-      }
-      const lyricsContainer = document.getElementById('right-player-lyrics-container');
-      if (lyricsContainer && !lyricsContainer.querySelector('.right-lyrics-line')) {
-        lyricsContainer.innerHTML = `
-          <div class="py-12 text-center flex flex-col items-center justify-center gap-2 text-outline font-silkscreen text-[9px] opacity-70">
-            <span class="text-secondary text-base">🎵</span>
-            <span>Chưa phát bài hát nào</span>
-          </div>
-        `;
       }
       return;
     }
@@ -3484,7 +2968,7 @@ class MinhDucAudioEngine {
     if (coverImg) coverImg.classList.remove('hidden');
 
     const coverUrl = track.cover || track.cover_url || (track.youtube_id ? `https://i.ytimg.com/vi/${track.youtube_id}/hqdefault.jpg` : 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400');
-    const badgeText = track.badge || track.format || "YT AUDIO 320k";
+    const badgeText = this.currentSource === 'youtube' ? 'YouTube' : (track.codec || 'Audio');
 
     if (coverImg && coverUrl && coverImg.src !== coverUrl) {
       coverImg.src = coverUrl;
@@ -3514,267 +2998,29 @@ class MinhDucAudioEngine {
       }
     }
 
-    // Check if we need to fetch lyrics for this track
-    const trackKey = track.id || track.youtube_id || track.title;
-    if (this.currentLyricsTrackKey !== trackKey) {
-      this.currentLyricsTrackKey = trackKey;
-      this.fetchLyricsForRightPlayer(track);
-    }
   }
 
   updateMobilePlayerUI() {
-    const coverImg = document.getElementById('mobile-drawer-cover');
-    const placeholderEl = document.getElementById('mobile-drawer-placeholder');
-    const gradientEl = document.getElementById('mobile-drawer-gradient');
-    const titleEl = document.getElementById('mobile-drawer-title');
-    const artistEl = document.getElementById('mobile-drawer-artist');
-    const badgeEl = document.getElementById('mobile-drawer-badge');
-    const favBtn = document.getElementById('mobile-drawer-fav-btn');
-    const playIcon = document.getElementById('mobile-drawer-play-icon');
-
     const track = this.currentTrack;
-    if (!track) {
-      if (coverImg) {
-        coverImg.src = '';
-        coverImg.classList.add('hidden');
-      }
-      if (placeholderEl) placeholderEl.classList.remove('hidden');
-      if (gradientEl) gradientEl.classList.add('hidden');
-      if (titleEl) titleEl.textContent = 'Chưa chọn bài hát';
-      if (artistEl) artistEl.textContent = 'Minh Đức Ear';
-      if (badgeEl) badgeEl.textContent = 'STANDBY';
-      if (favBtn) {
-        favBtn.classList.remove('text-red-500');
-        favBtn.classList.add('text-tertiary');
-      }
-      if (playIcon) {
-        playIcon.innerHTML = `<polygon fill="currentColor" points="4,2 14,8 4,14"></polygon>`;
-      }
-      const lyricsContainer = document.getElementById('mobile-drawer-lyrics-container');
-      if (lyricsContainer && !lyricsContainer.querySelector('.right-lyrics-line')) {
-        lyricsContainer.innerHTML = `
-          <div class="py-12 text-center flex flex-col items-center justify-center gap-2 text-outline font-silkscreen text-[9px] opacity-70">
-            <span class="text-secondary text-base">🎵</span>
-            <span>Chưa phát bài hát nào</span>
-          </div>
-        `;
-      }
-      return;
+    const cover = document.getElementById('mobile-drawer-cover');
+    const placeholder = document.getElementById('mobile-drawer-placeholder');
+    const src = track?.cover || track?.cover_url || (track?.youtube_id ? `https://i.ytimg.com/vi/${track.youtube_id}/hqdefault.jpg` : '');
+    if (src !== (cover.getAttribute('src') || '')) {
+      cover.classList.toggle('hidden', !src);
+      placeholder.classList.toggle('hidden', !!src);
+      if (src) cover.src = src;
+      else cover.removeAttribute('src');
     }
-
-    if (placeholderEl) placeholderEl.classList.add('hidden');
-    if (gradientEl) gradientEl.classList.remove('hidden');
-    if (coverImg) coverImg.classList.remove('hidden');
-
-    const coverUrl = track.cover || track.cover_url || (track.youtube_id ? `https://i.ytimg.com/vi/${track.youtube_id}/hqdefault.jpg` : '');
-    const badgeText = track.badge || track.format || 'YT AUDIO 320k';
-
-    if (coverImg && coverUrl && coverImg.src !== coverUrl) {
-      coverImg.src = coverUrl;
-    }
-    if (titleEl) titleEl.textContent = track.title || 'Đang phát bài hát';
-    if (artistEl) artistEl.textContent = track.artist || 'Minh Đức Ear';
-    if (badgeEl) badgeEl.textContent = badgeText;
-
-    if (favBtn) {
-      const isFav = this.isTrackFavorite(track);
-      favBtn.classList.toggle('text-red-500', isFav);
-      favBtn.classList.toggle('text-tertiary', !isFav);
-    }
-
-    if (playIcon) {
-      if (this.isPlaying) {
-        playIcon.innerHTML = `<rect fill="currentColor" height="12" width="3" x="3" y="2"></rect><rect fill="currentColor" height="12" width="3" x="10" y="2"></rect>`;
-      } else {
-        playIcon.innerHTML = `<polygon fill="currentColor" points="4,2 14,8 4,14"></polygon>`;
-      }
-    }
-  }
-
-  // ─── Right Media Player Lyrics Fetcher ─────────────────────────────────────
-  async fetchLyricsForRightPlayer(track) {
-    if (!track) return;
-    const container = document.getElementById('right-player-lyrics-container');
-    const statusEl = document.getElementById('right-player-lyrics-status');
-    if (!container) return;
-
-    this.rightLyrics = [];
-    this.activeRightLyricIndex = -1;
-
-    container.innerHTML = `
-      <div class="py-8 text-center flex flex-col items-center justify-center gap-2 text-gray-500 font-silkscreen text-[9px]">
-        <span class="animate-spin text-secondary text-base">⏳</span>
-        <span>Đang tải lời bài hát...</span>
-      </div>
-    `;
-
-    try {
-      const params = new URLSearchParams();
-      if (track.db_id || track.id) params.append('id', track.db_id || track.id);
-      if (track.title) params.append('title', track.title);
-      if (track.artist) params.append('artist', track.artist);
-
-      const res = await fetch(`api/endpoints/lyrics.php?${params.toString()}`);
-      const data = await res.json();
-
-      if (data && data.success && data.lyrics) {
-        const rawLyrics = data.lyrics;
-        let parsedLines = this.parseLrcString(rawLyrics);
-
-        const isOldFiller = parsedLines.some(l => l.text.includes('Âm thanh mở đầu') || l.text.includes('MinhDucEar - Trải nghiệm'));
-        if (isOldFiller) {
-          parsedLines = [{ time: 0, text: track.title || parsedLines[0]?.text || '' }];
-        }
-
-        if (parsedLines && parsedLines.length > 0) {
-          this.rightLyrics = parsedLines;
-          if (statusEl) {
-            statusEl.textContent = '';
-            statusEl.style.display = 'none';
-          }
-          this.renderRightLrcLines();
-          this.syncRightLyrics(this.currentTime || 0);
-        } else {
-          if (statusEl) {
-            statusEl.textContent = '';
-            statusEl.style.display = 'none';
-          }
-          const paragraphs = rawLyrics.split('\n').filter(l => l.trim() !== '');
-          if (paragraphs.length > 0) {
-            container.innerHTML = `
-              <div class="space-y-2 py-2 px-1 text-gray-300 font-silkscreen text-xs leading-relaxed text-center">
-                ${paragraphs.map(line => `<p class="hover:text-white transition-colors py-0.5">${this.escapeHtml(line)}</p>`).join('')}
-              </div>
-            `;
-          } else {
-            this.rightLyrics = [{ time: 0, text: track.title || 'YouTube Music' }];
-            this.renderRightLrcLines();
-            this.syncRightLyrics(this.currentTime || 0);
-          }
-        }
-      } else {
-        if (statusEl) {
-          statusEl.textContent = '';
-          statusEl.style.display = 'none';
-        }
-        // Songs without lyrics: display only 1 line with the track title
-        this.rightLyrics = [{ time: 0, text: track.title || 'YouTube Music' }];
-        this.renderRightLrcLines();
-        this.syncRightLyrics(this.currentTime || 0);
-      }
-    } catch (err) {
-      if (statusEl) {
-        statusEl.textContent = '';
-        statusEl.style.display = 'none';
-      }
-      // Fallback: display only 1 line with track title
-      this.rightLyrics = [{ time: 0, text: track.title || 'YouTube Music' }];
-      this.renderRightLrcLines();
-      this.syncRightLyrics(this.currentTime || 0);
-    }
-  }
-
-  renderRightLrcLines() {
-
-    const mobContainer = document.getElementById('mobile-drawer-lyrics-container');
-    if (mobContainer) {
-      if (!this.rightLyrics || this.rightLyrics.length === 0) {
-        mobContainer.innerHTML = '<div class="py-8 text-center text-gray-500 font-silkscreen text-[9px]">Không có nội dung lời bài hát.</div>';
-      } else {
-        mobContainer.innerHTML = this.rightLyrics.map((item, idx) => `
-          <p class="right-lyric-line mobile-lyric-line select-none cursor-pointer text-xs sm:text-sm py-1.5 px-3 rounded-xl transition-all"
-             data-index="${idx}"
-             data-time="${item.time}">
-            ${this.escapeHtml(item.text)}
-          </p>
-        `).join('');
-
-        mobContainer.querySelectorAll('.mobile-lyric-line').forEach(el => {
-          el.addEventListener('click', () => {
-            const time = parseFloat(el.dataset.time);
-            if (!isNaN(time)) {
-              this.seekToSeconds(time);
-            }
-          });
-        });
-      }
-    }
-
-    const container = document.getElementById('right-player-lyrics-container');
-    if (!container) return;
-
-    if (!this.rightLyrics || this.rightLyrics.length === 0) {
-      container.innerHTML = `
-        <div class="py-8 text-center text-gray-500 font-silkscreen text-[9px]">Không có nội dung lời bài hát.</div>
-      `;
-      return;
-    }
-
-    container.innerHTML = this.rightLyrics.map((item, idx) => `
-      <p class="right-lyric-line select-none cursor-pointer"
-         data-index="${idx}"
-         data-time="${item.time}">
-        ${this.escapeHtml(item.text)}
-      </p>
-    `).join('');
-
-    container.querySelectorAll('.right-lyric-line').forEach(el => {
-      el.addEventListener('click', () => {
-        const time = parseFloat(el.dataset.time);
-        if (!isNaN(time)) {
-          this.seekToSeconds(time);
-        }
-      });
-    });
-  }
-
-  syncRightLyrics(currentTime) {
-    if (!this.rightLyrics || this.rightLyrics.length === 0) return;
-    const container = document.getElementById('right-player-lyrics-container');
-    const mobContainer = document.getElementById('mobile-drawer-lyrics-container');
-    if (!container && !mobContainer) return;
-
-    // Anticipation offset (+0.35s) so the active line scrolls and highlights in sync with vocal onset
-    const syncTime = (typeof currentTime === 'number') ? currentTime + 0.35 : 0.35;
-
-    let newIndex = -1;
-    for (let i = this.rightLyrics.length - 1; i >= 0; i--) {
-      if (syncTime >= this.rightLyrics[i].time) {
-        newIndex = i;
-        break;
-      }
-    }
-
-    if (newIndex === this.activeRightLyricIndex) return;
-    this.activeRightLyricIndex = newIndex;
-
-    const highlightLines = (box) => {
-      if (!box) return;
-      const lines = box.querySelectorAll('.right-lyric-line');
-      if (newIndex === -1) {
-        lines.forEach(lineEl => lineEl.classList.remove('active-lyric'));
-        box.scrollTo({ top: 0, behavior: 'smooth' });
-        return;
-      }
-      const boxRect = box.getBoundingClientRect();
-      const parentHeight = box.clientHeight;
-
-      lines.forEach((lineEl, idx) => {
-        const isActive = (idx === newIndex);
-        lineEl.classList.toggle('active-lyric', isActive);
-
-        if (isActive) {
-          const lineRect = lineEl.getBoundingClientRect();
-          const relativeLineTop = (lineRect.top - boxRect.top) + box.scrollTop;
-          const lineHeight = lineEl.clientHeight;
-          const targetScroll = relativeLineTop - (parentHeight / 2) + (lineHeight / 2);
-          box.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
-        }
-      });
-    };
-
-    highlightLines(container);
-    highlightLines(mobContainer);
+    document.getElementById('mobile-drawer-title').textContent = track?.title || 'Chưa chọn bài hát';
+    document.getElementById('mobile-drawer-artist').textContent = track?.artist || 'MinhDucEar';
+    document.getElementById('mobile-drawer-badge').textContent = !track ? '' : this.currentSource === 'youtube' ? 'YouTube' : (track.codec || 'Audio');
+    const playing = track && this.isPlaying;
+    const play = document.getElementById('mobile-drawer-play-btn');
+    play.title = playing ? 'Tạm dừng' : 'Phát';
+    play.setAttribute('aria-label', play.title);
+    document.getElementById('mobile-drawer-play-icon').innerHTML = playing
+      ? '<path d="M3 2h3v12H3zm7 0h3v12h-3z"/>'
+      : '<polygon points="4,2 14,8 4,14"/>';
   }
 
   openAddToPlaylistModal(track) {
@@ -4132,11 +3378,6 @@ class MinhDucAudioEngine {
         if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
       };
       brandLogo.addEventListener('click', goHome);
-      brandLogo.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          goHome(e);
-        }
-      });
     }
 
     const navHome = document.getElementById('nav-btn-home');
@@ -4210,9 +3451,8 @@ class MinhDucAudioEngine {
       card.addEventListener('click', () => {
         const query = card.getAttribute('data-explore-query') || '';
         if (query) {
+          document.getElementById('view-search-input').value = query;
           this.switchView('search');
-          const viewInput = document.getElementById('view-search-input');
-          if (viewInput) viewInput.value = query;
           this.performSearch(query, 'all');
         }
       });
@@ -4223,9 +3463,8 @@ class MinhDucAudioEngine {
       btn.addEventListener('click', () => {
         const artist = btn.getAttribute('data-artist') || '';
         if (artist) {
+          document.getElementById('view-search-input').value = artist;
           this.switchView('search');
-          const viewInput = document.getElementById('view-search-input');
-          if (viewInput) viewInput.value = artist;
           this.performSearch(artist, 'all');
         }
       });
@@ -4386,15 +3625,6 @@ class MinhDucAudioEngine {
       account: document.getElementById('view-account')
     };
 
-    const navItems = {
-      home: document.getElementById('nav-btn-home'),
-      explore: document.getElementById('sidebar-nav-explore'),
-      search: document.getElementById('sidebar-nav-search'),
-      favorites: document.getElementById('sidebar-nav-favorites'),
-      history: document.getElementById('sidebar-nav-history'),
-      albums: document.getElementById('sidebar-nav-albums')
-    };
-
     // 1. Hide all views
     Object.values(views).forEach(v => {
       if (v) v.classList.add('hidden');
@@ -4422,34 +3652,11 @@ class MinhDucAudioEngine {
     });
 
 
-    // 2. Reset styling on all sidebar navigation buttons
-    Object.entries(navItems).forEach(([key, nav]) => {
-      if (!nav) return;
-      nav.classList.remove(
-        'bg-primary-container', 'text-on-primary', 'font-bold',
-        'shadow-[0_0_12px_rgba(167,139,250,0.3)]', 'pixel-btn'
-      );
-      nav.classList.add(
-        'text-on-surface-variant', 'hover:bg-surface-container-high',
-        'hover:text-on-surface', 'font-medium'
-      );
+    const active = viewName === 'album_detail' ? (this.isShowingPlaylistDetail ? null : 'albums') : viewName;
+    document.querySelectorAll('.library [data-view]').forEach(item => {
+      if (item.dataset.view === active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
     });
-
-    // 3. Highlight selected button (or parent section)
-    const effectiveNavKey = (viewName === 'album_detail' && !this.isShowingPlaylistDetail)
-      ? 'albums'
-      : (viewName === 'album_detail' ? null : viewName);
-    if (effectiveNavKey && navItems[effectiveNavKey]) {
-      const activeNav = navItems[effectiveNavKey];
-      activeNav.classList.remove(
-        'text-on-surface-variant', 'hover:bg-surface-container-high',
-        'hover:text-on-surface', 'font-medium'
-      );
-      activeNav.classList.add(
-        'bg-primary-container', 'text-on-primary', 'font-bold',
-        'shadow-[0_0_12px_rgba(167,139,250,0.3)]', 'pixel-btn'
-      );
-    }
 
     // 4. Show selected view and load its data
     if (views[viewName]) {
@@ -4514,7 +3721,7 @@ class MinhDucAudioEngine {
           const tid = t.youtube_id || t.id;
           if (tid) this.exploreSeenIds.add(tid);
         });
-        if (badge) badge.textContent = `${data.tracks.length} BÀI HÁT ĐỀ XUẤT`;
+        if (badge) badge.textContent = `${data.tracks.length} bài hát`;
         container.innerHTML = '';
         this.renderExploreCards(data.tracks, false);
       } else {
@@ -4566,7 +3773,7 @@ class MinhDucAudioEngine {
 
         if (uniqueTracks.length > 0) {
           this.exploreTracksList = (this.exploreTracksList || []).concat(uniqueTracks);
-          if (badge) badge.textContent = `${this.exploreTracksList.length} BÀI HÁT ĐỀ XUẤT`;
+          if (badge) badge.textContent = `${this.exploreTracksList.length} bài hát`;
           this.renderExploreCards(uniqueTracks, true);
         }
       }
@@ -4586,72 +3793,7 @@ class MinhDucAudioEngine {
     tracks.forEach(track => {
       const tid = track.youtube_id || track.id;
       if (tid && this.exploreSeenIds) this.exploreSeenIds.add(tid);
-      const card = document.createElement('div');
-      card.className = 'music-card-item group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-secondary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_8px_25px_rgba(84,216,232,0.15)] cursor-pointer select-none';
-      const coverImg = track.cover_url || track.cover || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg');
-      const duration = track.duration_str || (track.duration ? gmdate_min_sec(track.duration) : '03:45');
-
-      card.innerHTML = `
-        <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5">
-          <img alt="${this.escapeHtml(track.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="${coverImg}">
-          <div class="absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-black/90 font-mono text-[9px] font-semibold text-secondary border border-secondary/60 rounded shadow">
-            ${track.format || 'YT 320k'}
-          </div>
-          <div class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-black/85 font-mono text-[8px] text-gray-300 rounded">
-            ${duration}
-          </div>
-          <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-            <button type="button" class="btn-card-play w-10 h-10 bg-secondary text-black flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform hover:brightness-110" title="Phát ngay">
-              <svg class="w-5 h-5 ml-0.5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-            </button>
-          </div>
-        </div>
-        <div class="flex flex-col min-w-0">
-          <h4 class="text-xs sm:text-sm font-semibold text-white tracking-wide truncate group-hover:text-secondary transition-colors mb-0.5" title="${this.escapeHtml(track.title)}">
-            ${this.escapeHtml(track.title)}
-          </h4>
-          <p class="text-[11px] text-gray-400 truncate mb-2" title="${this.escapeHtml(track.artist)}">
-            ${this.escapeHtml(track.artist)}
-          </p>
-          <div class="flex items-center justify-between pt-1.5 border-t border-white/5">
-            <span class="font-mono text-[8px] text-secondary bg-secondary/10 px-1.5 py-0.5 rounded border border-secondary/30 font-semibold">EXPLORE</span>
-            <div class="flex items-center gap-1">
-              <button type="button" class="btn-card-download p-1 text-gray-400 hover:text-[#54d8e8] rounded transition-colors" title="Tải bài hát này về máy (MP3)">
-                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-              </button>
-              <button type="button" class="btn-card-add-pl p-1 text-gray-400 hover:text-white rounded transition-colors" title="Thêm vào Playlist">
-                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-              </button>
-              <button type="button" class="btn-card-fav p-1 text-gray-400 hover:text-red-400 rounded transition-colors" title="Yêu thích">
-                <svg class="w-3.5 h-3.5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.btn-card-add-pl') || e.target.closest('.btn-card-fav') || e.target.closest('.btn-card-download')) return;
-        this.playTrackDirect(track);
-      });
-
-      const addPlBtn = card.querySelector('.btn-card-add-pl');
-      if (addPlBtn) {
-        addPlBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.openAddToPlaylistModal(track);
-        });
-      }
-
-      const favBtn = card.querySelector('.btn-card-fav');
-      if (favBtn) {
-        favBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          this.toggleFavorite(track, favBtn);
-        });
-      }
-
-      container.appendChild(card);
+      container.appendChild(this.createYtMusicCard(track, true));
     });
   }
 
@@ -4677,7 +3819,7 @@ class MinhDucAudioEngine {
         btnSongs.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 font-normal';
       }
 
-      if (titleEl) titleEl.textContent = 'ALBUM YÊU THÍCH / FAVORITE ALBUMS';
+      if (titleEl) titleEl.textContent = 'Album yêu thích';
       if (descEl) descEl.textContent = 'Kho lưu trữ những Album bạn đã đánh dấu trái tim yêu thích';
 
       if (playAllBtn) playAllBtn.classList.add('hidden');
@@ -4694,7 +3836,7 @@ class MinhDucAudioEngine {
         btnAlbums.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 font-normal';
       }
 
-      if (titleEl) titleEl.textContent = 'BÀI HÁT YÊU THÍCH / FAVORITES';
+      if (titleEl) titleEl.textContent = 'Yêu thích';
       if (descEl) descEl.textContent = 'Kho lưu trữ những bài hát bạn đã đánh dấu trái tim yêu thích';
 
       if (playAllBtn) playAllBtn.classList.remove('hidden');
@@ -4835,7 +3977,7 @@ class MinhDucAudioEngine {
     if (albumsContainer) albumsContainer.classList.add('hidden');
     if (container) container.classList.remove('hidden');
     if (playAllBtn) playAllBtn.classList.remove('hidden');
-    if (titleEl) titleEl.textContent = 'BÀI HÁT YÊU THÍCH / FAVORITES';
+    if (titleEl) titleEl.textContent = 'Yêu thích';
     if (descEl) descEl.textContent = 'Kho lưu trữ những bài hát bạn đã đánh dấu trái tim yêu thích';
 
     if (!container) return;
@@ -5080,8 +4222,7 @@ class MinhDucAudioEngine {
 
     // 5. Send explicit deletion request to server (PHP MySQL / Vercel API)
     try {
-      const isPagesDir = window.location.pathname.includes('/pages/');
-      const apiUrl = (isPagesDir ? '../' : '') + `api/endpoints/playlists.php?action=favorite_remove&user_id=${encodeURIComponent(uidParam)}&track_id=${encodeURIComponent(trId)}&youtube_id=${encodeURIComponent(ytId)}&title=${encodeURIComponent(title)}`;
+      const apiUrl = `api/endpoints/playlists.php?action=favorite_remove&user_id=${encodeURIComponent(uidParam)}&track_id=${encodeURIComponent(trId)}&youtube_id=${encodeURIComponent(ytId)}&title=${encodeURIComponent(title)}`;
       await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -5394,8 +4535,7 @@ class MinhDucAudioEngine {
 
     // 2. Delete from Backend (PHP MySQL / Vercel API)
     try {
-      const isPagesDir = window.location.pathname.includes('/pages/');
-      const apiUrl = (isPagesDir ? '../' : '') + `api/endpoints/tracks.php?action=history_clear&user_id=${encodeURIComponent(uidParam)}`;
+      const apiUrl = `api/endpoints/tracks.php?action=history_clear&user_id=${encodeURIComponent(uidParam)}`;
       await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -5863,8 +5003,7 @@ class MinhDucAudioEngine {
 
     // Fetch tracks for this playlist
     try {
-      const isPagesDir = window.location.pathname.includes('/pages/');
-      const apiUrl = (isPagesDir ? '../' : '') + `api/endpoints/playlists.php?action=playlist_tracks&id=${playlist.id}`;
+      const apiUrl = `api/endpoints/playlists.php?action=playlist_tracks&id=${playlist.id}`;
       let tracks = [];
       try {
         const res = await fetch(apiUrl);
@@ -5877,7 +5016,7 @@ class MinhDucAudioEngine {
       // Fallback for Vercel / serverless environment
       if (tracks.length === 0) {
         try {
-          const fbUrl = (isPagesDir ? '../' : '') + `api/tracks?action=album_tracks&query=${encodeURIComponent(plName)}`;
+          const fbUrl = `api/tracks?action=album_tracks&query=${encodeURIComponent(plName)}`;
           const fbRes = await fetch(fbUrl);
           const fbData = await fbRes.json();
           if (fbData && fbData.success && Array.isArray(fbData.tracks) && fbData.tracks.length > 0) {
@@ -5908,13 +5047,13 @@ class MinhDucAudioEngine {
   }
 
   highlightActiveSidebarPlaylist(activeId) {
-    const links = document.querySelectorAll('#sidebar-playlists-container a, #mobile-sidebar-playlists a');
+    const links = document.querySelectorAll('.library [data-playlist-id]');
     links.forEach(link => {
       const pId = link.getAttribute('data-playlist-id');
       if (activeId !== null && activeId !== undefined && String(pId) === String(activeId)) {
-        link.classList.add('bg-surface-container-high', 'text-on-surface', 'ring-1', 'ring-secondary/40');
+        link.setAttribute('aria-current', 'page');
       } else {
-        link.classList.remove('bg-surface-container-high', 'text-on-surface', 'ring-1', 'ring-secondary/40');
+        link.removeAttribute('aria-current');
       }
     });
   }
@@ -6008,7 +5147,7 @@ class MinhDucAudioEngine {
       if (idx > -1) {
         favAlbums.splice(idx, 1);
         isNowFav = false;
-        this.showToast('Đã xóa album khỏi Yêu thích!', 'info');
+        this.showToast('Đã bỏ lưu album', 'info');
       } else {
         favAlbums.unshift({
           id: album.id || '',
@@ -6021,7 +5160,7 @@ class MinhDucAudioEngine {
           tag: album.tag || 'HI-RES'
         });
         isNowFav = true;
-        this.showToast('Đã lưu album vào Yêu thích!', 'success');
+        this.showToast('Đã lưu album vào Yêu thích', 'success');
       }
       localStorage.setItem(key, JSON.stringify(favAlbums));
 
@@ -6044,6 +5183,7 @@ class MinhDucAudioEngine {
 
       // Update UI if on album detail page
       this.updateAlbumFavoriteUI(album);
+      this.updateFeaturedSaveButton();
 
       // If buttonEl is passed
       if (buttonEl) {
@@ -6081,12 +5221,12 @@ class MinhDucAudioEngine {
       const isFav = this.isAlbumFavorited(album);
       if (isFav) {
         favIcon.textContent = '♥';
-        favText.textContent = 'ĐÃ YÊU THÍCH';
+        favText.textContent = 'Đã yêu thích';
         favBtn.classList.add('bg-pink-600/30', 'text-pink-300', 'border-pink-400');
         favBtn.classList.remove('text-pink-400');
       } else {
         favIcon.textContent = '♡';
-        favText.textContent = 'YÊU THÍCH ALBUM';
+        favText.textContent = 'Yêu thích album';
         favBtn.classList.remove('bg-pink-600/30', 'text-pink-300', 'border-pink-400');
         favBtn.classList.add('text-pink-400');
       }
@@ -6096,19 +5236,19 @@ class MinhDucAudioEngine {
   // Play album tracks directly
   async playAlbumDirect(query) {
     if (!query) return;
-    this.showInpageAlert(`Đang tải bài hát từ Album: "${query}"...`, 'success');
+    this.showToast('Đang tải album…');
     try {
       const res = await fetch(`api/endpoints/tracks.php?action=album_tracks&query=${encodeURIComponent(query)}&limit=12`);
       const data = await res.json();
       if (data.success && data.tracks && data.tracks.length > 0) {
-        this.queue = data.tracks;
+        this.queue = data.tracks.map(track => ({ ...track, albumQuery: query }));
         this.queueIndex = 0;
-        this.playTrackDirect(data.tracks[0]);
+        this.playTrackDirect(this.queue[0]);
       } else {
-        alert('Không thể tải bài hát trong album này!');
+        this.showToast('Không tải được bài hát trong album', 'error');
       }
     } catch (e) {
-      alert('Lỗi kết nối khi tải album!');
+      this.showToast('Không kết nối được với máy chủ', 'error');
     }
   }
   // Toggle favorite helper for cards & rows (MySQL + LocalStorage Sync)
@@ -6270,7 +5410,7 @@ class MinhDucAudioEngine {
     this.updateControllerFavoriteUI();
 
     // 5. User feedback
-    this.showToast(isFavResult ? 'Đã thêm vào bài hát yêu thích ♥' : 'Đã xóa khỏi danh sách yêu thích');
+    this.showToast(isFavResult ? 'Đã thêm vào Yêu thích' : 'Đã xóa khỏi danh sách yêu thích');
 
     // 6. If favorites view is currently open, refresh it
     const viewFav = document.getElementById('view-favorites');
@@ -6282,29 +5422,25 @@ class MinhDucAudioEngine {
   }
 
 
-    showInpageAlert(msg, type = 'error') {
-    const box = document.getElementById('inpage-account-alert');
+  showAuthMessage(id, msg, type) {
+    const box = document.getElementById(id);
     if (!box) return;
-    box.className = type === 'success'
-      ? 'mb-4 p-3 rounded-lg text-xs font-silkscreen border bg-emerald-950/70 text-emerald-300 border-emerald-800/80 shadow-md'
-      : 'mb-4 p-3 rounded-lg text-xs font-silkscreen border bg-red-950/70 text-red-300 border-red-800/80 shadow-md';
+    box.dataset.type = type;
     box.textContent = msg;
     box.classList.remove('hidden');
+    box.scrollIntoView({ block: 'nearest' });
+  }
+
+  showInpageAlert(msg, type = 'error') {
+    this.showAuthMessage('inpage-account-alert', msg, type);
   }
 
   clearInpageAlert() {
-    const box = document.getElementById('inpage-account-alert');
-    if (box) box.classList.add('hidden');
+    document.getElementById('inpage-account-alert')?.classList.add('hidden');
   }
 
   showGoogleModalAlert(msg, type = 'error') {
-    const box = document.getElementById('google-modal-alert');
-    if (!box) return;
-    box.className = type === 'success'
-      ? 'mb-3 p-2.5 rounded text-xs font-silkscreen border bg-emerald-950/70 text-emerald-300 border-emerald-800/80 shadow-md'
-      : 'mb-3 p-2.5 rounded text-xs font-silkscreen border bg-red-950/70 text-red-300 border-red-800/80 shadow-md';
-    box.textContent = msg;
-    box.classList.remove('hidden');
+    this.showAuthMessage('google-modal-alert', msg, type);
   }
 
   renderInpageAccountView() {
@@ -6324,9 +5460,9 @@ class MinhDucAudioEngine {
       const googlePill = document.getElementById('inpage-google-pill');
 
       if (nameEl) nameEl.textContent = this.currentUser.display_name || this.currentUser.username;
-      if (roleEl) roleEl.textContent = this.currentUser.role || 'AUDIOPHILE';
+      if (roleEl) roleEl.textContent = this.currentUser.role || 'Tài khoản';
       if (emailEl) emailEl.textContent = this.currentUser.email || 'Chưa cập nhật email';
-      if (avatarEl) avatarEl.src = this.currentUser.google_picture || this.currentUser.avatar_url || 'assets/images/avatars/default.png';
+      if (avatarEl) avatarEl.src = this.currentUser.google_picture || this.currentUser.avatar_url || 'assets/images/avatar.svg';
 
       // Inputs
       const inputName = document.getElementById('inpage-input-display-name');
@@ -6446,8 +5582,7 @@ class MinhDucAudioEngine {
         let createdServerId = null;
 
         try {
-          const isPagesDir = window.location.pathname.includes('/pages/');
-          const apiUrl = (isPagesDir ? '../' : '') + 'api/endpoints/playlists.php?action=playlist_create';
+          const apiUrl = 'api/endpoints/playlists.php?action=playlist_create';
           const res = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -6529,18 +5664,9 @@ class MinhDucAudioEngine {
       btnManage.addEventListener('click', () => {
         this.isPlaylistEditMode = !this.isPlaylistEditMode;
 
-        if (this.isPlaylistEditMode) {
-          btnManage.classList.add('bg-amber-400/20', 'text-amber-400', 'border-amber-400/60');
-          btnManage.classList.remove('text-on-surface-variant');
-          btnManage.setAttribute('title', 'Đang ở chế độ sửa (Bấm lại để hoàn tất)');
-          if (editBadge) editBadge.classList.remove('hidden');
-        } else {
-          btnManage.classList.remove('bg-amber-400/20', 'text-amber-400', 'border-amber-400/60');
-          btnManage.classList.add('text-on-surface-variant');
-          btnManage.setAttribute('title', 'Chỉnh sửa & Quản lý playlist (✏️)');
-          if (editBadge) editBadge.classList.add('hidden');
-        }
-
+        btnManage.setAttribute('aria-pressed', String(this.isPlaylistEditMode));
+        btnManage.title = this.isPlaylistEditMode ? 'Hoàn tất' : 'Sửa playlist';
+        if (editBadge) editBadge.classList.toggle('hidden', !this.isPlaylistEditMode);
         this.renderSidebarPlaylists();
       });
     }
@@ -6570,8 +5696,7 @@ class MinhDucAudioEngine {
         }
 
         try {
-          const isPagesDir = window.location.pathname.includes('/pages/');
-          const apiUrl = (isPagesDir ? '../' : '') + 'api/endpoints/playlists.php?action=playlist_update';
+          const apiUrl = 'api/endpoints/playlists.php?action=playlist_update';
           const res = await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -6635,8 +5760,7 @@ class MinhDucAudioEngine {
 
         // 3. Delete from Backend (PHP MySQL / Vercel API)
         try {
-          const isPagesDir = window.location.pathname.includes('/pages/');
-          const apiUrl = (isPagesDir ? '../' : '') + `api/endpoints/playlists.php?action=playlist_delete&user_id=${encodeURIComponent(uidParam)}&id=${encodeURIComponent(plId)}&name=${encodeURIComponent(plName)}`;
+          const apiUrl = `api/endpoints/playlists.php?action=playlist_delete&user_id=${encodeURIComponent(uidParam)}&id=${encodeURIComponent(plId)}&name=${encodeURIComponent(plName)}`;
           await fetch(apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -6681,8 +5805,7 @@ class MinhDucAudioEngine {
       const cloudUid = this.getCloudUid();
       const uidParam = cloudUid || this.currentUser?.id || this.currentUser?.email || '';
       if (!isGuest && (this.currentUser || cloudUid)) {
-        const isPagesDir = window.location.pathname.includes('/pages/');
-        const apiUrl = (isPagesDir ? '../' : '') + `api/endpoints/playlists.php?action=playlists_list&user_id=${encodeURIComponent(uidParam)}`;
+        const apiUrl = `api/endpoints/playlists.php?action=playlists_list&user_id=${encodeURIComponent(uidParam)}`;
         try {
           const res = await fetch(apiUrl);
           const data = await res.json();
@@ -6732,12 +5855,13 @@ class MinhDucAudioEngine {
 
       if (!this.currentPlaylists || this.currentPlaylists.length === 0) {
         const empty = document.createElement('div');
-        empty.className = 'sidebar-empty-playlist px-3 py-3 rounded-lg bg-surface-container-high/40 border border-outline-variant/30 text-center flex flex-col items-center gap-2 my-1';
+        empty.className = 'sidebar-empty-playlist';
         empty.innerHTML = `
-          <span class="text-[11px] text-on-surface-variant font-cyber-vi font-semibold tracking-wider">CHƯA CÓ PLAYLIST</span>
-          <button type="button" class="btn-sidebar-create-empty px-3 py-1.5 min-h-[28px] rounded bg-secondary/15 hover:bg-secondary/25 text-secondary text-[10px] font-cyber-vi font-bold border border-secondary/40 transition-colors cursor-pointer flex items-center gap-1.5">
-            <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            <span>TẠO PLAYLIST</span>
+          <button type="button" class="btn-sidebar-create-empty">
+            <svg aria-hidden="true" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+              <path d="M3 5h15M3 11h10M3 17h6m4 0h8m-4-4v8"/>
+            </svg>
+            Tạo playlist
           </button>
         `;
         const btnFirst = empty.querySelector('.btn-sidebar-create-empty');
@@ -6766,19 +5890,21 @@ class MinhDucAudioEngine {
       this.currentPlaylists.forEach((pl) => {
         if (!this.isPlaylistEditMode) {
           // Normal View: Click to expand playlist detail view (Bung ra chi tiết playlist)
-          const item = document.createElement('a');
-          item.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface text-[12px] cursor-pointer group transition-colors';
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'playlist-link';
           item.setAttribute('data-playlist-id', pl.id);
           if (this.isShowingPlaylistDetail && this.currentPlaylistDetail && String(this.currentPlaylistDetail.id) === String(pl.id)) {
-            item.classList.add('bg-surface-container-high', 'text-on-surface', 'ring-1', 'ring-secondary/40');
+            item.setAttribute('aria-current', 'page');
           }
           item.title = pl.description ? `${pl.name} - ${pl.description}` : pl.name;
           item.innerHTML = `
-            <span class="truncate font-medium group-hover:text-primary transition-colors flex items-center gap-1.5 min-w-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-secondary shrink-0"></span>
-              <span class="truncate">${this.escapeHtml(pl.name)}</span>
-            </span>
-            <span class="font-mono text-[9px] font-semibold text-secondary px-1.5 py-0.5 rounded bg-secondary/10 border border-secondary/30 shrink-0 ml-1.5 leading-none">${pl.total_tracks || 0}</span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round">
+              <path d="M3 5h12M3 11h9M3 17h5m10 0V6l3 1"/>
+              <ellipse cx="15" cy="17" rx="3" ry="2.5"/>
+            </svg>
+            <span class="truncate">${this.escapeHtml(pl.name)}</span>
+            <span>${Number(pl.total_tracks) || 0}</span>
           `;
           item.addEventListener('click', () => {
             if (isMobile) {
@@ -6899,8 +6025,7 @@ class MinhDucAudioEngine {
 
   async playPlaylistTracks(playlistId, playlistName) {
     try {
-      const isPagesDir = window.location.pathname.includes('/pages/');
-      const apiUrl = (isPagesDir ? '../' : '') + `api/endpoints/playlists.php?action=playlist_tracks&id=${playlistId}`;
+      const apiUrl = `api/endpoints/playlists.php?action=playlist_tracks&id=${playlistId}`;
       let tracks = [];
       try {
         const res = await fetch(apiUrl);
@@ -6913,7 +6038,7 @@ class MinhDucAudioEngine {
       // Fallback for Vercel / serverless environment
       if (tracks.length === 0) {
         try {
-          const fbUrl = (isPagesDir ? '../' : '') + `api/tracks?action=album_tracks&query=${encodeURIComponent(playlistName)}`;
+          const fbUrl = `api/tracks?action=album_tracks&query=${encodeURIComponent(playlistName)}`;
           const fbRes = await fetch(fbUrl);
           const fbData = await fbRes.json();
           if (fbData && fbData.success && Array.isArray(fbData.tracks) && fbData.tracks.length > 0) {
@@ -6959,7 +6084,6 @@ class MinhDucAudioEngine {
   // 9. Auth, Real Google Login & YouTube Music Sync
   bindAuth() {
     const sidebarProfileBtn = document.getElementById('sidebar-user-profile-btn');
-    const sidebarSettingsBtn = document.getElementById('sidebar-settings-btn');
     const headerProfileBtn = document.getElementById('header-user-profile-btn');
     const btnBackHome = document.getElementById('btn-account-back-home');
     const navHome = document.getElementById('nav-btn-home');
@@ -6973,7 +6097,6 @@ class MinhDucAudioEngine {
     const openHomeView = () => this.switchView('home');
 
     if (sidebarProfileBtn) sidebarProfileBtn.addEventListener('click', openAccountView);
-    if (sidebarSettingsBtn) sidebarSettingsBtn.addEventListener('click', (e) => { e.stopPropagation(); openAccountView(); });
     if (headerProfileBtn) headerProfileBtn.addEventListener('click', openAccountView);
     if (btnBackHome) btnBackHome.addEventListener('click', openHomeView);
     // Navigation is handled uniformly by bindSidebarNavigation()
@@ -6981,15 +6104,15 @@ class MinhDucAudioEngine {
     // --- Google Modal Dialog Controls ---
     const openGoogleModal = () => {
       if (googleModal) {
-        googleModal.classList.remove('hidden');
         const alertEl = document.getElementById('google-modal-alert');
         if (alertEl) alertEl.classList.add('hidden');
+        googleModal.showModal();
         this.initGoogleGsi();
       }
     };
 
     const closeGoogleModal = () => {
-      if (googleModal) googleModal.classList.add('hidden');
+      googleModal?.close();
     };
 
     if (btnCloseGoogleModal) btnCloseGoogleModal.addEventListener('click', closeGoogleModal);
@@ -7026,7 +6149,7 @@ class MinhDucAudioEngine {
         const email = document.getElementById('input-real-google-email')?.value.trim();
         const name = document.getElementById('input-real-google-name')?.value.trim();
         if (!email || !email.includes('@')) {
-          this.showGoogleModalAlert('Vui lòng nhập địa chỉ email Google hợp lệ!', 'danger');
+          this.showGoogleModalAlert('Nhập địa chỉ email Google hợp lệ');
           return;
         }
         await this.performGoogleLogin(email, name);
@@ -7249,6 +6372,7 @@ class MinhDucAudioEngine {
         this.renderInpageAccountView();
         this.loadSidebarPlaylists();
         this.loadFeaturedAlbums();
+        this.loadInitialFeed();
         if (typeof this.loadAlbumsView === 'function') this.loadAlbumsView(true);
         if (typeof this.loadHistoryView === 'function') this.loadHistoryView();
         if (typeof this.loadFavoritesView === 'function') this.loadFavoritesView(true);
@@ -7256,36 +6380,16 @@ class MinhDucAudioEngine {
       });
     }
 
-    // Tabs: Login / Register in Logged-Out View
-    const tabAuthLogin = document.getElementById('inpage-auth-tab-login');
-    const tabAuthReg = document.getElementById('inpage-auth-tab-register');
+    // Local account forms
     const formAuthLogin = document.getElementById('inpage-form-login');
     const formAuthReg = document.getElementById('inpage-form-register');
-
-    if (tabAuthLogin && tabAuthReg && formAuthLogin && formAuthReg) {
-      tabAuthLogin.addEventListener('click', () => {
-        tabAuthLogin.className = 'flex-1 py-2.5 font-silkscreen text-xs text-primary border-b-2 border-primary font-bold transition-all';
-        tabAuthReg.className = 'flex-1 py-2.5 font-silkscreen text-xs text-gray-400 hover:text-white transition-all';
-        formAuthLogin.classList.remove('hidden');
-        formAuthReg.classList.add('hidden');
-        this.clearInpageAlert();
-      });
-
-      tabAuthReg.addEventListener('click', () => {
-        tabAuthReg.className = 'flex-1 py-2.5 font-silkscreen text-xs text-secondary border-b-2 border-secondary font-bold transition-all';
-        tabAuthLogin.className = 'flex-1 py-2.5 font-silkscreen text-xs text-gray-400 hover:text-white transition-all';
-        formAuthReg.classList.remove('hidden');
-        formAuthLogin.classList.add('hidden');
-        this.clearInpageAlert();
-      });
-    }
 
     if (formAuthLogin) {
       formAuthLogin.addEventListener('submit', async (e) => {
         e.preventDefault();
         const u = document.getElementById('inpage-login-username')?.value.trim();
         const p = document.getElementById('inpage-login-password')?.value.trim();
-        if (!u || !p) return this.showInpageAlert('Vui lòng nhập đầy đủ Tên đăng nhập và Mật khẩu!');
+        if (!u || !p) return this.showInpageAlert('Nhập tên đăng nhập hoặc email và mật khẩu');
 
         try {
           const res = await fetch('api/endpoints/auth.php?action=login', {
@@ -7302,12 +6406,12 @@ class MinhDucAudioEngine {
             this.loadSidebarPlaylists();
             this.loadFeaturedAlbums();
             if (typeof this.loadAlbumsView === 'function') this.loadAlbumsView(true);
-            this.showInpageAlert('Đăng nhập thành công!', 'success');
+            this.showInpageAlert('Đã đăng nhập', 'success');
           } else {
-            this.showInpageAlert(result.message || 'Đăng nhập thất bại!');
+            this.showInpageAlert(result.message || result.error || 'Không thể đăng nhập');
           }
         } catch (err) {
-          this.showInpageAlert('Lỗi kết nối máy chủ!');
+          this.showInpageAlert('Không thể kết nối với máy chủ');
         }
       });
     }
@@ -7321,7 +6425,7 @@ class MinhDucAudioEngine {
         const password = document.getElementById('inpage-reg-password')?.value.trim();
 
         if (!username || !display_name || !email || !password) {
-          return this.showInpageAlert('Vui lòng điền đầy đủ các thông tin bắt buộc (*)!');
+          return this.showInpageAlert('Vui lòng điền đủ thông tin để đăng ký');
         }
 
         try {
@@ -7337,12 +6441,12 @@ class MinhDucAudioEngine {
             this.updateSidebarProfileUI();
             this.renderInpageAccountView();
             this.loadSidebarPlaylists();
-            this.showInpageAlert('Đăng ký tài khoản thành công!', 'success');
+            this.showInpageAlert('Đã tạo tài khoản', 'success');
           } else {
-            this.showInpageAlert(result.message || 'Đăng ký thất bại!');
+            this.showInpageAlert(result.message || result.error || 'Không thể tạo tài khoản');
           }
         } catch (err) {
-          this.showInpageAlert('Lỗi kết nối máy chủ!');
+          this.showInpageAlert('Không thể kết nối với máy chủ');
         }
       });
     }
@@ -7352,6 +6456,13 @@ class MinhDucAudioEngine {
   }
 
   async checkAuthStatus() {
+    const initialUser = this.getCloudUid();
+    const refreshLibrary = () => {
+      if (initialUser === this.getCloudUid()) return;
+      this.loadFeaturedAlbums();
+      this.loadAlbumsView(true);
+      this.loadInitialFeed(this.homeMood);
+    };
     try {
       const data = await this.safeFetchJson('api/endpoints/auth.php?action=status');
       if (data && data.authenticated && data.user) {
@@ -7364,11 +6475,7 @@ class MinhDucAudioEngine {
         this.updateSidebarProfileUI();
         this.renderInpageAccountView();
         this.loadSidebarPlaylists();
-        this.loadFeaturedAlbums();
-        if (typeof this.loadAlbumsView === 'function') this.loadAlbumsView(true);
-        this.loadWeeklyStats();
-        this.renderSidebarRecentTracks();
-        this.loadInitialFeed();
+        refreshLibrary();
         return;
       }
     } catch (e) {
@@ -7389,11 +6496,7 @@ class MinhDucAudioEngine {
           this.updateSidebarProfileUI();
           this.renderInpageAccountView();
           this.loadSidebarPlaylists();
-          this.loadFeaturedAlbums();
-          if (typeof this.loadAlbumsView === 'function') this.loadAlbumsView(true);
-          this.loadWeeklyStats();
-          this.renderSidebarRecentTracks();
-          this.loadInitialFeed();
+          refreshLibrary();
           return;
         }
       }
@@ -7411,13 +6514,10 @@ class MinhDucAudioEngine {
     this.updateSidebarProfileUI();
     this.renderInpageAccountView();
     this.loadSidebarPlaylists();
-    this.loadWeeklyStats();
-    this.renderSidebarRecentTracks();
-    this.loadFeaturedAlbums();
-    if (typeof this.loadAlbumsView === 'function') this.loadAlbumsView(true);
+    refreshLibrary();
     if (typeof this.loadHistoryView === 'function') this.loadHistoryView();
     if (typeof this.loadFavoritesView === 'function') this.loadFavoritesView(true);
-    this.loadInitialFeed();
+
 
     // Listen for Firebase auth changes (handles redirect login after page reload)
     if (window.__firebaseService && typeof window.__firebaseService.onAuthChange === 'function') {
@@ -8018,29 +7118,32 @@ class MinhDucAudioEngine {
 
   updateSidebarProfileUI() {
     try {
+      if (this.statsUser !== (this.getCloudUid() || '')) {
+        this.loadWeeklyStats();
+        this.renderSidebarRecentTracks();
+        this.updateFeaturedSaveButton();
+      }
       const avatarImg = document.getElementById('sidebar-avatar-img');
       const avatarSvg = document.getElementById('sidebar-avatar-svg');
       const displayName = document.getElementById('sidebar-display-name');
       const displayRole = document.getElementById('sidebar-display-role');
-      const greetingEl = document.getElementById('home-greeting-name');
 
       if (this.currentUser) {
-        const name = this.currentUser.display_name || this.currentUser.username || 'Audiophile';
+        const name = this.currentUser.display_name || this.currentUser.username || 'Tài khoản';
         if (displayName) displayName.textContent = name;
-        if (displayRole) displayRole.textContent = this.currentUser.role || 'AUDIOPHILE';
-        if (greetingEl) greetingEl.textContent = `Xin chào, ${name}`;
+        if (displayRole) displayRole.textContent = this.currentUser.role || 'Tài khoản';
         const pic = this.currentUser.avatar_url || this.currentUser.google_picture;
-        if (pic && avatarImg && avatarSvg) {
-          avatarImg.src = pic;
-          avatarImg.classList.remove('hidden');
-          avatarSvg.classList.add('hidden');
+        if (avatarImg && avatarSvg) {
+          avatarImg.classList.toggle('hidden', !pic);
+          avatarSvg.classList.toggle('hidden', !!pic);
+          if (pic) avatarImg.src = pic;
+          else avatarImg.removeAttribute('src');
         }
       } else {
-        if (displayName) displayName.textContent = 'Khách (Guest)';
-        if (displayRole) displayRole.textContent = 'CHƯA ĐĂNG NHẬP';
-        if (greetingEl) greetingEl.textContent = 'Xin chào, Khách';
+        if (displayName) displayName.textContent = 'Khách';
+        if (displayRole) displayRole.textContent = 'Đăng nhập';
         if (avatarImg && avatarSvg) {
-          avatarImg.src = '';
+          avatarImg.removeAttribute('src');
           avatarImg.classList.add('hidden');
           avatarSvg.classList.remove('hidden');
         }
@@ -8061,17 +7164,16 @@ class MinhDucAudioEngine {
 
   async performGoogleLogin(email, name = '', picture = null, googleId = null, ytAccessToken = '') {
     if (!email || !email.includes('@')) {
-      this.showGoogleModalAlert('Vui lòng nhập địa chỉ email Google hợp lệ!', 'danger');
+      this.showGoogleModalAlert('Nhập địa chỉ email Google hợp lệ');
       return false;
     }
     const displayName = name || email.split('@')[0];
-    this.showGoogleModalAlert(`Đang đăng nhập tài khoản ${email} & đồng bộ...`, 'info');
+    this.showGoogleModalAlert(`Đang đăng nhập bằng ${email}…`, 'info');
     const pic = picture || 'https://lh3.googleusercontent.com/aida-public/AB6AXuBVF6ggMmL9CnND9kKg8BU6E6tRiffz5-ZeSirpXvvr1ra_17MAMrOBcG9FqAkcDkkTUKTcSNKUlNl_n7yGHLRUXaYyS4oJG0V0wnya8IJ91kxA6cijNYYe8f3sumGifyZsgsBRiOOEagEFaFeq1_eeFJT1IYtYNJyPiUzkoFsLGRiBvqH5ckRkcP7rHZplCCUsv0bI7r4bcuJHwdoijK0SD-oVLjPB5m2PdidQFUkb-G8Qduv13SEVRA';
     const gid = googleId || ('goog_' + this.hashCode(email));
 
     try {
-      const isPagesDir = window.location.pathname.includes('/pages/');
-      const apiUrl = (isPagesDir ? '../' : '') + 'api/endpoints/auth.php?action=google_login';
+      const apiUrl = 'api/endpoints/auth.php?action=google_login';
       const res = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -8092,8 +7194,7 @@ class MinhDucAudioEngine {
         this.renderInpageAccountView();
         this.loadSidebarPlaylists();
         if (typeof this.loadAlbumsView === 'function') this.loadAlbumsView(true);
-        const modal = document.getElementById('google-signin-modal');
-        if (modal) modal.classList.add('hidden');
+        document.getElementById('google-signin-modal')?.close();
         if (typeof this.showToast === 'function') {
           this.showToast(`Xin chào, ${this.currentUser.display_name || this.currentUser.name}! Đang đồng bộ gu âm nhạc cho tài khoản...`, 'success');
         }
@@ -8123,8 +7224,7 @@ class MinhDucAudioEngine {
     this.updateSidebarProfileUI();
     this.renderInpageAccountView();
     this.loadSidebarPlaylists();
-    const modal = document.getElementById('google-signin-modal');
-    if (modal) modal.classList.add('hidden');
+    document.getElementById('google-signin-modal')?.close();
     if (typeof this.showToast === 'function') {
       this.showToast(`Xin chào, ${this.currentUser.display_name}! Đang đồng bộ gu âm nhạc cho tài khoản...`, 'success');
     }
@@ -8149,7 +7249,7 @@ class MinhDucAudioEngine {
     // Path A: Firebase GoogleAuthProvider with youtube.readonly scope in ONE single popup
     if (window.__firebaseService && typeof window.__firebaseService.signInWithGoogle === 'function') {
       try {
-        this.showGoogleModalAlert('Đang mở Google (Đăng nhập & tự đồng bộ Gu Nhạc YouTube)...', 'info');
+        this.showGoogleModalAlert('Đang mở cửa sổ đăng nhập Google…', 'info');
         const fbUser = await window.__firebaseService.signInWithGoogle();
         if (fbUser && fbUser.email) {
           const ytToken = fbUser._ytAccessToken || sessionStorage.getItem('minhduc_yt_oauth_token') || '';
@@ -8173,7 +7273,7 @@ class MinhDucAudioEngine {
 
     // Path B: Direct Google OAuth2 Token Client (openid + email + profile + youtube.readonly in ONE popup!)
     if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-      this.showGoogleModalAlert('Đang kết nối Google & đồng bộ Gu Nhạc YouTube...', 'info');
+      this.showGoogleModalAlert('Đang kết nối với Google…', 'info');
       const tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: 'openid email profile https://www.googleapis.com/auth/youtube.readonly',
@@ -8196,11 +7296,11 @@ class MinhDucAudioEngine {
                 tokenResp.access_token
               );
             } else {
-              this.showGoogleModalAlert('Không đọc được thông tin tài khoản Google.', 'danger');
+              this.showGoogleModalAlert('Không đọc được thông tin tài khoản Google');
             }
           } catch (e) {
             console.warn('[GSI OAuth2 Unified Login Error]:', e);
-            this.showGoogleModalAlert('Lỗi kết nối Google OAuth. Vui lòng thử lại.', 'danger');
+            this.showGoogleModalAlert('Không thể kết nối với Google. Vui lòng thử lại.');
           }
         }
       });
@@ -8208,12 +7308,12 @@ class MinhDucAudioEngine {
       return;
     }
 
-    this.showGoogleModalAlert('Google OAuth đang tải, vui lòng đợi 2 giây rồi bấm lại hoặc nhập email phía dưới.', 'info');
+    this.showGoogleModalAlert('Đang tải dịch vụ Google. Vui lòng thử lại sau hoặc nhập email bên dưới.', 'info');
   }
 
   async handleGoogleCredentialResponse(response) {
     if (!response || !response.credential) return;
-    this.showGoogleModalAlert('Đang xác thực mã Google Token & đồng bộ...', 'success');
+    this.showGoogleModalAlert('Đang xác thực tài khoản Google…', 'info');
     try {
       // 1. Safely decode Google JWT payload directly in the browser
       let googleUser = null;
@@ -8233,8 +7333,8 @@ class MinhDucAudioEngine {
               display_name: payload.name || payload.email.split('@')[0],
               role: 'AUDIOPHILE',
               google_id: payload.sub || ('goog_' + Date.now()),
-              avatar_url: payload.picture || 'assets/images/avatars/default.png',
-              google_picture: payload.picture || 'assets/images/avatars/default.png',
+              avatar_url: payload.picture || 'assets/images/avatar.svg',
+              google_picture: payload.picture || 'assets/images/avatar.svg',
               is_google: true,
               listening_hours: 0.0,
               synced_at: new Date().toLocaleString('vi-VN')
@@ -8269,7 +7369,7 @@ class MinhDucAudioEngine {
           favorites: []
         };
       } else {
-        return this.showGoogleModalAlert(result?.message || 'Không thể xác thực thông tin tài khoản Google!');
+        return this.showGoogleModalAlert(result?.message || 'Không thể xác thực tài khoản Google');
       }
 
       // Persist session to localStorage
@@ -8293,8 +7393,7 @@ class MinhDucAudioEngine {
         this.onFirebaseReady().catch(() => {});
       }
 
-      const modal = document.getElementById('google-signin-modal');
-      if (modal) modal.classList.add('hidden');
+      document.getElementById('google-signin-modal')?.close();
       this.showInpageAlert(`Đăng nhập Google thành công! Chào mừng ${this.currentUser.display_name || this.currentUser.name}!`, 'success');
       this.autoSyncAfterAccountLogin('');
     } catch (err) {
@@ -8303,531 +7402,306 @@ class MinhDucAudioEngine {
     }
   }
 
-  // Bind YouTube Music Quick Mood Filter Pills on Home
-  bindHomeMoodChips() {
-    const chips = document.querySelectorAll('#home-mood-chips .home-mood-chip');
-    chips.forEach(chip => {
-      chip.addEventListener('click', () => {
-        const mood = chip.getAttribute('data-mood') || 'all';
-        chips.forEach(c => {
-          if (c === chip) {
-            c.className = 'home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-secondary text-black font-bold shadow-[0_0_12px_rgba(84,216,232,0.4)] cursor-pointer flex items-center gap-1.5';
-          } else {
-            c.className = 'home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-silkscreen transition-all shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5';
-          }
-        });
-
-        const titleEl = document.getElementById('home-made-for-you-title');
-        if (titleEl) {
-          const moodLabels = {
-            all: 'ĐỀ XUẤT CHO BẠN / MADE FOR YOU',
-            supermix: '🔀 MY SUPERMIX / BẢN PHỐI CÁ NHÂN',
-            chill: '☕ THƯ GIÃN / CHILL & RELAX',
-            energy: '⚡ NĂNG LƯỢNG / WORKOUT & BOOST',
-            mood: '🌧️ TÂM TRẠNG / BALLAD & SOUL',
-            focus: '🎯 TẬP TRUNG / DEEP FOCUS & STUDY',
-            vpop: '🔥 THỊNH HÀNH / TOP HITS V-POP',
-            retro: '📼 HOÀI NIỆM / RETRO & NOSTALGIA',
-            audiophile: '🎧 AUDIOPHILE / HI-RES STUDIO'
-          };
-          titleEl.innerHTML = `<span class="w-2 h-2 bg-secondary"></span>${moodLabels[mood] || 'ĐỀ XUẤT ÂM NHẠC'}`;
-        }
-
-        this.loadInitialFeed(mood);
-      });
-    });
-  }
-
-  // Bind Music Taste Modal (Personalized for user account)
-  bindMusicTasteModal() {
-    const modal = document.getElementById('modal-music-taste');
-    const btnOpen = document.getElementById('btn-open-taste-modal');
-    const btnClose = document.getElementById('btn-close-taste-modal');
-    const btnCancel = document.getElementById('btn-cancel-taste');
-    const btnSave = document.getElementById('btn-save-taste-submit');
-    const pills = document.querySelectorAll('.taste-chip');
-    const inputArtists = document.getElementById('input-taste-artists');
-    const alertMsg = document.getElementById('alert-taste-msg');
-
-    if (!modal) return;
-
-    const openModal = async () => {
-      modal.classList.remove('hidden');
-      if (alertMsg) alertMsg.classList.add('hidden');
-      try {
-        const res = await fetch('api/endpoints/auth.php?action=me');
-        const d = await res.json();
-        if (d.user && d.user.music_taste) {
-          const tastes = d.user.music_taste.split(',').map(s => s.trim().toLowerCase());
-          pills.forEach(p => {
-            const v = p.getAttribute('data-val');
-            if (tastes.includes(v)) {
-              p.classList.add('bg-secondary', 'text-black', 'font-bold', 'border-secondary');
-              p.classList.remove('text-gray-300', 'border-white/20');
-            } else {
-              p.classList.remove('bg-secondary', 'text-black', 'font-bold', 'border-secondary');
-              p.classList.add('text-gray-300', 'border-white/20');
-            }
-          });
-          const customArtists = tastes.filter(t => !['lofi', 'synthwave', 'chillhop', 'ballad', 'acoustic', 'anime', 'vpop', 'edm', 'jazz', 'usuk'].includes(t));
-          if (customArtists.length > 0 && inputArtists) {
-            inputArtists.value = customArtists.join(', ');
-          }
-        }
-      } catch (e) {}
-    };
-
-    const closeModal = () => modal.classList.add('hidden');
-
-    if (btnOpen) btnOpen.addEventListener('click', openModal);
-    if (btnClose) btnClose.addEventListener('click', closeModal);
-    if (btnCancel) btnCancel.addEventListener('click', closeModal);
-
-    pills.forEach(p => {
-      p.addEventListener('click', () => {
-        const isSelected = p.classList.contains('bg-secondary');
-        if (isSelected) {
-          p.classList.remove('bg-secondary', 'text-black', 'font-bold', 'border-secondary');
-          p.classList.add('text-gray-300', 'border-white/20');
-        } else {
-          p.classList.add('bg-secondary', 'text-black', 'font-bold', 'border-secondary');
-          p.classList.remove('text-gray-300', 'border-white/20');
-        }
-      });
-    });
-
-    if (btnSave) {
-      btnSave.addEventListener('click', async () => {
-        const selectedGenres = Array.from(document.querySelectorAll('.taste-chip.bg-secondary'))
-          .map(p => p.getAttribute('data-val'));
-        const artists = inputArtists ? inputArtists.value.trim() : '';
-
-        if (selectedGenres.length === 0 && !artists) {
-          alert('Vui lòng chọn ít nhất 1 thể loại hoặc nhập nghệ sĩ yêu thích!');
-          return;
-        }
-
-        btnSave.disabled = true;
-        btnSave.innerHTML = `<div class="w-3.5 h-3.5 border-2 border-black border-t-transparent animate-spin rounded-full"></div> ĐANG ĐỒNG BỘ...`;
-
-        try {
-          const res = await fetch('api/endpoints/auth.php?action=save_taste', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              music_taste: selectedGenres.join(', '),
-              favorite_artists: artists
-            })
-          });
-          const data = await res.json();
-          if (data.success) {
-            closeModal();
-            this.showToast('✅ Đã cập nhật gu âm nhạc theo tài khoản thành công!');
-            this.loadInitialFeed('all');
-            this.loadFeaturedAlbums();
-          } else {
-            alert(data.message || 'Có lỗi xảy ra khi lưu gu âm nhạc.');
-          }
-        } catch (err) {
-          alert('Lỗi kết nối máy chủ khi lưu.');
-        } finally {
-          btnSave.disabled = false;
-          btnSave.innerHTML = `<span>🔄</span><span>LƯU & CẬP NHẬT THEO TÀI KHOẢN</span>`;
-        }
-      });
-    }
-  }
-
-  // Helper: Create a standard YouTube Music shelf card
-  createYtMusicCard(t, idx, shelfType = 'recommend') {
-    const card = document.createElement('div');
-    card.className = 'music-card-item group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-[#a78bfa]/50 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-lg cursor-pointer';
-    card.setAttribute('data-track-index', idx + 1);
-
-    const ytId = t.youtube_id || (typeof t.id === 'string' && t.id.startsWith('yt_') ? t.id.substring(3) : '');
-    let coverUrl = t.cover_url || t.cover || '';
-    if (!coverUrl || coverUrl.indexOf('googleusercontent') !== -1 || coverUrl.indexOf('sqp=') !== -1) {
-      coverUrl = ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : 'assets/images/default-album.png';
-    }
-
-    let badgeText = 'YT AUDIO';
-    let badgeColor = 'text-secondary border-secondary/60 shadow-[0_0_8px_rgba(84,216,232,0.3)]';
-    let tagText = '[RECOMMEND]';
-
-    if (shelfType === 'quick_picks') {
-      badgeText = 'RADIO';
-      badgeColor = 'text-[#54d8e8] border-[#54d8e8]/60 shadow-[0_0_8px_rgba(84,216,232,0.3)]';
-      tagText = t.playedAt ? '[NGHE LẠI]' : '[QUICK PICK]';
-    } else if (shelfType === 'similar_to') {
-      badgeText = 'SIMILAR';
-      badgeColor = 'text-[#a78bfa] border-[#a78bfa]/60 shadow-[0_0_8px_rgba(167,139,250,0.3)]';
-      tagText = '[CÙNG GU]';
-    } else if (shelfType === 'trending') {
-      badgeText = 'TOP ' + (idx + 1);
-      badgeColor = 'text-[#ffafd3] border-[#ffafd3]/60 shadow-[0_0_8px_rgba(255,175,211,0.3)]';
-      tagText = '[HOT HIT]';
-    } else {
-      const pillQualities = ['YT AUDIO', 'HQ AUDIO', 'STEREO'];
-      badgeText = pillQualities[idx % pillQualities.length];
-      tagText = t.tag || '[FOR YOU]';
-    }
-
-    const rawFormat = t.format || 'YT AUDIO 320k';
-    const compactBitrate = /320/i.test(rawFormat) ? '320k' : (/flac/i.test(rawFormat) ? 'FLAC' : rawFormat.replace(/^YT AUDIO\s*/i, '').trim() || '320k');
+  createYtMusicCard(track, libraryActions = false) {
+    const card = document.createElement('article');
+    card.className = 'music-card-item';
+    const title = track.title || 'Bài hát';
+    const artist = track.artist || 'YouTube Music';
+    const seconds = Number(track.duration);
+    const time = Number.isFinite(seconds) && seconds > 0
+      ? gmdate_min_sec(seconds)
+      : (/^\d{1,3}:\d{2}(:\d{2})?$/.test(track.duration_str) ? track.duration_str : '');
+    const ytId = track.youtube_id || (String(track.id).startsWith('yt_') ? track.id.slice(3) : '');
+    const thumb = ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '';
+    const cover = track.cover_url || track.cover || thumb || 'assets/images/record.svg';
 
     card.innerHTML = `
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5">
-        <img alt="${this.escapeHtml(t.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" src="${coverUrl}" data-yt-id="${ytId}" onerror="this.onerror=null; if(this.dataset.ytId){this.src='https://i.ytimg.com/vi/'+this.dataset.ytId+'/hqdefault.jpg';}else{this.src='assets/images/default-album.png';}">
-        <div class="card-quality-badge absolute top-1.5 left-1.5 px-1.5 py-0.5 bg-[#0d0d12]/90 font-mono text-[10px] font-semibold ${badgeColor} rounded">${badgeText}</div>
-        <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <div class="w-10 h-10 bg-[#a78bfa] text-black flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-105 transition-transform">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </div>
-        </div>
-      </div>
-      <div class="flex flex-col min-w-0">
-        <h3 class="text-sm font-semibold text-white tracking-wide truncate group-hover:text-[#a78bfa] transition-colors mb-0.5" title="${this.escapeHtml(t.title)}">${this.escapeHtml(t.title)}</h3>
-        <p class="text-xs text-gray-400 truncate mb-2" title="${this.escapeHtml(t.artist || 'YouTube Music')}">${this.escapeHtml(t.artist || 'YouTube Music')}</p>
-        <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-white/5">
-          <div class="flex items-center gap-1 min-w-0">
-            <span class="font-mono text-[9.5px] sm:text-[10px] tracking-tight text-[#a78bfa] bg-[#a78bfa]/10 px-1 sm:px-1.5 py-0.5 rounded border border-[#a78bfa]/30 font-semibold whitespace-nowrap shrink-0">${tagText.replace(/^\[|\]$/g, '')}</span>
-            <span class="font-mono text-[9.5px] sm:text-[10px] text-gray-300 bg-white/5 px-1 sm:px-1.5 py-0.5 rounded border border-white/10 shrink-0">${this.escapeHtml(compactBitrate)}</span>
-          </div>
-          <button type="button" class="btn-card-download w-7 h-7 flex items-center justify-center text-gray-400 hover:text-[#54d8e8] hover:bg-white/10 rounded-md transition-colors shrink-0" title="Tải bài hát này về máy (MP3)" aria-label="Tải bài hát ${this.escapeHtml(t.title)}">
-            <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-    `;
+      <button class="track-play" type="button">
+        <span class="track-art">
+          <img alt="" loading="lazy">
+          ${time ? `<span class="track-duration">${time}</span>` : ''}
+          <svg class="track-play-icon" width="36" height="36" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
+        </span>
+        <span class="track-name"></span>
+        <span class="track-artist"></span>
+      </button>
+      <button type="button" class="btn-card-download icon-action">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3m-12-5 4 4 4-4M12 15V3"/>
+        </svg>
+      </button>`;
 
-    const trackObj = {
-      id: t.id || ('yt_' + (t.youtube_id || ytId)),
-      db_id: t.db_id,
-      youtube_id: t.youtube_id || ytId,
-      title: t.title,
-      artist: t.artist,
-      album: t.album || 'YouTube Music',
-      cover_url: coverUrl,
-      cover: coverUrl,
-      duration: t.duration || 210,
-      format: t.format || 'YT AUDIO 320k'
+    const image = card.querySelector('img');
+    image.onerror = () => {
+      if (thumb && image.src !== thumb) {
+        image.src = thumb;
+      } else {
+        image.onerror = null;
+        image.src = 'assets/images/record.svg';
+      }
     };
-
-    const downloadBtn = card.querySelector('.btn-card-download');
-    if (downloadBtn) {
-      downloadBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        this.downloadTrack(trackObj, downloadBtn);
+    image.src = cover;
+    card.querySelector('.track-name').textContent = title;
+    card.querySelector('.track-artist').textContent = artist;
+    const play = card.querySelector('.track-play');
+    play.title = `${title} · ${artist}`;
+    play.setAttribute('aria-label', `Phát ${title}, ${artist}`);
+    const item = { ...track, title, artist, youtube_id: ytId, cover, cover_url: cover };
+    play.addEventListener('click', () => this.playTrackDirect(item));
+    const download = card.querySelector('.btn-card-download');
+    download.title = `Tải ${title}`;
+    download.setAttribute('aria-label', download.title);
+    download.addEventListener('click', () => this.downloadTrack(item, download));
+    if (libraryActions) {
+      const actions = document.createElement('div');
+      actions.className = 'track-actions';
+      actions.innerHTML = `
+        <button type="button" class="btn-card-add-pl icon-action" title="Thêm vào playlist" aria-label="Thêm vào playlist">
+          <svg aria-hidden="true" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+            <path d="M3 5h15M3 11h10M3 17h6m4 0h8m-4-4v8"/>
+          </svg>
+        </button>
+        <button type="button" class="btn-card-fav icon-action" title="Yêu thích" aria-label="Yêu thích">
+          <svg aria-hidden="true" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+            <path d="M20.5 5.7C18 2.9 14 3.5 12 6.5 10 3.5 6 2.9 3.5 5.7.6 9.2 2.6 14 12 21c9.4-7 11.4-11.8 8.5-15.3Z"/>
+          </svg>
+        </button>`;
+      actions.querySelector('.btn-card-add-pl').addEventListener('click', () => this.openAddToPlaylistModal(item));
+      const fav = actions.querySelector('.btn-card-fav');
+      fav.setAttribute('aria-pressed', String(this.isTrackFavorite(item)));
+      fav.addEventListener('click', async () => {
+        const saved = await this.toggleFavorite(item, fav);
+        fav.setAttribute('aria-pressed', String(saved));
       });
+      actions.prepend(download);
+      card.appendChild(actions);
     }
-
-    card.addEventListener('click', (e) => {
-      if (e.target.closest('.btn-card-download')) return;
-      e.preventDefault();
-      this.playTrackDirect(trackObj);
-    });
-
     return card;
   }
 
-  // 10. Load Initial Real Feed from Backend (100% Real YouTube Music & Personalized Feed)
+  bindFilterScroll(strip) {
+    const prev = strip.previousElementSibling;
+    const next = strip.nextElementSibling;
+    const syncArrows = () => {
+      if (!strip.clientWidth) return;
+      const hasOverflow = strip.scrollWidth > strip.parentElement.clientWidth + 8;
+      prev.hidden = next.hidden = !hasOverflow;
+      prev.disabled = strip.scrollLeft < 1;
+      next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
+    };
+    new ResizeObserver(syncArrows).observe(strip);
+    document.fonts.ready.then(syncArrows);
+    strip.addEventListener('scroll', syncArrows, { passive: true });
+    prev.addEventListener('click', () => strip.scrollBy(-strip.clientWidth * 0.8, 0));
+    next.addEventListener('click', () => strip.scrollBy(strip.clientWidth * 0.8, 0));
+  }
+
+  bindHomeMoodChips() {
+    const strip = document.getElementById('home-mood-chips');
+    this.bindFilterScroll(strip);
+    strip.addEventListener('click', event => {
+      const chip = event.target.closest('[data-mood]');
+      if (!chip) return;
+      this.loadInitialFeed(chip.dataset.mood);
+    });
+  }
+
   async loadInitialFeed(moodCategory = 'all') {
+    this.homeMood = moodCategory;
+    const grid = document.getElementById('home-made-for-you-grid');
+    const title = document.getElementById('home-made-for-you-title');
+    for (const chip of document.querySelectorAll('#home-mood-chips [data-mood]')) {
+      const selected = chip.dataset.mood === moodCategory;
+      chip.setAttribute('aria-pressed', String(selected));
+      if (selected) {
+        title.textContent = moodCategory === 'all' ? 'Gợi ý cho bạn' : chip.textContent;
+        if (chip.offsetWidth) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+
+    // A slow response for a previous mood must never replace the current selection.
+    this.feedRequest?.abort();
+    const request = this.feedRequest = new AbortController();
+    const timeout = setTimeout(() => request.abort(), 20000);
+    const showStatus = (message, retry = false) => {
+      const status = document.createElement('div');
+      status.className = 'feed-message';
+      status.textContent = message;
+      if (retry) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = 'Thử lại';
+        button.addEventListener('click', () => this.loadInitialFeed(moodCategory));
+        status.appendChild(button);
+      }
+      grid.replaceChildren(status);
+    };
+    grid.setAttribute('aria-busy', 'true');
+    showStatus('Đang tải bài hát…');
     try {
-      const madeForYouGrid = document.getElementById('home-made-for-you-grid');
-
-      if (moodCategory !== 'all' && moodCategory !== 'supermix' && madeForYouGrid) {
-        madeForYouGrid.innerHTML = `
-          <div class="col-span-full py-8 flex flex-col items-center justify-center gap-2">
-            <div class="w-6 h-6 rounded-full border-2 border-secondary border-t-transparent animate-spin"></div>
-            <span class="font-silkscreen text-[11px] text-gray-400">Đang cập nhật thể loại YouTube Music...</span>
-          </div>
-        `;
-      }
-
-      const cloudUid = this.getCloudUid();
-      const uidParam = cloudUid || this.currentUser?.id || this.currentUser?.email || '';
-      const feedParams = new URLSearchParams({
-        action: 'initial_feed',
-        category: moodCategory
-      });
-      if (uidParam) feedParams.set('user_id', uidParam);
-
-      // Attach Google Account / YouTube Music-Only Taste Vector for personalized 'all' / 'supermix' shelves
-      if (moodCategory === 'all' || moodCategory === 'supermix') {
+      const uid = this.getCloudUid() || this.currentUser?.id || this.currentUser?.email;
+      const params = new URLSearchParams({ action: 'initial_feed', category: moodCategory });
+      if (uid) params.set('user_id', uid);
+      const personal = moodCategory === 'all' || moodCategory === 'supermix';
+      if (personal) {
         const vector = this.buildUserTasteVector();
-        if (vector.seed_ids.length > 0) feedParams.set('seed_ids', vector.seed_ids.slice(0, 10).join(','));
-        if (vector.taste_artists.length > 0) feedParams.set('taste_artists', vector.taste_artists.slice(0, 10).join(','));
-        if (vector.taste_genres.length > 0) feedParams.set('taste_genres', vector.taste_genres.slice(0, 6).join(','));
-        if (vector.taste_source) feedParams.set('taste_source', vector.taste_source);
+        for (const [key, limit] of [['seed_ids', 10], ['taste_artists', 10], ['taste_genres', 6]]) {
+          if (vector[key].length) params.set(key, vector[key].slice(0, limit).join(','));
+        }
+        if (vector.taste_source) params.set('taste_source', vector.taste_source);
       }
 
-      const res = await fetch(`api/endpoints/tracks.php?${feedParams.toString()}`, {
-        credentials: 'include'
+      const res = await fetch(`api/endpoints/tracks.php?${params}`, {
+        credentials: 'include', signal: request.signal
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (data && data.success) {
-        const tracksList = (data.tracks && data.tracks.length > 0) ? data.tracks : (data.made_for_you || data.quick_picks || []);
-        if (tracksList && tracksList.length > 0) {
-          if (moodCategory === 'all' || moodCategory === 'supermix' || !this.tracks || this.tracks.length <= 4) {
-            this.tracks = tracksList.map(t => ({
-              id: t.id || ('yt_' + t.youtube_id),
-              db_id: t.db_id || t.id,
-              title: t.title,
-              artist: t.artist,
-              album: t.album || 'YouTube Music',
-              duration: t.duration || 210,
-              format: t.format || 'YT AUDIO 320k',
-              cover: t.cover_url || ('https://i.ytimg.com/vi/' + t.youtube_id + '/hqdefault.jpg'),
-              cover_url: t.cover_url || ('https://i.ytimg.com/vi/' + t.youtube_id + '/hqdefault.jpg'),
-              source_type: 'youtube',
-              youtube_id: t.youtube_id,
-              badge: 'YOUTUBE 320k'
-            }));
+      if (this.feedRequest !== request) return;
+      if (!data?.success) throw new Error('Feed unavailable');
 
-            if (this.currentTrack) {
-              this.updateUI();
-            }
-          }
-        }
-
-        // Dynamically update featured albums from initial feed
-        if (data.featured_albums && Array.isArray(data.featured_albums) && data.featured_albums.length > 0) {
-          this.featuredAlbums = data.featured_albums;
-          this.featuredAlbumIndex = 0;
-          this.renderFeaturedAlbum(0, false);
-          this.startFeaturedAlbumCarousel();
-        }
-
-        // Render Single High Quality Shelf: MADE FOR YOU (Đề xuất cho bạn - 8 cards)
-        const displayList = (data.made_for_you && data.made_for_you.length > 0) 
-          ? data.made_for_you 
-          : ((data.tracks && data.tracks.length > 0) ? data.tracks : (this.tracks ? this.tracks.slice(0, 8) : []));
-        if (madeForYouGrid && displayList.length > 0) {
-          madeForYouGrid.innerHTML = '';
-          displayList.slice(0, 8).forEach((t, idx) => {
-            madeForYouGrid.appendChild(this.createYtMusicCard(t, idx, 'made_for_you'));
-          });
-          if (moodCategory === 'all') {
-            const mTitle = document.getElementById('home-made-for-you-title');
-            const ytProfile = this.getYouTubeTasteProfile();
-            if (mTitle && ytProfile && ytProfile.source === 'youtube_oauth' && ytProfile.liked_music_count > 0) {
-              mTitle.innerHTML = `<span class="w-2 h-2 bg-secondary shrink-0"></span>ĐỀ XUẤT THEO GU YOUTUBE CỦA BẠN (${ytProfile.liked_music_count} BÀI NHẠC)`;
-            }
-          }
-        }
+      if (data.featured_albums?.length) this.setFeaturedAlbums(data.featured_albums);
+      const shelf = [data.made_for_you, data.tracks, data.quick_picks]
+        .find(list => Array.isArray(list) && list.length);
+      if (!shelf) {
+        showStatus('Chưa có bài hát phù hợp', true);
+        return;
       }
-    } catch (err) {
-      console.warn('Load initial feed error:', err);
+      if (personal || !this.tracks || this.tracks.length <= 4) {
+        const tracks = data.tracks?.length ? data.tracks : shelf;
+        this.tracks = tracks.map(t => {
+          const cover = t.cover_url || t.cover || (t.youtube_id ? `https://i.ytimg.com/vi/${t.youtube_id}/hqdefault.jpg` : '');
+          return {
+            ...t, id: t.id || 'yt_' + t.youtube_id, db_id: t.db_id || t.id,
+            album: t.album || 'YouTube Music', cover, cover_url: cover,
+            source_type: t.source_type || 'youtube'
+          };
+        });
+        if (this.currentTrack) this.updateUI();
+      }
+      grid.replaceChildren(...shelf.slice(0, 8).map(track => this.createYtMusicCard(track)));
+      const profile = this.getYouTubeTasteProfile();
+      if (moodCategory === 'all' && profile?.source === 'youtube_oauth' && profile.liked_music_count > 0) {
+        title.textContent = 'Theo gu nhạc YouTube của bạn';
+      }
+    } catch (error) {
+      if (this.feedRequest !== request) return;
+      showStatus('Không tải được bài hát', true);
+      console.warn('Load initial feed error:', error);
+    } finally {
+      clearTimeout(timeout);
+      if (this.feedRequest === request) {
+        this.feedRequest = null;
+        grid.setAttribute('aria-busy', 'false');
+      }
     }
   }
 
-  // 11. Featured Albums Carousel (YouTube Trending for Guest / Google Personalized for Logged In)
   async loadFeaturedAlbums() {
+    const request = ++this.featuredRequest;
     try {
       const res = await fetch('api/endpoints/tracks.php?action=featured_albums');
+      if (!res.ok) return;
       const data = await res.json();
-      if (data.success && Array.isArray(data.albums) && data.albums.length > 0) {
-        this.featuredAlbums = data.albums;
-        this.featuredAlbumIndex = 0;
-        this.renderFeaturedAlbum(0, false);
-        this.startFeaturedAlbumCarousel();
-      }
-    } catch (e) {
-      console.log('Featured albums load error:', e);
+      if (request === this.featuredRequest && data?.success) this.setFeaturedAlbums(data.albums);
+    } catch (error) {
+      console.warn('Featured albums load error:', error);
     }
   }
 
-  renderFeaturedAlbum(index, withTransition = true) {
-    if (!this.featuredAlbums || this.featuredAlbums.length === 0) return;
-    const album = this.featuredAlbums[index % this.featuredAlbums.length];
-    if (!album) return;
-
-    const heroCover = document.getElementById('hero-track-cover');
-    const heroTitle = document.getElementById('hero-track-title');
-    const heroArtist = document.getElementById('hero-track-artist');
-    const heroFormat = document.getElementById('hero-track-format');
-    const heroBadge = document.getElementById('hero-album-badge');
-    const heroRank = document.getElementById('hero-trending-rank');
-    const heroIndicators = document.querySelectorAll('.hero-album-dot');
-
-    if (withTransition) {
-      if (heroCover) {
-        heroCover.style.opacity = '0.2';
-        heroCover.style.transform = 'scale(0.95)';
-      }
-      if (heroTitle) heroTitle.style.opacity = '0.3';
-      if (heroArtist) heroArtist.style.opacity = '0.3';
-    }
-
-    setTimeout(() => {
-      if (heroCover && album.cover) {
-        heroCover.src = album.cover;
-        heroCover.style.opacity = '1';
-        heroCover.style.transform = 'scale(1)';
-      }
-      if (heroTitle) {
-        heroTitle.textContent = album.title;
-        heroTitle.title = album.title;
-        heroTitle.style.opacity = '1';
-      }
-      if (heroArtist) {
-        heroArtist.textContent = album.artist;
-        heroArtist.title = album.artist;
-        heroArtist.style.opacity = '1';
-      }
-      if (heroFormat) heroFormat.textContent = album.badge || 'FLAC 192kHz 24-bit';
-      const slotNum = (index % this.featuredAlbums.length) + 1;
-      const rankLabel = album.rank || `TOP ${slotNum} TRENDING`;
-      const coverLabel = (album.cover_badge && album.cover_badge.trim().toUpperCase() !== rankLabel.trim().toUpperCase())
-        ? album.cover_badge
-        : `#${slotNum} FEATURED`;
-      if (heroBadge) heroBadge.textContent = coverLabel;
-      if (heroRank) heroRank.textContent = rankLabel;
-
-      // Update indicators
-      heroIndicators.forEach((dot, dIdx) => {
-        if (dIdx === (index % this.featuredAlbums.length)) {
-          dot.className = 'hero-album-dot w-6 h-2 rounded bg-secondary transition-all cursor-pointer shadow-[0_0_8px_rgba(84,216,232,0.6)]';
-        } else {
-          dot.className = 'hero-album-dot w-2 h-2 rounded bg-white/20 hover:bg-white/50 transition-all cursor-pointer';
-        }
-      });
-    }, withTransition ? 200 : 0);
+  setFeaturedAlbums(albums) {
+    if (!Array.isArray(albums)) return;
+    const usable = albums.filter(album => album?.title);
+    if (!usable.length) return;
+    this.featuredRequest++;
+    const title = this.featuredAlbums[this.featuredAlbumIndex]?.title;
+    this.featuredAlbums = usable;
+    this.renderFeaturedAlbum(Math.max(0, usable.findIndex(album => album.title === title)));
   }
 
-  startFeaturedAlbumCarousel() {
-    if (this.featuredAlbumTimer) {
-      clearInterval(this.featuredAlbumTimer);
-      this.featuredAlbumTimer = null;
-    }
-    if (!this.featuredAlbums || this.featuredAlbums.length <= 1) return;
+  renderFeaturedAlbum(index) {
+    const count = this.featuredAlbums.length;
+    this.featuredAlbumIndex = (index + count) % count;
+    const album = this.featuredAlbums[this.featuredAlbumIndex];
+    const title = document.getElementById('hero-track-title');
+    const artist = document.getElementById('hero-track-artist');
+    const cover = document.getElementById('hero-track-cover');
+    title.textContent = title.title = album.title;
+    artist.textContent = artist.title = album.artist || '';
+    cover.src = album.cover || album.cover_url || 'assets/images/record.svg';
+    document.getElementById('hero-cover-container').setAttribute('aria-label', `Xem album ${album.title}`);
+    document.getElementById('hero-album-indicators').hidden = count < 2;
+    document.getElementById('hero-position').textContent = `${this.featuredAlbumIndex + 1} / ${count}`;
+    this.updateFeaturedSaveButton();
+    this.updateFeaturedPlayButton();
+  }
 
-    this.featuredAlbumTimer = setInterval(() => {
-      if (this.isHeroHovered) return; // Pause on hover
-      this.featuredAlbumIndex = (this.featuredAlbumIndex + 1) % this.featuredAlbums.length;
-      this.renderFeaturedAlbum(this.featuredAlbumIndex, true);
-    }, 5000);
+  isCurrentFeaturedAlbum() {
+    const album = this.featuredAlbums[this.featuredAlbumIndex];
+    return !!(album && this.currentTrack?.albumQuery === (album.query || album.title));
+  }
+
+  updateFeaturedPlayButton() {
+    const playing = this.isPlaying && this.isCurrentFeaturedAlbum();
+    const heroLabel = document.getElementById('hero-play-text');
+    const heroIcon = document.querySelector('#hero-play-btn svg');
+    if (heroLabel && heroIcon) {
+      heroLabel.textContent = playing ? 'Tạm dừng' : 'Phát ngay';
+      heroIcon.innerHTML = playing
+        ? '<path fill="currentColor" d="M3 2h3v12H3zM10 2h3v12h-3z"/>'
+        : '<polygon fill="currentColor" points="4,2 14,8 4,14"/>';
+    }
+  }
+
+  updateFeaturedSaveButton() {
+    const album = this.featuredAlbums[this.featuredAlbumIndex];
+    const saved = this.isAlbumFavorited(album);
+    const button = document.getElementById('hero-save-album-btn');
+    button.setAttribute('aria-pressed', String(saved));
+    button.title = saved ? 'Bỏ lưu album' : 'Lưu album vào thư viện';
+    document.getElementById('hero-save-text').textContent = saved ? 'Đã lưu' : 'Lưu album';
   }
 
   bindHeroEvents() {
-    const heroBanner = document.getElementById('hero-section-banner');
-    if (heroBanner) {
-      heroBanner.addEventListener('mouseenter', () => { this.isHeroHovered = true; });
-      heroBanner.addEventListener('mouseleave', () => { this.isHeroHovered = false; });
-    }
-
-    // Indicators click
-    document.querySelectorAll('.hero-album-dot').forEach((dot) => {
-      dot.addEventListener('click', (e) => {
-        e.preventDefault();
-        const idx = parseInt(dot.getAttribute('data-index') || '0', 10);
-        this.featuredAlbumIndex = idx;
-        this.renderFeaturedAlbum(idx, true);
-        this.startFeaturedAlbumCarousel();
-      });
+    const current = () => this.featuredAlbums[this.featuredAlbumIndex];
+    const title = document.getElementById('hero-track-title');
+    const cover = document.getElementById('hero-track-cover');
+    cover.onerror = () => {
+      if (cover.getAttribute('src') !== 'assets/images/record.svg') cover.src = 'assets/images/record.svg';
+    };
+    // The existing cover and album remain actionable before a feed is available.
+    this.setFeaturedAlbums([{
+      title: title.textContent,
+      query: title.dataset.query,
+      cover: cover.src,
+      artist: document.getElementById('hero-track-artist').textContent
+    }]);
+    const banner = document.getElementById('hero-section-banner');
+    const rotate = document.getElementById('hero-rotate');
+    let timer;
+    rotate.addEventListener('click', () => {
+      const enabled = rotate.getAttribute('aria-pressed') !== 'true';
+      rotate.setAttribute('aria-pressed', String(enabled));
+      clearInterval(timer);
+      if (!enabled) return;
+      timer = setInterval(() => {
+        if (document.hidden || this.featuredAlbums.length < 2 || !banner.offsetWidth) return;
+        if (banner.matches(':hover') || (banner.contains(document.activeElement) && document.activeElement !== rotate)) return;
+        this.renderFeaturedAlbum(this.featuredAlbumIndex + 1);
+      }, 5000);
     });
-
-    // Play album button
-    const heroPlayBtn = document.getElementById('hero-play-btn');
-    if (heroPlayBtn) {
-      heroPlayBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const currentAlb = (this.featuredAlbums && this.featuredAlbums.length > 0)
-          ? (this.featuredAlbums[this.featuredAlbumIndex] || this.featuredAlbums[0])
-          : null;
-        if (this.isPlaying) {
-          this.togglePlay();
-        } else {
-          if (currentAlb) {
-            this.playAlbumDirect(currentAlb.query || currentAlb.title);
-          } else {
-            this.togglePlay();
-          }
-        }
-      });
-    }
-
-    // Save album button
-    const heroSaveBtn = document.getElementById('hero-save-album-btn');
-    if (heroSaveBtn) {
-      heroSaveBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const currentAlb = (this.featuredAlbums && this.featuredAlbums.length > 0)
-          ? (this.featuredAlbums[this.featuredAlbumIndex] || this.featuredAlbums[0])
-          : null;
-        if (currentAlb) {
-          this.toggleAlbumFavorite(currentAlb);
-          this.showInpageAlert(`Đã lưu album "${currentAlb.title}" vào danh sách yêu thích!`, 'success');
-        }
-      });
-    }
-
-    // Cover container click
-    const heroCoverCont = document.getElementById('hero-cover-container');
-    if (heroCoverCont) {
-      heroCoverCont.addEventListener('click', (e) => {
-        e.preventDefault();
-        const currentAlb = (this.featuredAlbums && this.featuredAlbums.length > 0)
-          ? (this.featuredAlbums[this.featuredAlbumIndex] || this.featuredAlbums[0])
-          : null;
-        if (currentAlb) this.openAlbumDetail(currentAlb);
-      });
-    }
-
-    // Title click
-    const heroTitle = document.getElementById('hero-track-title');
-    if (heroTitle) {
-      heroTitle.addEventListener('click', (e) => {
-        e.preventDefault();
-        const currentAlb = (this.featuredAlbums && this.featuredAlbums.length > 0)
-          ? (this.featuredAlbums[this.featuredAlbumIndex] || this.featuredAlbums[0])
-          : null;
-        if (currentAlb) this.openAlbumDetail(currentAlb);
-      });
-    }
+    document.getElementById('hero-prev').addEventListener('click', () => this.renderFeaturedAlbum(this.featuredAlbumIndex - 1));
+    document.getElementById('hero-next').addEventListener('click', () => this.renderFeaturedAlbum(this.featuredAlbumIndex + 1));
+    document.getElementById('hero-play-btn').addEventListener('click', () => {
+      if (this.isCurrentFeaturedAlbum()) this.togglePlay();
+      else this.playAlbumDirect(current().query || current().title);
+    });
+    document.getElementById('hero-save-album-btn').addEventListener('click', () => this.toggleAlbumFavorite(current()));
+    document.getElementById('hero-cover-container').addEventListener('click', () => this.openAlbumDetail(current()));
+    title.addEventListener('click', () => this.openAlbumDetail(current()));
   }
 
-  // 12. Helper to get user ID or guest key
   getUserId() {
-    return (this.currentUser && this.currentUser.id) ? this.currentUser.id : 'guest';
-  }
-
-  // 13. YouTube Music Quick Mood Filter Chips (Tất cả, My Supermix, Thư giãn, Năng lượng, Tâm trạng, ...)
-  bindHomeMoodChips() {
-    const chipContainer = document.getElementById('home-mood-chips');
-    if (!chipContainer) return;
-
-    chipContainer.querySelectorAll('.home-mood-chip').forEach(chip => {
-      chip.addEventListener('click', (e) => {
-        e.preventDefault();
-        const mood = chip.getAttribute('data-mood') || 'all';
-
-        // Update active chip styling
-        chipContainer.querySelectorAll('.home-mood-chip').forEach(c => {
-          if (c === chip) {
-            c.className = 'home-mood-chip is-active px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-bold transition-colors shrink-0 bg-secondary text-black shadow-[0_0_12px_rgba(84,216,232,0.35)] cursor-pointer flex items-center gap-1.5';
-          } else {
-            c.className = 'home-mood-chip px-3.5 py-1.5 rounded-full text-xs font-cyber-vi font-medium transition-colors shrink-0 bg-surface-container-high text-gray-300 hover:text-white hover:bg-surface-container-highest cursor-pointer flex items-center gap-1.5';
-          }
-        });
-
-        // Update Section title with selected mood
-        const moodTitle = document.getElementById('home-made-for-you-title');
-        if (moodTitle) {
-          const chipSpan = chip.querySelector('span:last-child');
-          const chipText = chipSpan ? chipSpan.textContent.trim() : mood;
-          moodTitle.innerHTML = mood === 'all'
-            ? `<span class="w-2 h-2 bg-secondary shrink-0"></span>ĐỀ XUẤT CHO BẠN / MADE FOR YOU`
-            : `<span class="w-2 h-2 bg-secondary shrink-0"></span>ĐỀ XUẤT CHO BẠN: ${this.escapeHtml(chipText.toUpperCase())}`;
-        }
-
-        // Fetch genuine songs for this mood
-        this.loadInitialFeed(mood);
-      });
-    });
+    return this.currentUser?.id || 'guest';
   }
 
   // -------------------------------------------------------------
@@ -9091,9 +7965,9 @@ class MinhDucAudioEngine {
     } else {
       const vec = this.buildUserTasteVector();
       if (vec.seed_ids.length > 0 || vec.taste_artists.length > 0) {
-        el.textContent = `Chế độ Hybrid: Đang học từ ${vec.seed_ids.length} bài đã nghe/thích`;
+        el.textContent = 'Đang dùng lịch sử nghe và bài hát yêu thích';
       } else {
-        el.textContent = 'Chưa đồng bộ YouTube · Bấm nút bên cạnh để kết nối';
+        el.textContent = 'Chưa đồng bộ YouTube';
       }
       el.className = 'font-mono text-[10px] text-outline truncate';
     }
@@ -9414,6 +8288,7 @@ class MinhDucAudioEngine {
 
     const closeModal = () => {
       if (modal) modal.classList.add('hidden');
+      openBtn?.focus();
     };
 
     const ytSyncBtn = document.getElementById('btn-sync-youtube-taste');
@@ -9425,6 +8300,7 @@ class MinhDucAudioEngine {
       openBtn.addEventListener('click', () => {
         if (!modal) return;
         modal.classList.remove('hidden');
+        closeBtn.focus();
         if (alertBox) alertBox.classList.add('hidden');
         this.updateYouTubeTasteSyncStatusUI();
 
@@ -9440,6 +8316,7 @@ class MinhDucAudioEngine {
         genrePills.forEach(pill => {
           const val = (pill.getAttribute('data-val') || '').toLowerCase();
           const isSelected = tags.some(t => t.includes(val) || val.includes(t));
+          pill.setAttribute('aria-pressed', String(isSelected));
           pill.classList.toggle('bg-secondary', isSelected);
           pill.classList.toggle('text-black', isSelected);
           pill.classList.toggle('font-bold', isSelected);
@@ -9477,8 +8354,7 @@ class MinhDucAudioEngine {
           'modal-add-to-playlist',
           'modal-playlist-delete-confirm',
           'modal-playlist-edit',
-          'modal-playlist-create',
-          'google-signin-modal'
+          'modal-playlist-create'
         ];
         for (const id of modalIds) {
           const m = document.getElementById(id);
@@ -9487,6 +8363,7 @@ class MinhDucAudioEngine {
               this.closeVeviozModal();
             } else {
               m.classList.add('hidden');
+              document.querySelector(`[aria-controls="${id}"]`)?.focus();
             }
             break;
           }
@@ -9498,6 +8375,7 @@ class MinhDucAudioEngine {
     genrePills.forEach(pill => {
       pill.addEventListener('click', () => {
         const isSelected = pill.classList.contains('bg-secondary');
+        pill.setAttribute('aria-pressed', String(!isSelected));
         pill.classList.toggle('bg-secondary', !isSelected);
         pill.classList.toggle('text-black', !isSelected);
         pill.classList.toggle('font-bold', !isSelected);
@@ -9541,7 +8419,7 @@ class MinhDucAudioEngine {
           }
 
           localStorage.setItem('minhduc_taste_' + this.getUserId(), tasteStr);
-          this.showToast('Đã lưu gu âm nhạc cá nhân thành công!', 'success');
+          this.showToast('Đã lưu gu âm nhạc', 'success');
 
           // Refresh feed according to new personal taste
           this.loadInitialFeed('supermix');
@@ -9549,254 +8427,150 @@ class MinhDucAudioEngine {
           setTimeout(() => {
             closeModal();
             saveBtn.disabled = false;
-            saveBtn.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>LƯU & CẬP NHẬT THEO TÀI KHOẢN</span>';
+            saveBtn.textContent = 'Lưu thay đổi';
           }, 400);
         } catch (e) {
           saveBtn.disabled = false;
-          saveBtn.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>LƯU & CẬP NHẬT THEO TÀI KHOẢN</span>';
+          saveBtn.textContent = 'Lưu thay đổi';
           this.showToast('Lỗi lưu gu âm nhạc!', 'error');
         }
       });
     }
   }
 
-  // 15. Real Weekly Stats, 7-Day Chart & Top 3 Tracks
   async loadWeeklyStats() {
-    const topListEl = document.getElementById('sidebar-top-tracks-list');
-
-    // Helper to render top 3 tracks instantly
-    const renderTop3 = (tracks) => {
-      if (!topListEl || !Array.isArray(tracks) || tracks.length === 0) return;
-      topListEl.innerHTML = '';
-      tracks.slice(0, 3).forEach((tr, idx) => {
-        const rankNum = idx + 1;
-        const rankColor = rankNum === 1 
-          ? 'text-amber-400 bg-amber-400/10 border-amber-400/30' 
-          : (rankNum === 2 ? 'text-cyan-400 bg-cyan-400/10 border-cyan-400/30' : 'text-gray-400 bg-white/5 border-white/10');
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between p-1.5 rounded-lg bg-surface-container-high/60 hover:bg-surface-container-highest cursor-pointer transition-colors border border-white/5 group';
-        row.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-4 h-4 rounded font-silkscreen text-[9px] flex items-center justify-center font-bold border ${rankColor} shrink-0">${rankNum}</span>
-            <div class="min-w-0 flex flex-col">
-              <span class="text-[11px] font-bold text-white group-hover:text-secondary truncate leading-tight">${this.escapeHtml(tr.title)}</span>
-              <span class="text-[9px] text-gray-400 truncate leading-tight">${this.escapeHtml(tr.artist || 'YouTube Music')}</span>
-            </div>
-          </div>
-          <span class="font-silkscreen text-[8px] text-secondary font-bold px-1.5 py-0.5 rounded bg-secondary/10 border border-secondary/30 shrink-0 ml-1">${tr.plays_count || 1} PLAYS</span>
-        `;
-        row.addEventListener('click', () => {
-          this.playTrackDirect({
-            id: tr.id,
-            youtube_id: tr.youtube_id,
-            title: tr.title,
-            artist: tr.artist,
-            cover_url: tr.cover_url || ('https://i.ytimg.com/vi/' + tr.youtube_id + '/hqdefault.jpg'),
-            duration: tr.duration || 210,
-            format: tr.format || 'YT AUDIO 320k'
-          });
-        });
-        topListEl.appendChild(row);
-      });
-    };
-
-    // Instant local fallback: Build top tracks from recently played or curated list
-    const getLocalTopTracks = () => {
-      let candidates = [];
-      if (Array.isArray(this.history) && this.history.length > 0) {
-        const counts = {};
-        this.history.forEach(t => {
-          const yId = t.youtube_id || t.id;
-          if (!yId) return;
-          if (!counts[yId]) counts[yId] = { track: t, count: 0 };
-          counts[yId].count++;
-        });
-        candidates = Object.values(counts)
-          .sort((a, b) => b.count - a.count)
-          .map(item => ({
-            id: item.track.id || item.track.youtube_id,
-            youtube_id: item.track.youtube_id || item.track.id,
-            title: item.track.title,
-            artist: item.track.artist || 'YouTube Music',
-            cover_url: item.track.cover_url || item.track.cover,
-            duration: item.track.duration || 210,
-            format: item.track.format || 'YT AUDIO 320k',
-            plays_count: Math.max(item.count, 1)
-          }));
-      }
-      const defaults = [
-        { id: '826', youtube_id: 'XH3gmOYcUsU', title: 'Smells Blood', artist: 'kensuke ushio', cover_url: 'https://i.ytimg.com/vi/XH3gmOYcUsU/hqdefault.jpg', plays_count: 79431 },
-        { id: '790', youtube_id: 'sWiZ2axP8-w', title: '⚡ Upbeat Synthwave WORKOUT Playlist - Retro Vibes', artist: 'Retro Vibes - The Funky Foxes', cover_url: 'https://i.ytimg.com/vi/sWiZ2axP8-w/hqdefault.jpg', plays_count: 76025 },
-        { id: '516', youtube_id: 'ccPS0lRQiGM', title: 'Thương Thầm Cô Lái Đò', artist: 'Tiến võ', cover_url: 'https://i.ytimg.com/vi/ccPS0lRQiGM/hqdefault.jpg', plays_count: 74509 }
-      ];
-      defaults.forEach(d => {
-        if (candidates.length < 3 && !candidates.some(c => c.youtube_id === d.youtube_id)) {
-          candidates.push(d);
-        }
-      });
-      return candidates.slice(0, 3);
-    };
-
-    // Render immediately so user never sees stuck "Đang tải bài hát hàng đầu..."
-    renderTop3(getLocalTopTracks());
+    const uid = this.getCloudUid() || '';
+    if (uid !== this.statsUser) {
+      this.pendingSyncSeconds = 0;
+      this.lastActiveTrack = null;
+      this.statsUser = uid;
+      this.initialLifetimeSeconds = this.initialWeeklySeconds = this.liveListeningSeconds = 0;
+      this.weeklyDaySeconds.fill(0);
+      this.weeklyTopTracks = [];
+      this.sessionTracks.clear();
+    }
+    this.renderListeningStats();
+    this.renderTopTracks();
 
     try {
-      const isPagesDir = window.location.pathname.includes('/pages/');
-      const cloudUid = this.getCloudUid();
-      const uidParam = cloudUid || this.currentUser?.id || this.currentUser?.email || '';
-      const url = (isPagesDir ? '../' : '') + `api/endpoints/stats.php?action=weekly_stats${uidParam ? '&user_id=' + encodeURIComponent(uidParam) : ''}`;
+      const url = `api/endpoints/stats.php?action=weekly_stats${uid ? '&user_id=' + encodeURIComponent(uid) : ''}`;
       const res = await fetch(url);
       const data = await res.json();
-      if (!data || !data.success) return;
+      if (!data?.success || this.statsUser !== uid) return;
 
-      // Capture base values from database
-      this.initialLifetimeSeconds = (data.summary && data.summary.total_lifetime_seconds) || (data.lifetime_hours ? Math.round(data.lifetime_hours * 3600) : 0);
-      this.initialWeeklySeconds = (data.summary && data.summary.weekly_seconds) || (data.weekly_hours ? Math.round(data.weekly_hours * 3600) : 0);
-      this.liveListeningSeconds = 0;
-      this.pendingSyncSeconds = 0;
-
-      if (Array.isArray(data.seven_days_chart)) {
-        this.sevenDaysChartData = JSON.parse(JSON.stringify(data.seven_days_chart));
-        const todayCode = (new Date().getDay() || 7);
-        const todayData = data.seven_days_chart.find(d => d.day_code === todayCode);
-        this.initialTodaySeconds = todayData ? (todayData.seconds || 0) : 0;
-      }
-
-      // 1. Header listening hours
-      const headerHoursEl = document.getElementById('header-listening-hours');
-      if (headerHoursEl) {
-        headerHoursEl.textContent = `${(this.initialLifetimeSeconds / 3600).toFixed(2)} hrs`;
-      }
-
-      // 2. Sidebar weekly total badge
-      const weeklyTotalBadge = document.getElementById('sidebar-stat-weekly-total');
-      if (weeklyTotalBadge) {
-        weeklyTotalBadge.textContent = `TỔNG: ${(this.initialWeeklySeconds / 3600).toFixed(2)} HRS`;
-      }
-
-      // 3. Sidebar weekly hours (clean retro pills)
-      const weeklyHoursEl = document.getElementById('sidebar-stat-weekly-hours');
-      if (weeklyHoursEl) {
-        const wH = Math.floor(this.initialWeeklySeconds / 3600);
-        const wM = Math.floor((this.initialWeeklySeconds % 3600) / 60);
-        const wS = this.initialWeeklySeconds % 60;
-        weeklyHoursEl.innerHTML = `
-          <span class="px-1.5 py-0.5 rounded bg-surface-container-high/90 text-white font-bold border border-outline-variant/30 leading-none">${wH}<span class="text-secondary text-[10px] ml-0.5">h</span></span>
-          <span class="px-1.5 py-0.5 rounded bg-surface-container-high/90 text-white font-bold border border-outline-variant/30 leading-none">${wM}<span class="text-secondary text-[10px] ml-0.5">m</span></span>
-          <span class="px-1.5 py-0.5 rounded bg-secondary/15 text-secondary font-bold border border-secondary/40 leading-none">${wS.toString().padStart(2, '0')}<span class="text-[10px] ml-0.5">s</span></span>
-        `;
-      }
-
-      // 4. Trend badge
-      const trendEl = document.getElementById('sidebar-stat-weekly-trend');
-      if (trendEl) {
-        if (data.trend && data.trend !== '--') {
-          trendEl.textContent = data.trend;
-          trendEl.classList.remove('hidden');
-        } else {
-          trendEl.classList.add('hidden');
+      // Only the PHP week summary distinguishes account listening from seeded examples.
+      if (!data.week_range || data.is_guest) return;
+      const summary = data.summary || {};
+      this.initialLifetimeSeconds = Number(summary.total_lifetime_seconds) || 0;
+      this.initialWeeklySeconds = Number(summary.weekly_seconds) || 0;
+      this.weeklyDaySeconds.fill(0);
+      for (const day of data.seven_days_chart || []) {
+        const i = Number(day.day_code) - 1;
+        if (Number.isInteger(i) && i >= 0 && i < 7) {
+          this.weeklyDaySeconds[i] = Math.max(0, Number(day.seconds) || 0);
         }
       }
 
-      // 5. Daily average
-      const dailyAvgEl = document.getElementById('sidebar-stat-daily-avg');
-      if (dailyAvgEl) {
-        const avgHrs = (this.initialWeeklySeconds / 3600 / 7).toFixed(2);
-        dailyAvgEl.textContent = `TB: ${avgHrs}h/ngày`;
-      }
-
-      // 6. 7-Day Bar Chart
-      if (Array.isArray(data.seven_days_chart)) {
-        const maxMins = Math.max(...data.seven_days_chart.map(d => d.minutes || 0), 10);
-        data.seven_days_chart.forEach((d, idx) => {
-          const colEl = document.getElementById(`chart-col-${idx + 1}`);
-          if (colEl) {
-            const barWrap = colEl.querySelector('div');
-            if (barWrap) {
-              const heightPct = Math.min(100, Math.max(10, Math.round(((d.minutes || 0) / maxMins) * 100)));
-              const isToday = (idx + 1) === (new Date().getDay() || 7);
-              const barColor = isToday 
-                ? 'bg-secondary shadow-[0_0_8px_rgba(84,216,232,0.6)]' 
-                : ((d.minutes > 0) ? 'bg-primary-container/80' : 'bg-secondary/30');
-
-              barWrap.innerHTML = `
-                <div class="w-full max-w-[14px] rounded-[1px] transition-all duration-500 ${barColor}" 
-                     style="height: ${heightPct}%;" 
-                     title="${d.label || d.day_name}: ${d.minutes} phút (${d.hours}h)">
-                </div>
-              `;
-            }
-          }
-        });
-      }
-
-      // 7. Update with server Top 3 if provided
-      if (Array.isArray(data.top_tracks) && data.top_tracks.length > 0) {
-        renderTop3(data.top_tracks);
-      }
-    } catch (e) {
-      console.warn('Load weekly stats notice:', e);
+      // An empty week can return catalogue-wide or all-time rankings.
+      this.weeklyTopTracks = summary.weekly_tracks_count > 0 && Array.isArray(data.top_tracks)
+        ? data.top_tracks.filter(t => t?.title && Number(t.plays_count) > 0).slice(0, 3)
+        : [];
+      this.renderListeningStats();
+      this.renderTopTracks();
+    } catch (err) {
+      console.warn('Load weekly stats notice:', err);
     }
   }
 
-  // 16. Render Recent Listening History in Right Sidebar
+  createRailTrack(track, meta, rank = 0) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'rail-row';
+    const title = track.title || 'Bài hát';
+    const artist = track.artist || 'YouTube Music';
+    const cover = track.cover_url || track.cover || (track.youtube_id
+      ? `https://i.ytimg.com/vi/${track.youtube_id}/hqdefault.jpg` : '');
+    row.title = `${title} · ${artist}`;
+    const lead = document.createElement('span');
+    lead.setAttribute('aria-hidden', 'true');
+    if (rank) {
+      lead.className = 'rail-rank';
+      lead.textContent = rank;
+    } else {
+      lead.className = 'rail-art';
+      lead.textContent = title.slice(0, 1);
+      if (cover) {
+        const image = new Image();
+        image.alt = '';
+        image.loading = 'lazy';
+        image.onerror = () => { lead.textContent = title.slice(0, 1); };
+        image.src = cover;
+        lead.replaceChildren(image);
+      }
+    }
+    const info = document.createElement('span');
+    info.className = 'rail-track';
+    const name = document.createElement('span');
+    name.textContent = title;
+    const byline = document.createElement('span');
+    byline.textContent = artist;
+    info.append(name, byline);
+    const detail = document.createElement('span');
+    detail.textContent = meta;
+    row.append(lead, info, detail);
+    row.addEventListener('click', () => this.playTrackDirect({ ...track, cover_url: cover }));
+    return row;
+  }
+
+  renderTopTracks() {
+    const list = document.getElementById('sidebar-top-tracks-list');
+    const period = document.getElementById('rail-ranking-period');
+    if (!list) return;
+    if (this.weeklyTopTracks.length) {
+      if (period) period.textContent = 'Tuần này';
+      list.replaceChildren(...this.weeklyTopTracks.map((track, i) =>
+        this.createRailTrack(track, `${Number(track.plays_count).toLocaleString('vi-VN')} lượt`, i + 1)));
+      return;
+    }
+
+    // Local history is deduplicated. Rank by actual listening time in this session.
+    if (period) period.textContent = 'Phiên này';
+    if (!this.sessionTracks.size) {
+      list.textContent = 'Chưa có bài hát nào được phát';
+      return;
+    }
+    const top = [...this.sessionTracks.values()].sort((a, b) => b.seconds - a.seconds).slice(0, 3);
+    const rows = top.map((item, i) => {
+      const time = this.formatListeningTime(item.seconds);
+      if (!item.row) item.row = this.createRailTrack(item.track, time, i + 1);
+      item.row.firstElementChild.textContent = i + 1;
+      item.row.lastElementChild.textContent = time;
+      return item.row;
+    });
+    if (rows.some((row, i) => list.children[i] !== row)) list.replaceChildren(...rows);
+  }
+
   renderSidebarRecentTracks() {
-    const listEl = document.getElementById('sidebar-recent-tracks-list');
-    const countBadge = document.getElementById('sidebar-recent-count');
-    if (!listEl) return;
-
+    const list = document.getElementById('sidebar-recent-tracks-list');
+    const count = document.getElementById('sidebar-recent-count');
+    if (!list) return;
+    if (count) count.textContent = '';
+    list.textContent = 'Chưa có lịch sử nghe';
     try {
-      const storageKey = this.getHistoryStorageKey();
-      let history = JSON.parse(localStorage.getItem(storageKey) || '[]');
-      history.sort((a, b) => {
-        const timeA = Number(a.playedAt || a.played_at || (a.played_at ? new Date(a.played_at).getTime() : 0) || 0);
-        const timeB = Number(b.playedAt || b.played_at || (b.played_at ? new Date(b.played_at).getTime() : 0) || 0);
-        return timeB - timeA;
-      });
-
-      if (countBadge) {
-        countBadge.textContent = `LOG (${history.length})`;
-      }
-
-      if (!history || history.length === 0) {
-        listEl.innerHTML = '<div class="py-3 text-center font-silkscreen text-[8px] text-gray-500">Chưa có lịch sử phát</div>';
-        return;
-      }
-
-      listEl.innerHTML = '';
-      history.slice(0, 10).forEach(tr => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between p-1.5 rounded-lg bg-surface-container-high/40 hover:bg-surface-container-high cursor-pointer transition-colors border border-white/5 group';
-        const cover = tr.cover_url || tr.cover || (tr.youtube_id ? `https://i.ytimg.com/vi/${tr.youtube_id}/hqdefault.jpg` : 'assets/images/default-album.png');
-        const relTime = this.getRelativeTime(tr.played_at || tr.playedAt);
-
-        row.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            <img src="${cover}" class="w-7 h-7 rounded object-cover shrink-0 border border-white/10 group-hover:scale-105 transition-transform" onerror="this.onerror=null; this.src='assets/images/default-album.png';">
-            <div class="min-w-0 flex flex-col">
-              <span class="text-[11px] font-semibold text-white group-hover:text-secondary truncate leading-tight">${this.escapeHtml(tr.title)}</span>
-              <span class="text-[9px] text-gray-400 truncate leading-tight">${this.escapeHtml(tr.artist || 'YouTube Music')}</span>
-            </div>
-          </div>
-          <span class="font-silkscreen text-[8px] text-gray-500 shrink-0 ml-1 font-mono">${relTime}</span>
-        `;
-
-        row.addEventListener('click', () => {
-          this.playTrackDirect({
-            id: tr.id,
-            youtube_id: tr.youtube_id,
-            title: tr.title,
-            artist: tr.artist,
-            cover_url: cover,
-            duration: tr.duration || 210,
-            format: tr.format || 'YT AUDIO 320k'
-          });
-        });
-
-        listEl.appendChild(row);
-      });
-    } catch (e) {
-      console.warn('Render sidebar recent error:', e);
+      const history = JSON.parse(localStorage.getItem(this.getHistoryStorageKey()) || '[]');
+      if (!Array.isArray(history)) return;
+      const timestamp = track => {
+        const time = track.playedAt || track.played_at;
+        return Number(time) || Date.parse(time) || 0;
+      };
+      const tracks = history.filter(t => t?.title || t?.youtube_id)
+        .sort((a, b) => timestamp(b) - timestamp(a)).slice(0, 10);
+      if (!tracks.length) return;
+      if (count) count.textContent = `${tracks.length} bài`;
+      list.replaceChildren(...tracks.map(track =>
+        this.createRailTrack(track, this.getRelativeTime(timestamp(track)))));
+    } catch (err) {
+      list.textContent = 'Không đọc được lịch sử nghe';
     }
   }
 }
@@ -9814,4 +8588,3 @@ if (document.readyState === 'loading') {
 } else {
   initMinhDucPlayer();
 }
-
