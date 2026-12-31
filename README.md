@@ -1,78 +1,72 @@
-# 🎵 MinhDucEar - Web Music Streaming Platform
+# MinhDucEar
 
-MinhDucEar là ứng dụng nghe nhạc trực tuyến hiện đại được xây dựng trên nền tảng **PHP & JavaScript**, tích hợp phát nhạc chất lượng cao từ **YouTube Music API**, đồng bộ lời bài hát thời gian thực (LRC Karaoke) và hỗ trợ cơ chế tự phục hồi luồng nhạc thông minh khi gặp sự cố bản quyền.
+Nghe nhạc từ YouTube hoặc thư viện cá nhân. Với bài có lời đồng bộ, bấm vào câu bạn muốn nghe lại.
 
-![MinhDucEar Interface](screen.png)
+![MinhDucEar đang phát nhạc với lời một dòng ngay trên thanh phát và thống kê tuần ở bên phải](screen.png)
 
-## ✨ Tính Năng Nổi Bật
+## Chạy với XAMPP
 
-- 🎧 **Phát Nhạc Trực Tuyến & Tự Phục Hồi (Self-Healing Stream)**: Tự động phát hiện và chuyển đổi dự phòng thông minh khi video YouTube bị giới hạn nhúng, đảm bảo trải nghiệm nghe nhạc liên tục không bị gián đoạn.
-- 🎤 **Đồng Bộ Lời Bài Hát (Floating Karaoke Pill & Fullscreen)**: Hiển thị lời bài hát đồng bộ thời gian thực theo từng giây (LRC format) với giao diện dạng viên thuốc gọn gàng hoặc chế độ toàn màn hình.
-- 🔍 **Tìm Kiếm & Khám Phá Nhanh Chóng**: Tích hợp phím tắt toàn cầu `Ctrl + K`, tìm kiếm bài hát, nghệ sĩ, album từ kho nhạc YouTube Music phong phú.
-- 📂 **Danh Sách Phát Đa Dạng (Curated Playlists & Albums)**:
-  - Khám phá các playlist tuyển chọn theo chủ đề (Thư giãn, Năng lượng, Top Trending, My Supermix).
-  - Bung ra giao diện chi tiết playlist/album trực quan với đầy đủ danh sách bài hát, ảnh bìa và điều khiển phát nhạc.
-  - Hỗ trợ tạo và quản lý danh sách phát cá nhân hóa (lưu trữ LocalStorage + Database).
-- 🎨 **Giao Diện Hiện Đại & Tinh Tế**:
-  - Thiết kế theo phong cách Dark Mode hiện đại (Material Design / Tailwind CSS).
-  - Thẻ nhạc vuông vức chuẩn album (`aspect-square`), loại bỏ 100% viền đen từ thumbnail YouTube.
-  - Trình phát Player đáy đầy đủ tính năng: đĩa than xoay mượt mà, thanh tua thời gian chuẩn xác, điều chỉnh âm lượng và chế độ phát (lặp lại, ngẫu nhiên).
+Dùng PHP 8.0 trở lên với `curl`, `mbstring`, `openssl` và `pdo_mysql`. Bật `allow_url_fopen` để tải lời từ LRCLIB.
 
-## 🛠️ Công Nghệ Sử Dụng
+Mở PowerShell trên Windows. Nếu đã có mã nguồn, bỏ qua dòng `git clone`.
 
-- **Frontend**: HTML5, CSS3, Tailwind CSS, Vanilla JavaScript (ES6+ Modules), YouTube IFrame Player API.
-- **Backend**: PHP (RESTful APIs), cURL cho YouTube Music InnerTube scraper & Musixmatch API.
-- **Database**: MySQL / MariaDB (hỗ trợ cấu hình tích hợp Google Firebase Firestore).
-- **Web Server**: Apache (XAMPP).
+```powershell
+git clone https://github.com/binhpham0725/MinhDucEar.git C:\xampp\htdocs\MinhDucEar
+Set-Location C:\xampp\htdocs\MinhDucEar
+C:\xampp\php\php.exe -S 127.0.0.1:8762 -t .
+```
 
-## 🚀 Cài Đặt & Chạy Cục Bộ
+Mở [127.0.0.1:8762](http://127.0.0.1:8762/). Nếu trang `/` báo 404, chạy lại lệnh PHP từ thư mục chứa [index.php](index.php).
 
-1. **Yêu cầu hệ thống**:
-   - XAMPP (Apache & MySQL) phiên bản PHP 7.4 trở lên.
-   - Trình duyệt web hiện đại (Chrome, Edge, Firefox).
+Nếu đã bật Apache, bạn có thể bỏ qua lệnh PHP và mở [localhost/MinhDucEar/](http://localhost/MinhDucEar/).
 
-2. **Cài đặt dự án**:
-   - Sao chép mã nguồn vào thư mục `htdocs` của XAMPP:
-     ```bash
-     git clone git@github.com:binhpham0725/MinhDucEar.git C:/xampp/htdocs/MinhDucEar
-     ```
-   - Khởi động **Apache** và **MySQL** trong XAMPP Control Panel.
-   - Nhập cơ sở dữ liệu từ file `database.sql` hoặc truy cập `database/init_db.php` để khởi tạo tự động.
+### Lưu thư viện vào MySQL
 
-3. **Trải nghiệm ứng dụng**:
-   - Mở trình duyệt và truy cập: `http://localhost/MinhDucEar/pages/index.php`
+Bật **MySQL** trong XAMPP. Nhập [database.sql](database.sql) một lần qua [phpMyAdmin](http://localhost/phpmyadmin/) hoặc chạy lệnh sau trong cửa sổ PowerShell mới.
 
-## ☁️ Triển Khai Lên Vercel & Kết Nối Google Firebase
+```powershell
+C:\xampp\mysql\bin\mysql.exe -u root -p -e "source C:/xampp/htdocs/MinhDucEar/database.sql"
+```
 
-Ứng dụng hỗ trợ cấu trúc **Dual-Mode** hoàn hảo: vừa có thể chạy trên Apache XAMPP cục bộ, vừa có thể triển khai Serverless tức thì lên **Vercel** kết nối **Google Cloud Firestore**.
+Tệp SQL tạo cơ sở dữ liệu `minhduc_ear`. Nếu bạn đã đổi tài khoản hoặc cổng MySQL, cập nhật [config/database.php](config/database.php).
 
-### 1. Triển khai lên Vercel (1-Click)
-1. Đăng nhập vào [Vercel](https://vercel.com) bằng tài khoản GitHub của bạn.
-2. Nhấn **"Add New..."** ➔ **"Project"**.
-3. Chọn repository: **`binhpham0725/MinhDucEar`**.
-4. Giữ nguyên toàn bộ cấu hình mặc định (Vercel sẽ tự động đọc `vercel.json` và nhận diện các Serverless Functions trong `api/tracks.js`, `api/lyrics.js`).
-5. Nhấn **"Deploy"**. Trang web của bạn sẽ được xuất bản trong 30 giây!
+## Nghe nhạc
 
-### 2. Thiết lập Google Firebase (Cloud Firestore & Auth)
-1. Truy cập [Google Firebase Console](https://console.firebase.google.com) ➔ Tạo một Project mới (hoặc chọn project có sẵn).
-2. **Kích hoạt Cloud Firestore**:
-   - Vào mục **Firestore Database** ➔ **Create Database** (chọn chế độ *Production* hoặc *Test*).
-   - Trong tab **Rules**, thiết lập cho phép đọc/ghi an toàn:
-     ```javascript
-     rules_version = '2';
-     service cloud.firestore {
-       match /databases/{database}/documents {
-         match /curated_playlists/{id} { allow read: if true; allow write: if request.auth != null; }
-         match /users/{userId}/{document=**} { allow read, write: if request.auth != null && request.auth.uid == userId; }
-         match /tracks/{trackId} { allow read: if true; allow write: if request.auth != null; }
-       }
-     }
-     ```
-3. **Kích hoạt Authentication**:
-   - Vào mục **Authentication** ➔ **Get Started** ➔ Kích hoạt phương thức **Google** và **Email/Password**.
-4. **Lấy Khóa Cấu Hình Web**:
-   - Vào **Project Settings** (biểu tượng bánh răng) ➔ Thẻ **General** ➔ Cuộn xuống **Your apps** ➔ Chọn biểu tượng **Web (</>)**.
-   - Copy các giá trị `apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId` và dán vào file [`config/firebase.js`](config/firebase.js).
+- Nhấn <kbd>Ctrl</kbd> + <kbd>K</kbd> hoặc <kbd>⌘</kbd> + <kbd>K</kbd> để tìm bài hát, nghệ sĩ hoặc album.
+- Bấm **Lời bài hát** để hiện một dòng ngay trên thanh phát. Bấm vào dòng đó để xem toàn bộ lời.
+- Vào **Thư viện** để nghe lại bài gần đây và xem album đã lưu. Chọn **Tạo playlist** để gom các bài yêu thích.
 
----
-© 2026 MinhDucEar. Developed by binhpham0725.
+### Chất lượng nhạc
+
+Trong **Cài đặt nhanh → Chất lượng nhạc**, chọn **128 kbps**, **256 kbps** hoặc **Bản gốc**. Trình duyệt ghi nhớ lựa chọn này.
+
+| Nguồn phát | Chất lượng |
+| --- | --- |
+| Tệp trong MySQL | Mặc định là bản gốc. Máy chủ chỉ chuyển sang MP3 khi bản chuyển đổi nhỏ hơn. |
+| YouTube | YouTube tự điều chỉnh. Nếu video bị chặn phát nhúng, chọn **Mở YouTube** hoặc **Bài tiếp**. |
+| Liên kết trực tiếp | Giữ nguyên chất lượng của nguồn. |
+
+Để [chuyển đổi tệp](api/endpoints/stream.php), thêm `ffmpeg` và `ffprobe` vào `PATH` hoặc đặt `FFMPEG_PATH` và `FFPROBE_PATH` trỏ tới từng tệp thực thi. Nếu thiếu một trong hai công cụ, máy chủ sẽ phát bản gốc.
+
+## Sửa giao diện và kiểm thử
+
+Chỉnh [mẫu trang](pages/index.php), [CSS](assets/css/player.css) hoặc [mã trình phát](assets/js/player.js). Từ thư mục dự án, dùng Python 3 và Node.js để tạo lại bản tĩnh và kiểm tra trình phát.
+
+```powershell
+python scripts/build_html.py
+node --test tests/playback.test.cjs
+```
+
+Lệnh đầu cập nhật `index.html`, `code.html` và `scripts/player.js`. Các bài kiểm thử dùng dữ liệu mô phỏng để kiểm tra đổi bài, tải lời và chọn nguồn phát.
+
+## Vercel và Firebase
+
+[vercel.json](vercel.json) chuyển yêu cầu đến các [hàm JavaScript](api/). Bản Vercel chưa hỗ trợ phát tệp từ MySQL qua `stream.php`.
+
+> **Trước khi triển khai**, hãy giới hạn quyền truy cập trong [firestore.rules](firestore.rules). Quy tắc hiện tại cho phép bất kỳ ai đọc và ghi dữ liệu người dùng, kể cả lịch sử nghe và playlist.
+
+1. Đặt `FIREBASE_PROJECT_ID` và `FIREBASE_API_KEY` trên Vercel.
+2. Cập nhật `__FIREBASE_CONFIG__` và `__GOOGLE_CLIENT_ID__` trong [pages/index.php](pages/index.php), [auth.html](auth.html) và [account.html](account.html). Dùng cùng mã ứng dụng Google trong [pages/auth.php](pages/auth.php).
+3. Chạy lại `python scripts/build_html.py` và đưa các tệp vừa tạo vào bản triển khai.
+
+© 2026 [binhpham0725](https://github.com/binhpham0725)
