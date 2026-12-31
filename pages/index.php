@@ -159,7 +159,7 @@
     }
   }
 }</script>
-<link rel="stylesheet" href="assets/css/player.css?v=5.10.1">
+<link rel="stylesheet" href="assets/css/player.css?v=5.10.2">
 </head>
 <body class="relative overflow-hidden flex flex-col">
 <header class="app-bar">
