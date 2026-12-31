@@ -1321,7 +1321,7 @@ html.light .listening-waves { --wave-edge: #24669c; }
 #floating-lyrics-panel [hidden], #floating-lyrics-panel[hidden] { display: none; }
 #floating-lyrics-panel :focus-visible { outline-offset: -2px !important; }
 #floating-lyrics-panel:has(#floating-lyrics-list[hidden]) {
-  width: min(464px, 100% - 16px);
+  width: min(544px, 100% - 16px);
   bottom: 4px;
   padding: 1px 4px;
   border-radius: 12px;
@@ -1368,7 +1368,15 @@ html.light .listening-waves { --wave-edge: #24669c; }
   line-height: 24px;
   text-align: center;
 }
-#floating-lyrics-single-line, #floating-lyrics-single-line > span, .lyrics-label {
+#floating-lyrics-single-line {
+  min-width: 0;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+.lyrics-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
