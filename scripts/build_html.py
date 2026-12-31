@@ -13,3 +13,6 @@ if '<?' in html:
 for name in ('index.html', 'code.html'):
     (ROOT / name).write_text(html, encoding='utf-8')
     print(f'Generated {name}')
+
+# Keep the legacy script URL in sync with the PHP and static players.
+(ROOT / 'scripts/player.js').write_bytes((ROOT / 'assets/js/player.js').read_bytes())

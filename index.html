@@ -16,6 +16,9 @@
         document.documentElement.classList.remove('light');
         document.documentElement.classList.add('dark');
       }
+      var preferences = JSON.parse(localStorage.getItem('minhduc_settings'));
+      if (preferences?.reduceMotion) document.documentElement.classList.add('reduce-motion');
+      if (preferences?.showWaves === false) document.documentElement.classList.add('hide-waves');
     } catch(e) {}
     function syncAppHeight() {
       var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
@@ -46,7 +49,7 @@
   <!-- Google Identity Services (Sign-In & Cloud Sync) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <!-- YouTube IFrame API -->
-  <script src="https://www.youtube.com/iframe_api"></script>
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <!-- Bootstrap 5.3.3 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com" rel="preconnect">
@@ -155,7 +158,7 @@
     }
   }
 }</script>
-<link rel="stylesheet" href="assets/css/player.css?v=5.7.0">
+<link rel="stylesheet" href="assets/css/player.css?v=5.10.0">
 </head>
 <body class="relative overflow-hidden flex flex-col">
 <header class="app-bar">
@@ -206,7 +209,9 @@
   <button type="button" id="mobile-sidebar-user-profile-btn" class="profile-link"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 6 0 0 1 15 0"/></svg>Tài khoản <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
 </div>
 
-<div class="flex-1 flex overflow-hidden relative z-10">
+<div class="player-views flex-1 flex overflow-hidden relative z-10">
+  <div class="listening-waves" aria-hidden="true"></div>
+  <div id="yt-player-container" aria-label="Trình phát YouTube" hidden></div>
   <aside class="library library-desktop" aria-label="Menu nghe nhạc">
     <div class="library-groups custom-scroll">
       <nav aria-label="Điều hướng chính">
@@ -271,7 +276,7 @@
           <button type="button" id="hero-cover-container" aria-label="Xem chi tiết album">
             <span class="record" aria-hidden="true"></span>
             <span class="sleeve">
-              <img id="hero-track-cover" alt="" fetchpriority="high" src="https://i.ytimg.com/vi/OUSf0CGTaQE/hqdefault.jpg">
+              <img id="hero-track-cover" alt="" fetchpriority="high" src="https://yt3.googleusercontent.com/iQ7hYAtHjE-dIPTjrhFFnmBMJuqqqMCDxNoSzaNGJQslKILGRPbmz16oSQgSIF7hKSL8A66TCwe1pCdj=w544-h544-l90-rj">
             </span>
           </button>
           <div class="album-intro">
@@ -288,8 +293,8 @@
                 <button type="button" id="hero-next" class="icon-action" aria-label="Album tiếp theo" title="Album tiếp theo"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
               </div>
             </div>
-            <h2><button type="button" id="hero-track-title" data-query="Vu Tru Co Bay Phuong My Chi">Vũ Trụ Cò Bay (Deluxe Edition)</button></h2>
-            <p id="hero-track-artist">Phương Mỹ Chi · DTAP · Resonance Records</p>
+            <h2><button type="button" id="hero-track-title" data-query="MPREb_pESMpOolfya">Vũ Trụ Cò Bay</button></h2>
+            <p id="hero-track-artist">Phương Mỹ Chi và DTAP</p>
           </div>
           <div class="album-actions">
             <button type="button" id="hero-play-btn">
@@ -310,6 +315,38 @@
           <div id="home-made-for-you-grid" aria-live="polite" aria-busy="true">
             <div class="feed-message">Đang tải bài hát…</div>
           </div>
+        </section>
+
+        <section class="home-shelf" aria-labelledby="home-quick-title" hidden>
+          <div class="home-heading">
+            <h2 id="home-quick-title">Chọn nhanh</h2>
+            <button type="button" id="home-quick-play">Phát tất cả <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2v12l10-6Z"/></svg></button>
+          </div>
+          <div class="quick-grid" id="home-quick-grid"></div>
+        </section>
+
+        <section class="home-shelf" aria-labelledby="home-album-title" hidden>
+          <div class="home-heading">
+            <h2 id="home-album-title">Album chọn lọc</h2>
+            <button type="button" id="home-album-more">Tất cả album <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+          <div class="album-grid" id="home-album-grid"></div>
+        </section>
+
+        <section class="home-shelf" aria-labelledby="home-trending-title" hidden>
+          <div class="home-heading">
+            <h2 id="home-trending-title">Đang thịnh hành</h2>
+            <button type="button" id="home-trending-more">Khám phá <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+          <div class="quick-grid" id="home-trending-grid"></div>
+        </section>
+
+        <section class="home-shelf" aria-labelledby="home-artist-title" hidden>
+          <div class="home-heading">
+            <h2 id="home-artist-title">Khám phá thêm</h2>
+            <button type="button" id="home-artist-more">Xem thêm <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+          <div class="home-track-grid" id="home-artist-grid"></div>
         </section>
       </div>
     </main>
@@ -408,7 +445,7 @@
     </div>
     <form class="search-field" role="search" aria-label="Tìm trên YouTube Music">
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
-      <input id="view-search-input" type="search" placeholder="Bài hát, nghệ sĩ, album" aria-label="Tìm bài hát, nghệ sĩ, album" aria-controls="search-results-grid" aria-keyshortcuts="Control+k Meta+k" autocomplete="off">
+      <input id="view-search-input" type="search" placeholder="Bài hát, nghệ sĩ, album" aria-label="Tìm bài hát, nghệ sĩ, album" aria-controls="search-results-grid search-album-grid" aria-keyshortcuts="Control+k Meta+k" autocomplete="off">
       <button type="submit" id="btn-view-search-submit">Tìm</button>
     </form>
     <div class="mood-strip">
@@ -427,6 +464,12 @@
       <button type="button" id="search-next" class="icon-action" aria-label="Cuộn tiếp" title="Cuộn tiếp" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
 
+    <section id="search-albums" aria-labelledby="search-album-title" hidden>
+      <div class="home-heading">
+        <h2 id="search-album-title">Album</h2>
+      </div>
+      <div class="album-grid" id="search-album-grid"></div>
+    </section>
     <div class="home-heading" id="search-status-label" role="status">
       <h2 id="search-query-text">Gợi ý từ YouTube Music</h2>
       <span id="search-count-badge"></span>
@@ -509,13 +552,13 @@
 
       <!-- Tab Navigation -->
       <div class="grid grid-cols-3 gap-1.5 bg-black/50 p-1.5 rounded-xl border border-white/10 font-silkscreen text-[9px] text-center">
-        <button type="button" id="inpage-tab-info" class="py-2 rounded-lg bg-primary-container text-on-primary font-bold transition-all shadow-sm">
+        <button type="button" id="inpage-tab-info" class="py-2 rounded-lg bg-primary-container text-on-primary font-bold transition-colors shadow-sm">
           ĐỔI THÔNG TIN
         </button>
-        <button type="button" id="inpage-tab-google" class="py-2 rounded-lg text-gray-400 hover:text-white transition-all">
+        <button type="button" id="inpage-tab-google" class="py-2 rounded-lg text-gray-400 hover:text-white transition-colors">
           GOOGLE &amp; YOUTUBE
         </button>
-        <button type="button" id="inpage-tab-password" class="py-2 rounded-lg text-gray-400 hover:text-white transition-all">
+        <button type="button" id="inpage-tab-password" class="py-2 rounded-lg text-gray-400 hover:text-white transition-colors">
           ĐỔI MẬT KHẨU
         </button>
       </div>
@@ -576,7 +619,7 @@
           <p class="text-xs text-gray-300 leading-relaxed">
             Tài khoản MinhDucEar của bạn hiện chưa liên kết Google. Nhấn nút bên dưới để liên kết và tự động đồng bộ hóa danh sách phát, bài hát yêu thích với YouTube Music.
           </p>
-          <button type="button" id="inpage-btn-link-google-now" class="w-full py-2.5 px-4 bg-[#1e1e28] hover:bg-[#282836] border border-secondary/60 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2.5 transition-all pixel-btn">
+          <button type="button" id="inpage-btn-link-google-now" class="w-full py-2.5 px-4 bg-[#1e1e28] hover:bg-[#282836] border border-secondary/60 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2.5 transition-colors pixel-btn">
             <svg class="w-4 h-4" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
@@ -670,7 +713,7 @@
 <!-- ============================================================= -->
 <!-- VIEW: KHÁM PHÁ / EXPLORE (Trending, Genres, Artists)           -->
 <!-- ============================================================= -->
-<div id="view-explore" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden bg-surface-dim/30 backdrop-blur-sm min-w-0">
+<div id="view-explore" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden min-w-0">
   <!-- Header -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 pb-4 mb-5 border-b border-white/10 shrink-0 w-full">
     <div class="flex items-center gap-3 min-w-0">
@@ -693,12 +736,12 @@
   <!-- Featured Categories Banner Grid -->
   <div class="mb-6 shrink-0">
     <div class="flex items-center gap-2 mb-3">
-      <span class="w-2 h-2 bg-secondary animate-pulse"></span>
+      <span class="w-2 h-2 bg-secondary"></span>
       <h3 class="font-silkscreen text-xs text-secondary">Bảng xếp hạng và xu hướng</h3>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       <!-- Card 1: V-Pop -->
-      <div class="explore-trend-card p-3 rounded-xl bg-gradient-to-br from-purple-900/40 to-black/80 border border-purple-500/30 hover:border-purple-400 hover:scale-[1.02] transition-all cursor-pointer group shadow-lg" data-explore-query="vpop thịnh hành việt nam 2026">
+      <div class="explore-trend-card p-3 rounded-xl bg-gradient-to-br from-purple-900/40 to-black/80 border border-purple-500/30 hover:border-purple-400 transition-colors cursor-pointer group shadow-lg" data-explore-query="vpop thịnh hành việt nam 2026">
         <div class="flex items-center justify-between mb-2">
           <span class="font-pixel text-[8px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40">TOP TRENDING</span>
           <span class="w-6 h-6 rounded-full bg-purple-500 text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">▶</span>
@@ -708,7 +751,7 @@
       </div>
 
       <!-- Card 2: Lofi Chill -->
-      <div class="explore-trend-card p-3 rounded-xl bg-gradient-to-br from-cyan-900/40 to-black/80 border border-cyan-500/30 hover:border-cyan-400 hover:scale-[1.02] transition-all cursor-pointer group shadow-lg" data-explore-query="lofi hip hop chill beats lofi girl">
+      <div class="explore-trend-card p-3 rounded-xl bg-gradient-to-br from-cyan-900/40 to-black/80 border border-cyan-500/30 hover:border-cyan-400 transition-colors cursor-pointer group shadow-lg" data-explore-query="lofi hip hop chill beats lofi girl">
         <div class="flex items-center justify-between mb-2">
           <span class="font-pixel text-[8px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">CHILL BEATS</span>
           <span class="w-6 h-6 rounded-full bg-secondary text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">▶</span>
@@ -718,7 +761,7 @@
       </div>
 
       <!-- Card 3: Cyberpunk Synthwave -->
-      <div class="explore-trend-card p-3 rounded-xl bg-gradient-to-br from-pink-900/40 to-black/80 border border-pink-500/30 hover:border-pink-400 hover:scale-[1.02] transition-all cursor-pointer group shadow-lg" data-explore-query="cyberpunk synthwave retro wave music">
+      <div class="explore-trend-card p-3 rounded-xl bg-gradient-to-br from-pink-900/40 to-black/80 border border-pink-500/30 hover:border-pink-400 transition-colors cursor-pointer group shadow-lg" data-explore-query="cyberpunk synthwave retro wave music">
         <div class="flex items-center justify-between mb-2">
           <span class="font-pixel text-[8px] px-2 py-0.5 rounded bg-pink-500/20 text-pink-300 border border-pink-500/40">CYBER WAVE</span>
           <span class="w-6 h-6 rounded-full bg-tertiary text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">▶</span>
@@ -728,7 +771,7 @@
       </div>
 
       <!-- Card 4: Anime Hi-Res -->
-      <div class="explore-trend-card p-3 rounded-xl bg-gradient-to-br from-emerald-900/40 to-black/80 border border-emerald-500/30 hover:border-emerald-400 hover:scale-[1.02] transition-all cursor-pointer group shadow-lg" data-explore-query="anime ost hi-res epic soundtrack">
+      <div class="explore-trend-card p-3 rounded-xl bg-gradient-to-br from-emerald-900/40 to-black/80 border border-emerald-500/30 hover:border-emerald-400 transition-colors cursor-pointer group shadow-lg" data-explore-query="anime ost hi-res epic soundtrack">
         <div class="flex items-center justify-between mb-2">
           <span class="font-pixel text-[8px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">HI-RES AUDIO</span>
           <span class="w-6 h-6 rounded-full bg-emerald-400 text-black flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">▶</span>
@@ -742,52 +785,52 @@
   <!-- Featured Artists -->
   <div class="mb-6 shrink-0">
     <div class="flex items-center gap-2 mb-3">
-      <span class="w-2 h-2 bg-primary animate-pulse"></span>
+      <span class="w-2 h-2 bg-primary"></span>
       <h3 class="font-silkscreen text-xs text-primary">Nghệ sĩ nổi bật</h3>
     </div>
     <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
-      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Sơn Tùng M-TP">
-        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
+      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-colors cursor-pointer group" data-artist="Sơn Tùng M-TP">
+        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 bg-black">
           <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Sơn Tùng</span>
         <span class="font-silkscreen text-[7px] text-gray-400">V-Pop King</span>
       </button>
 
-      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Đen Vâu">
-        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
+      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-colors cursor-pointer group" data-artist="Đen Vâu">
+        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 bg-black">
           <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Đen Vâu</span>
         <span class="font-silkscreen text-[7px] text-gray-400">Rap / Acoustic</span>
       </button>
 
-      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Vũ.">
-        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
+      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-colors cursor-pointer group" data-artist="Vũ.">
+        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 bg-black">
           <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Vũ.</span>
         <span class="font-silkscreen text-[7px] text-gray-400">Indie Pop</span>
       </button>
 
-      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Lofi Girl">
-        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
+      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-colors cursor-pointer group" data-artist="Lofi Girl">
+        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 bg-black">
           <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Lofi Girl</span>
         <span class="font-silkscreen text-[7px] text-gray-400">Study Beats</span>
       </button>
 
-      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Hiroyuki Sawano">
-        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
+      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-colors cursor-pointer group" data-artist="Hiroyuki Sawano">
+        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 bg-black">
           <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1507838153414-b4b713384a76?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">H. Sawano</span>
         <span class="font-silkscreen text-[7px] text-gray-400">Epic OST</span>
       </button>
 
-      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group" data-artist="Soobin Hoàng Sơn">
-        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 group-hover:scale-105 transition-transform bg-black">
+      <button type="button" class="explore-artist-btn flex flex-col items-center p-2.5 rounded-xl bg-black/40 hover:bg-black/70 border border-white/10 hover:border-secondary/50 transition-colors cursor-pointer group" data-artist="Soobin Hoàng Sơn">
+        <div class="w-12 h-12 rounded-full overflow-hidden mb-1.5 border border-secondary/40 bg-black">
           <img loading="lazy" alt="" src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=120&auto=format&fit=crop&q=60" class="w-full h-full object-cover">
         </div>
         <span class="text-xs font-bold text-white group-hover:text-secondary truncate w-full text-center">Soobin</span>
@@ -821,7 +864,7 @@
 <!-- ============================================================= -->
 <!-- VIEW: YÊU THÍCH / FAVORITES                                     -->
 <!-- ============================================================= -->
-<div id="view-favorites" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden bg-surface-dim/30 backdrop-blur-sm min-w-0">
+<div id="view-favorites" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden min-w-0">
   <!-- Header -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 pb-4 mb-5 border-b border-white/10 shrink-0 w-full">
     <div class="flex items-center gap-3 min-w-0">
@@ -845,11 +888,11 @@
       </button>
       <!-- Nút gạt chuyển đổi giữa Bài hát yêu thích và Album yêu thích -->
       <div id="fav-type-toggle" class="p-1 rounded-xl bg-surface-container-low/90 border border-white/10 flex items-center gap-1 shadow-inner">
-        <button type="button" id="btn-fav-tab-songs" class="px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 bg-pink-600 text-white shadow-[0_0_10px_rgba(236,72,153,0.4)] font-bold">
+        <button type="button" id="btn-fav-tab-songs" class="px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 bg-pink-600 text-white shadow-[0_0_10px_rgba(236,72,153,0.4)] font-bold">
           <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
           <span>BÀI HÁT</span>
         </button>
-        <button type="button" id="btn-fav-tab-albums" class="px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 font-normal">
+        <button type="button" id="btn-fav-tab-albums" class="px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 font-normal">
           <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 14.5c-2.49 0-4.5-2.01-4.5-4.5S9.51 7.5 12 7.5s4.5 2.01 4.5 4.5-2.01 4.5-4.5 4.5zm0-5.5c-.55 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"/></svg>
           <span>ALBUM</span>
         </button>
@@ -863,7 +906,7 @@
   </div>
 
   <!-- Favorite Albums Grid Container (Album) -->
-  <div id="fav-albums-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 hidden">
+  <div id="fav-albums-container" class="album-grid hidden">
     <!-- Populated dynamically via JS -->
   </div>
   <!-- Favorites Infinite Scroll Indicator -->
@@ -878,7 +921,7 @@
 <!-- ============================================================= -->
 <!-- VIEW: VỪA PHÁT / RECENTLY PLAYED                               -->
 <!-- ============================================================= -->
-<div id="view-history" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden bg-surface-dim/30 backdrop-blur-sm min-w-0">
+<div id="view-history" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden min-w-0">
   <!-- Header -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 pb-4 mb-5 border-b border-white/10 shrink-0 w-full">
     <div class="flex items-center gap-3 min-w-0">
@@ -919,305 +962,86 @@
 <!-- ============================================================= -->
 <!-- VIEW: ALBUM / COLLECTIONS                                      -->
 <!-- ============================================================= -->
-<div id="view-albums" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden bg-surface-dim/30 backdrop-blur-sm min-w-0">
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 pb-4 mb-5 border-b border-white/10 shrink-0 w-full">
-    <div class="flex items-center gap-3 min-w-0">
-      <div class="w-9 h-9 rounded-lg bg-primary-container/30 text-primary border border-primary/50 flex items-center justify-center pixel-border-sm shrink-0">
-        <svg class="w-5 h-5 pixel-icon" fill="none" viewBox="0 0 16 16"><rect fill="currentColor" height="2" width="10" x="3" y="1"></rect><rect fill="currentColor" height="10" width="14" x="1" y="3"></rect><rect fill="currentColor" height="2" width="10" x="3" y="13"></rect><rect fill="#131316" height="4" width="4" x="6" y="6"></rect><rect fill="#54d8e8" height="2" width="2" x="7" y="7"></rect></svg>
-      </div>
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h2 class="font-pixel text-sm md:text-base text-primary">Album</h2>
-          <span id="albums-view-badge" class="font-pixel text-[8px] px-2 py-0.5 rounded bg-primary-container/20 text-primary border border-primary/40 shrink-0">8 ALBUMS AUDIOPHILE</span>
-        </div>
-        <p id="albums-view-desc" class="font-silkscreen text-[9px] text-gray-400 mt-0.5 truncate">Tuyển tập Album âm thanh chuẩn FLAC, DSD & Master Audio đặc sắc</p>
-      </div>
+<main id="view-albums" class="home-main custom-scroll hidden" aria-labelledby="albums-title">
+  <div class="home-content catalog-content">
+    <div class="home-heading">
+      <h1 id="albums-title">Album</h1>
+      <button type="button" id="btn-saved-albums">Album đã lưu
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+    <div id="albums-grid-container" class="album-grid" aria-busy="true"></div>
+    <div id="albums-scroll-sentinel">
+      <span id="albums-sentinel-text" role="status">Đang tải album…</span>
+      <button type="button" id="btn-more-albums" hidden>Xem thêm album</button>
     </div>
   </div>
+</main>
 
-  <!-- Albums Grid -->
-  <div id="albums-grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-    <!-- Album Card -->
-    <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_1" data-album-title="Farewell of Voyager Star" data-album-artist="鸣潮先约电台 / Emi Evans" data-album-cover="https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ" data-album-year="2026" data-album-badge="FLAC 192k 24-bit" data-album-tag="RESONANCE" data-album-query="Farewell of Voyager Star Emi Evans" data-album-desc="Tuyển tập nhạc phẩm đỉnh cao kết hợp giữa giao hưởng hiện đại và giai điệu huyền bí của Tarokiki & Emi Evans.">
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img loading="lazy" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ" alt="Farewell of Voyager Star" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
-          FLAC 192k 24-bit
-        </div>
-        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Farewell of Voyager Star Emi Evans">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </button>
-        </div>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">Farewell of Voyager Star</h4>
-        <p class="text-xs text-gray-400 truncate mt-0.5">鸣潮先约电台 / Emi Evans</p>
-        <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-          <span>2026 • 8 TRACKS</span>
-          <span class="text-secondary">RESONANCE</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Album Card -->
-    <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_2" data-album-title="Midnight Cyber Resonance" data-album-artist="Emily & Synthwave Orchestra" data-album-cover="https://lh3.googleusercontent.com/aida-public/AB6AXuBW7YpaBTLlX_unVrvCPKWyGgYjEWgRxvke5rASbhq_kp8bX3Ln5aFsSpEoEUyot0g6E4LbwGe49Oc_Sm0yv4n2A-FuzejDqMP7VcolTtBwSHrbIG079p8YdtQrAiOsTSc8xmFO--ctMJfLeDJCMdwx9mXh0VWbbGwI8ZhX7fP7CuWL5yY-bq3XprUZJx_ILW3pM3RhILmAlkjbRb03ywm-PoxBexYk89zDGYLPSugIcxRkWBLXrPnHAw" data-album-year="2025" data-album-badge="FLAC 96k 24-bit" data-album-tag="CYBERPUNK" data-album-query="Midnight Cyber Resonance Synthwave" data-album-desc="Không gian âm thanh Retrowave & Synthwave tràn ngập ánh đèn neon giữa đêm muộn.">
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img loading="lazy" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBW7YpaBTLlX_unVrvCPKWyGgYjEWgRxvke5rASbhq_kp8bX3Ln5aFsSpEoEUyot0g6E4LbwGe49Oc_Sm0yv4n2A-FuzejDqMP7VcolTtBwSHrbIG079p8YdtQrAiOsTSc8xmFO--ctMJfLeDJCMdwx9mXh0VWbbGwI8ZhX7fP7CuWL5yY-bq3XprUZJx_ILW3pM3RhILmAlkjbRb03ywm-PoxBexYk89zDGYLPSugIcxRkWBLXrPnHAw" alt="Midnight Cyber Resonance" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
-          FLAC 96k 24-bit
-        </div>
-        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Midnight Cyber Resonance Synthwave">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </button>
-        </div>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">Midnight Cyber Resonance</h4>
-        <p class="text-xs text-gray-400 truncate mt-0.5">Emily & Synthwave Orchestra</p>
-        <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-          <span>2025 • 10 TRACKS</span>
-          <span class="text-secondary">CYBERPUNK</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Album Card -->
-    <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_3" data-album-title="Symphony No. 9 Aurora" data-album-artist="Hiroyuki Sawano" data-album-cover="https://lh3.googleusercontent.com/aida-public/AB6AXuANK028RCNQkaFbYpXj_3Wx2Sy92pt35RUqhOQsieW6qbi-d44bjuasKepQIxXNYjRzEzrR1Zn3UwojRhoH83Wa8_lq2gNMoX2McoK2lWS0v0JHk7XXH7xFY9gOCBIZr5t4Rv68_Y8Zg6AeUgCOYMZRDdc08mjOTcw_oFwqmqHVyT48SflkLemHhcu2HEqIkmxk2iRwUsoTt8CJS-Z72H2CoGLRDx0nufCuXmK1oCmdHMerHm_jaPXk5g" data-album-year="2024" data-album-badge="DSD 2.8MHz 1-bit" data-album-tag="DSD MASTER" data-album-query="Symphony No. 9 Aurora Hiroyuki Sawano" data-album-desc="Bản giao hưởng hùng tráng mang phong cách đặc trưng của Hiroyuki Sawano với dải động âm thanh cực đại.">
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img loading="lazy" src="https://lh3.googleusercontent.com/aida-public/AB6AXuANK028RCNQkaFbYpXj_3Wx2Sy92pt35RUqhOQsieW6qbi-d44bjuasKepQIxXNYjRzEzrR1Zn3UwojRhoH83Wa8_lq2gNMoX2McoK2lWS0v0JHk7XXH7xFY9gOCBIZr5t4Rv68_Y8Zg6AeUgCOYMZRDdc08mjOTcw_oFwqmqHVyT48SflkLemHhcu2HEqIkmxk2iRwUsoTt8CJS-Z72H2CoGLRDx0nufCuXmK1oCmdHMerHm_jaPXk5g" alt="Symphony No. 9 Aurora" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
-          DSD 2.8MHz 1-bit
-        </div>
-        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Symphony No. 9 Aurora Hiroyuki Sawano">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </button>
-        </div>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">Symphony No. 9 Aurora</h4>
-        <p class="text-xs text-gray-400 truncate mt-0.5">Hiroyuki Sawano</p>
-        <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-          <span>2024 • 12 TRACKS</span>
-          <span class="text-secondary">DSD MASTER</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Album Card -->
-    <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_4" data-album-title="Subsurface Protocol" data-album-artist="Mineradio Acoustic" data-album-cover="https://lh3.googleusercontent.com/aida-public/AB6AXuCw56xdATpUuXj8D44rlW0EgCsJqad104kUI3Asz8xp0YGFKa9sihkOU0xXW_z2Hhb5bxG0H8ZBZRZ8GXg2ylkNOZWYHh34yfClNXZTwj2jpVPxtnP-c26EkLvRjHv9fT_hjYGQj5WXaLzjCdsgSutjiXBSPKVEvEqfTcTWU36Vj7kIuMLn82fodmKNjk7ia2gCjC2wVmZCQ8CbkHkXP1yyvD_HqCeUi4dBckigJdHg_9O5FVcg-R-63Q" data-album-year="2025" data-album-badge="SUB-20Hz HI-RES" data-album-tag="SUB-BASS" data-album-query="Subsurface Protocol Mineradio Acoustic" data-album-desc="Trải nghiệm dải trầm sâu thẳm xuống dưới 20Hz được tinh chỉnh chuẩn phòng thu chuyên nghiệp.">
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img loading="lazy" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCw56xdATpUuXj8D44rlW0EgCsJqad104kUI3Asz8xp0YGFKa9sihkOU0xXW_z2Hhb5bxG0H8ZBZRZ8GXg2ylkNOZWYHh34yfClNXZTwj2jpVPxtnP-c26EkLvRjHv9fT_hjYGQj5WXaLzjCdsgSutjiXBSPKVEvEqfTcTWU36Vj7kIuMLn82fodmKNjk7ia2gCjC2wVmZCQ8CbkHkXP1yyvD_HqCeUi4dBckigJdHg_9O5FVcg-R-63Q" alt="Subsurface Protocol" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
-          SUB-20Hz HI-RES
-        </div>
-        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Subsurface Protocol Mineradio Acoustic">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </button>
-        </div>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">Subsurface Protocol</h4>
-        <p class="text-xs text-gray-400 truncate mt-0.5">Mineradio Acoustic</p>
-        <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-          <span>2025 • 6 TRACKS</span>
-          <span class="text-secondary">SUB-BASS</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Album Card -->
-    <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_5" data-album-title="Chúng Ta Của Hiện Tại (Deluxe)" data-album-artist="Sơn Tùng M-TP" data-album-cover="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80" data-album-year="2026" data-album-badge="V-POP MASTER" data-album-tag="M-TP DELUXE" data-album-query="Chung Ta Cua Hien Tai Son Tung M-TP" data-album-desc="Album phòng thu đầy cảm xúc của Sơn Tùng M-TP kết hợp âm thanh Pop & R&B tinh tế.">
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img loading="lazy" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80" alt="Chúng Ta Của Hiện Tại (Deluxe)" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
-          V-POP MASTER
-        </div>
-        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Chung Ta Cua Hien Tai Son Tung M-TP">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </button>
-        </div>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">Chúng Ta Của Hiện Tại (Deluxe)</h4>
-        <p class="text-xs text-gray-400 truncate mt-0.5">Sơn Tùng M-TP</p>
-        <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-          <span>2026 • 8 TRACKS</span>
-          <span class="text-secondary">M-TP DELUXE</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Album Card -->
-    <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_6" data-album-title="2 A.M Study Session" data-album-artist="Lofi Girl Records" data-album-cover="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=400&auto=format&fit=crop&q=80" data-album-year="2025" data-album-badge="VINYL LO-FI" data-album-tag="CHILLEDCOW" data-album-query="2 AM Study Session Lofi Girl" data-album-desc="Giai điệu thư giãn nhẹ nhàng giúp nâng cao tập trung và xoa dịu tâm trí giữa đêm khuya.">
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img loading="lazy" src="https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=400&auto=format&fit=crop&q=80" alt="2 A.M Study Session" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
-          VINYL LO-FI
-        </div>
-        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="2 AM Study Session Lofi Girl">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </button>
-        </div>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">2 A.M Study Session</h4>
-        <p class="text-xs text-gray-400 truncate mt-0.5">Lofi Girl Records</p>
-        <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-          <span>2025 • 14 TRACKS</span>
-          <span class="text-secondary">CHILLEDCOW</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Album Card -->
-    <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_7" data-album-title="Cyberpunk: Edgerunners Hits" data-album-artist="Rosa Walton & Various" data-album-cover="https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80" data-album-year="2024" data-album-badge="HI-RES 24/96" data-album-tag="EDGERUNNERS" data-album-query="Cyberpunk Edgerunners I Really Want to Stay At Your House" data-album-desc="Tuyển tập các ca khúc đình đám từ anime Cyberpunk Edgerunners với âm hưởng Synthpop mê hoặc.">
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img loading="lazy" src="https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80" alt="Cyberpunk: Edgerunners Hits" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
-          HI-RES 24/96
-        </div>
-        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Cyberpunk Edgerunners I Really Want to Stay At Your House">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </button>
-        </div>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">Cyberpunk: Edgerunners Hits</h4>
-        <p class="text-xs text-gray-400 truncate mt-0.5">Rosa Walton & Various</p>
-        <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-          <span>2024 • 10 TRACKS</span>
-          <span class="text-secondary">EDGERUNNERS</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Album Card -->
-    <div class="album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer" data-album-id="alb_8" data-album-title="Một Vạn Năm" data-album-artist="Vũ." data-album-cover="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&auto=format&fit=crop&q=80" data-album-year="2024" data-album-badge="INDIE FLAC 96k" data-album-tag="VIET INDIE" data-album-query="Mot Van Nam Vu album" data-album-desc="Album phòng thu thứ 2 của Hoàng tử Indie Vũ. với chất giọng trầm ấm đặc trưng.">
-      <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-        <img loading="lazy" src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&auto=format&fit=crop&q=80" alt="Một Vạn Năm" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-        <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-secondary border border-secondary/60 rounded">
-          INDIE FLAC 96k
-        </div>
-        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-          <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" aria-label="Phát album" data-album-query="Mot Van Nam Vu album">
-            <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          </button>
-        </div>
-      </div>
-      <div>
-        <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">Một Vạn Năm</h4>
-        <p class="text-xs text-gray-400 truncate mt-0.5">Vũ.</p>
-        <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-          <span>2024 • 9 TRACKS</span>
-          <span class="text-secondary">VIET INDIE</span>
-        </div>
-      </div>
-    </div>
-  </div>
-  <!-- Albums Infinite Scroll Indicator -->
-  <div id="albums-scroll-sentinel" class="py-5 text-center hidden">
-    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-black/40 border border-primary/40 text-xs font-silkscreen text-primary">
-      <div class="w-3.5 h-3.5 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
-      <span id="albums-sentinel-text">Đang tải thêm album Audiophile...</span>
-    </div>
-  </div>
-</div>
-
-<!-- ============================================================= -->
-<!-- VIEW: CHI TIẾT ALBUM / ALBUM DETAIL                           -->
-<!-- ============================================================= -->
-<div id="view-album-detail" class="flex-1 flex flex-col p-4 md:p-6 overflow-y-auto custom-scroll hidden bg-surface-dim/30 backdrop-blur-sm min-w-0">
-  <!-- Back Button & Breadcrumbs Navigation -->
-  <div class="flex items-center justify-between gap-2 flex-wrap pb-4 mb-4 border-b border-white/10 shrink-0 w-full">
-    <button type="button" id="btn-album-detail-back" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-primary hover:text-white font-pixel text-xs pixel-btn cursor-pointer transition-colors shrink-0">
-      <span id="album-detail-back-text">← QUAY LẠI</span>
+<main id="view-album-detail" class="home-main custom-scroll hidden" aria-labelledby="album-detail-title">
+  <div class="home-content">
+    <button type="button" id="btn-album-detail-back" class="account-back">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7"/></svg>
+      Quay lại
     </button>
-    <div class="flex items-center gap-2 flex-wrap shrink-0">
-      <span id="album-detail-breadcrumb-cat" class="font-silkscreen text-[9px] text-gray-400">DANH MỤC ALBUM</span>
-      <span class="text-gray-600 text-xs">/</span>
-      <span id="album-detail-breadcrumb" class="font-pixel text-[9px] text-primary truncate max-w-[200px]">FAREWELL OF VOYAGER STAR</span>
-    </div>
-  </div>
-
-  <!-- Album Hero Banner -->
-  <div class="flex flex-col md:flex-row gap-6 p-6 rounded-2xl bg-gradient-to-br from-[#1b172a]/90 via-[#13131b]/90 to-[#0e0e13]/90 border border-primary/30 shadow-[0_0_30px_rgba(167,139,250,0.15)] mb-6 relative overflow-hidden shrink-0">
-    <!-- Cyberpunk Decorative Glow Accents -->
-    <div class="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-primary/10 blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-12 -left-12 w-48 h-48 rounded-full bg-secondary/10 blur-3xl pointer-events-none"></div>
-
-    <!-- Album Cover Art -->
-    <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-xl overflow-hidden relative shrink-0 border-2 border-primary/40 shadow-[0_0_20px_rgba(0,0,0,0.8)] self-center md:self-start group">
-      <img loading="lazy" id="album-detail-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ" alt="Album Cover" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-      <div class="absolute top-2 left-2 px-2 py-0.5 bg-black/90 font-mono text-[9px] font-bold text-secondary border border-secondary/60 rounded">
-        <span id="album-detail-format">HQ AUDIO</span>
-      </div>
-      <div class="absolute bottom-2 right-2 px-2 py-0.5 bg-black/90 font-pixel text-[8px] text-pink-400 border border-pink-500/40 rounded">
-        <span id="album-detail-tag">RESONANCE</span>
-      </div>
-    </div>
-
-    <!-- Album Metadata & Action Buttons -->
-    <div class="flex-1 flex flex-col justify-between min-w-0">
+    <div class="release-heading">
+      <img id="album-detail-cover" alt="" width="252" height="252">
       <div>
-        <div class="flex items-center gap-2 mb-1.5 flex-wrap">
-          <span id="album-detail-category-badge" class="font-pixel text-[8px] px-2 py-0.5 rounded bg-primary-container/30 text-primary border border-primary/40 uppercase">ALBUM CHÍNH THỨC</span>
-          <span id="album-detail-year" class="font-silkscreen text-[9px] text-gray-400">2026</span>
-          <span class="text-gray-600 text-[9px]">•</span>
-          <span id="album-detail-track-count" class="font-silkscreen text-[9px] text-secondary">8 TRACKS</span>
+        <div class="release-meta">
+          <span id="album-detail-category-badge"></span>
+          <span id="album-detail-year"></span>
+          <span id="album-detail-track-count"></span>
         </div>
-        <h1 id="album-detail-title" class="font-pixel text-lg sm:text-2xl text-white   mb-2 leading-tight">Farewell of Voyager Star</h1>
-        <p id="album-detail-artist" class="text-xs sm:text-sm font-semibold text-primary mb-3">鸣潮先约电台 / Emi Evans</p>
-        <p id="album-detail-desc" class="font-silkscreen text-[10px] sm:text-xs text-gray-300 leading-relaxed max-w-2xl">
-          Tuyển tập nhạc phẩm đỉnh cao kết hợp giữa giao hưởng hiện đại và giai điệu huyền bí của Tarokiki &amp; Emi Evans.
-        </p>
-      </div>
-
-      <!-- Action Buttons: Phát Album & Yêu Thích Album -->
-      <div class="flex items-center gap-3 pt-5 mt-4 border-t border-white/10 flex-wrap">
-        <!-- Nút phát album -->
-        <button type="button" id="btn-album-detail-play" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-bold text-xs font-pixel pixel-btn flex items-center gap-2 shadow-[0_0_18px_rgba(167,139,250,0.5)] cursor-pointer transition-all hover:scale-105 active:scale-95">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-          <span id="album-detail-play-text">PHÁT TOÀN BỘ ALBUM</span>
-        </button>
-
-        <!-- Nút yêu thích album -->
-        <button type="button" id="btn-album-detail-fav" class="px-4 py-2.5 rounded-xl bg-surface-container-high hover:bg-surface-container-highest text-pink-400 border border-pink-500/40 font-pixel text-xs pixel-btn flex items-center gap-2 cursor-pointer transition-all hover:border-pink-400">
-          <span id="album-detail-fav-icon">♥</span>
-          <span id="album-detail-fav-text">YÊU THÍCH ALBUM</span>
-        </button>
+        <h1 id="album-detail-title"></h1>
+        <p id="album-detail-artist"></p>
+        <p id="album-detail-desc"></p>
+        <div class="album-actions">
+          <button type="button" id="btn-album-detail-play" disabled>
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2v12l10-6Z"/></svg>
+            Phát tất cả
+          </button>
+          <button type="button" id="btn-album-detail-fav" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v17l-7-5-7 5Z"/></svg>
+            <span id="album-detail-fav-text">Lưu album</span>
+          </button>
+        </div>
       </div>
     </div>
+    <h2 class="release-subtitle">Bài hát</h2>
+    <div id="album-detail-tracks-list" aria-live="polite"></div>
   </div>
+</main>
 
-  <!-- Album Tracklist Header -->
-  <div class="flex items-center justify-between pb-3 mb-3 border-b border-white/10 shrink-0">
-    <div class="flex items-center gap-2">
-      <h3 id="album-detail-section-title" class="font-pixel text-xs sm:text-sm text-secondary">Bài hát trong album</h3>
-      <span class="font-pixel text-[8px] px-2 py-0.5 rounded bg-secondary/20 text-secondary border border-secondary/40">HQ AUDIO</span>
+  <section id="floating-lyrics-panel" aria-label="Lời bài hát" hidden>
+    <div class="lyrics-bar">
+      <button type="button" id="btn-expand-lyrics" aria-controls="floating-lyrics-list" aria-expanded="false" disabled>
+        <svg class="lyrics-wave" aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+          <path d="M3 14v4"/><path d="M9 8v16"/><path d="M15 4v24"/><path d="M21 9v14"/><path d="M27 13v6"/>
+        </svg>
+        <span id="floating-lyrics-single-line" class="custom-scroll" dir="auto">Chọn một bài hát để xem lời</span>
+        <span class="lyrics-label" dir="auto">Lời bài hát</span>
+        <svg class="lyrics-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg>
+      </button>
+      <button type="button" class="icon-action" id="btn-close-floating-lyrics" title="Đóng lời bài hát" aria-label="Đóng lời bài hát">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
     </div>
-    <span class="font-silkscreen text-[9px] text-gray-400 hidden sm:inline-block">Nhấn vào từng bài để thưởng thức</span>
-  </div>
-
-  <!-- Album Tracklist Container -->
-  <div id="album-detail-tracks-list" class="space-y-2 mb-6 pb-6 shrink-0">
-    <!-- Populated dynamically via JS -->
-  </div>
-</div>
-
+    <button type="button" id="btn-retry-lyrics" hidden>Thử lại</button>
+    <div id="floating-lyrics-list" class="lyrics-list custom-scroll" tabindex="0" aria-label="Lời bài hát" role="region" hidden></div>
+  </section>
 </div><!-- Close main views wrapper -->
 
 <!-- ============================================================= -->
 <!-- GLOBAL BOTTOM PLAYER FOOTER BAR                               -->
 <!-- ============================================================= -->
 <div class="player-dock">
+  <div id="playback-issue" hidden>
+    <span role="status"></span>
+    <a target="_blank" rel="noopener noreferrer" hidden>Mở YouTube ↗</a>
+    <button type="button" id="btn-playback-retry">Thử lại</button>
+    <button type="button" id="btn-playback-next">Bài tiếp</button>
+    <button type="button" id="btn-playback-dismiss" aria-label="Đóng">×</button>
+  </div>
 <footer id="app-player-footer" aria-label="Trình phát nhạc">
   <button type="button" id="footer-track-info-container" title="Mở trình phát và lời bài hát">
     <span id="footer-vinyl-container" aria-hidden="true">
@@ -1298,7 +1122,13 @@
     <span id="footer-badge-wrap" hidden>
       <span id="footer-track-badge"></span><span id="footer-track-quality"></span>
     </span>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9Zm13 0a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>
+    <button type="button" id="btn-volume-mute" aria-label="Tắt tiếng" title="Tắt tiếng" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9v6h4l5 4V5L7 9Z"/>
+        <path class="volume-sound" d="M16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/>
+        <path class="volume-muted" d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+    </button>
     <div id="player-volume-bar" class="playback-slider">
       <span id="volume-bar-inner"></span>
       <input type="range" min="0" max="100" value="75" aria-label="Âm lượng">
@@ -1309,22 +1139,6 @@
     </button>
   </div>
 </footer>
-  <section id="floating-lyrics-panel" aria-label="Lời bài hát" hidden>
-    <div class="lyrics-bar">
-      <button type="button" id="btn-expand-lyrics" aria-controls="floating-lyrics-list" aria-expanded="false" disabled>
-        <svg class="lyrics-wave" aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
-          <path d="M3 14v4m6-10v16M15 4v24m6-19v14m6-10v6"/>
-        </svg>
-        <span id="floating-lyrics-single-line" class="custom-scroll" dir="auto">Chọn một bài hát để xem lời</span>
-        <span class="lyrics-label">Lời bài hát</span>
-        <svg class="lyrics-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m6 15 6-6 6 6"/></svg>
-      </button>
-      <button type="button" class="icon-action" id="btn-close-floating-lyrics" title="Đóng lời bài hát" aria-label="Đóng lời bài hát">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m6 6 12 12M6 18 18 6"/></svg>
-      </button>
-    </div>
-    <div id="floating-lyrics-list" class="lyrics-list custom-scroll" hidden></div>
-  </section>
 </div>
 
 <!-- Expanded player on phones and narrow windows -->
@@ -1384,11 +1198,7 @@
 </div>
 
 <script defer src="assets/js/auth-tabs.js"></script>
-<script src="assets/js/player.js?v=5.7.0"></script>
-  <!-- YouTube Audio Engine & HTML5 Audio (Positioned off-screen so it never occludes footer UI) -->
-  <div id="yt-player-container" style="position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0.001;pointer-events:none;z-index:-1;overflow:hidden">
-    <div id="yt-player"></div>
-  </div>
+<script src="assets/js/player.js?v=5.10.0"></script>
   <audio id="real-audio-player" preload="auto"></audio>
 
 <!-- Google sign-in and library sync -->
@@ -1750,6 +1560,16 @@
       <input id="settings-volume-slider" type="range" min="0" max="100" step="1" value="75" class="w-full h-2 accent-[#54d8e8] cursor-pointer" aria-label="Điều chỉnh âm lượng phát">
     </div>
 
+    <div class="flex flex-col gap-2 bg-black/40 border rounded-xl">
+      <span class="text-on-surface" id="quality-title">Chất lượng nhạc</span>
+      <div class="quality-choices" role="group" aria-labelledby="quality-title" aria-describedby="quality-note">
+        <button type="button" data-setting-quality="128" class="settings-seg-btn">128 kbps</button>
+        <button type="button" data-setting-quality="256" class="settings-seg-btn">256 kbps</button>
+        <button type="button" data-setting-quality="original" class="settings-seg-btn">Bản gốc</button>
+      </div>
+      <p class="text-on-surface-variant" id="quality-note">Áp dụng cho nhạc lưu trên máy chủ khi có bản phù hợp. YouTube tự điều chỉnh chất lượng.</p>
+    </div>
+
     <!-- 3. Tốc độ phát (Playback Speed) -->
     <div class="flex flex-col gap-2 p-3 rounded-xl bg-black/40 border border-white/10">
       <div class="flex items-center justify-between">
@@ -1778,7 +1598,7 @@
       </div>
     </div>
 
-    <!-- 5 & 6. Toggles: Auto-Next & Reduce Motion -->
+    <!-- Playback and appearance -->
     <div class="flex flex-col divide-y divide-white/10 rounded-xl bg-black/40 border border-white/10 px-3">
       <div class="flex items-center justify-between gap-3 py-2.5">
         <div class="min-w-0">
@@ -1789,15 +1609,22 @@
       </div>
       <div class="flex items-center justify-between gap-3 py-2.5">
         <div class="min-w-0">
+          <div class="font-cyber-vi text-xs font-bold text-on-surface">Nền sóng âm</div>
+          <div class="text-[11px] text-on-surface-variant">Sóng chuyển động nhanh hơn khi phát nhạc</div>
+        </div>
+        <button type="button" id="toggle-setting-waves" role="switch" aria-checked="true" aria-label="Nền sóng âm" class="settings-toggle-track"></button>
+      </div>
+      <div class="flex items-center justify-between gap-3 py-2.5">
+        <div class="min-w-0">
           <div class="font-cyber-vi text-xs font-bold text-on-surface">Giảm chuyển động</div>
-          <div class="text-[11px] text-on-surface-variant">Dừng hiệu ứng xoay đĩa và sóng âm</div>
+          <div class="text-[11px] text-on-surface-variant">Giữ nền và đĩa đứng yên, tắt hiệu ứng chuyển cảnh</div>
         </div>
         <button type="button" id="toggle-setting-reducemotion" role="switch" aria-checked="false" aria-label="Giảm hiệu ứng động" class="settings-toggle-track"></button>
       </div>
     </div>
 
     <!-- Compact Shortcuts Strip -->
-    <div class="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg bg-surface-container-high/50 border border-outline-variant/30 text-[10px] text-on-surface-variant font-mono">
+    <div class="settings-shortcuts flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-2 rounded-lg bg-surface-container-high/50 border border-outline-variant/30 text-[10px] text-on-surface-variant font-mono">
       <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-on-surface">Space</kbd> Phát/Dừng</span>
       <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-on-surface">Ctrl+K</kbd> Tìm kiếm</span>
       <span><kbd class="px-1.5 py-0.5 rounded bg-white/10 border border-white/15 text-on-surface">Alt+T</kbd> Đổi nền</span>

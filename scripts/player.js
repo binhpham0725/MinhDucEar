@@ -2,7 +2,7 @@
  * Helper: Format seconds into MM:SS format
  */
 function gmdate_min_sec(seconds) {
-  if (!seconds || isNaN(seconds) || seconds <= 0) return '03:30';
+  if (!seconds || isNaN(seconds) || seconds <= 0) return '–';
   const total = Math.floor(seconds);
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
@@ -32,12 +32,13 @@ class MinhDucAudioEngine {
     this.lastRenderedTotalSec = -1;
     this.timerInterval = null;
     this.audioEl = document.getElementById('real-audio-player');
-    this.audioCache = new Map(); // In-memory Blob URL cache for instant zero-latency playback
+    this.navigationId = 0;
+    this.playback = null;
     this.ytPlayer = null;
     this.ytReady = false;
     this.currentSource = 'youtube'; // 'youtube' | 'audio'
     this.isSeeking = false;
-    this.isMuted = false;
+    this.lastAudibleVolume = 0.75;
     try {
       this.currentUser = JSON.parse(localStorage.getItem('minhduc_current_user') || 'null');
       this.syncStats = JSON.parse(localStorage.getItem('minhduc_sync_stats') || 'null');
@@ -54,6 +55,8 @@ class MinhDucAudioEngine {
     this.pendingAddToPlaylistTrack = null;
     this.featuredAlbums = [];
     this.featuredAlbumIndex = 0;
+    this.albumCatalog = [];
+    this.albumOffset = 0;
     this.featuredRequest = 0;
     this.isShuffle = false;
     this.repeatMode = 'off'; // 'off' | 'all' | 'one'
@@ -67,6 +70,7 @@ class MinhDucAudioEngine {
 
     // Lyrics shared by the floating panel, mobile drawer and sidebar
     this.isFloatingLyricsOpen = false;
+    this.showFullLyrics = false;
     this.currentLyrics = [];
     this.currentLyricsTrackKey = null;
     this.lyricsRequest = null;
@@ -85,69 +89,8 @@ class MinhDucAudioEngine {
     this.activeFavTab = 'songs'; // 'songs' | 'albums'
     this.isRightMediaPlayerOpen = false;
 
-    // Real curated tracklist (No synthesized demo loops)
-    this.tracks = [
-      {
-        id: 'yt_p4tTkC9uRvU',
-        title: "Farewell of Voyager Star (远航星的告别)",
-        artist: "鸣潮先约电台 / Tarokiki / Emi Evans",
-        album: "Resonance Chronicles",
-        duration: 254,
-        format: "FLAC 192kHz 24-bit",
-        cover: "https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ",
-        badge: "FLAC 24/192",
-        source_type: "youtube",
-        youtube_id: "p4tTkC9uRvU"
-      },
-      {
-        id: 'yt_4xDzrJKXOOY',
-        title: "Midnight Cyber Resonance (Synthwave Chill)",
-        artist: "Emily & Synthwave Orchestra",
-        album: "Neon Pulse 2088",
-        duration: 222,
-        format: "FLAC 24b/96k",
-        cover: "https://lh3.googleusercontent.com/aida-public/AB6AXuBW7YpaBTLlX_unVrvCPKWyGgYjEWgRxvke5rASbhq_kp8bX3Ln5aFsSpEoEUyot0g6E4LbwGe49Oc_Sm0yv4n2A-FuzejDqMP7VcolTtBwSHrbIG079p8YdtQrAiOsTSc8xmFO--ctMJfLeDJCMdwx9mXh0VWbbGwI8ZhX7fP7CuWL5yY-bq3XprUZJx_ILW3pM3RhILmAlkjbRb03ywm-PoxBexYk89zDGYLPSugIcxRkWBLXrPnHAw",
-        badge: "24b/96k",
-        source_type: "youtube",
-        youtube_id: "4xDzrJKXOOY"
-      },
-      {
-        id: 'yt_jfKfPfyJRdk',
-        title: "Lofi Hip Hop - Beats to Relax/Study to",
-        artist: "Lofi Girl / ChilledCow",
-        album: "Cosmic Study Session",
-        duration: 180,
-        format: "MASTER SQ 96k",
-        cover: "https://lh3.googleusercontent.com/aida-public/AB6AXuCVa2msyTolydVJp5JAiFOWRrsMGOCglj3DIF-5SSoZStPQNTWG1Zb9VnUMsP3-sh2OarpHEBolCmvMUwONzK2xFANOwPglEtqtBMY-pJXVqrlCZdFVfIb6JeLAAU0AUdzq85LnGv-mLEaF30KVwgTefpoTKvIwo61aqSwVJFhH_XgzSmxLWZcIrvFiSOCPIwDq8a6JsN-4I3v8tnc5kUo20OV0YZakJPxQPPQ6F2QlV5HWUdvAlqVzEA",
-        badge: "LO-FI BEATS",
-        source_type: "youtube",
-        youtube_id: "jfKfPfyJRdk"
-      },
-      {
-        id: 'yt_5qap5aO4i9A',
-        title: "Lofi Hip Hop Radio - Beats to Sleep/Chill to",
-        artist: "Lofi Girl",
-        album: "Midnight Dreamscapes",
-        duration: 210,
-        format: "FLAC 96k",
-        cover: "https://lh3.googleusercontent.com/aida-public/AB6AXuANK028RCNQkaFbYpXj_3Wx2Sy92pt35RUqhOQsieW6qbi-d44bjuasKepQIxXNYjRzEzrR1Zn3UwojRhoH83Wa8_lq2gNMoX2McoK2lWS0v0JHk7XXH7xFY9gOCBIZr5t4Rv68_Y8Zg6AeUgCOYMZRDdc08mjOTcw_oFwqmqHVyT48SflkLemHhcu2HEqIkmxk2iRwUsoTt8CJS-Z72H2CoGLRDx0nufCuXmK1oCmdHMerHm_jaPXk5g",
-        badge: "DSD 2.8M",
-        source_type: "youtube",
-        youtube_id: "5qap5aO4i9A"
-      },
-      {
-        id: 'yt_MVPTGNGiI-4',
-        title: "Tokyo Rain Corridor (Synthwave / Retrowave)",
-        artist: "Kavinsky / Lorn / The Midnight",
-        album: "Retro City Lights",
-        duration: 285,
-        format: "FLAC 96k",
-        cover: "https://lh3.googleusercontent.com/aida-public/AB6AXuBEpIG2nZINKF7X9Pbv4xBIYr4mE6Epsuns4xkxcWqeEu7qcpyKqV8AjVKSH3KLyk1jaFQDBW0q01vY3MUze_LzH-KgTv7ZMeZOWsCIpsZrijeZQTVUKNAfz2ILsnQShmS0LpsiJtdF1uW7YpicciRSSrFBRlOnbDBlcYe2Y9kfxAzfAnNmMIuwRBVDpHqAyt2kQTshrAuUwy0fQTitUpqZF8vcLsKNsWBMXG94emnqHFwUWU1yslVU0Q",
-        badge: "RETRO 96k",
-        source_type: "youtube",
-        youtube_id: "MVPTGNGiI-4"
-      }
-    ];
+    this.tracks = [];
+    this.currentView = 'home';
 
     window.audioEngine = this;
     window.player = this;
@@ -167,6 +110,7 @@ class MinhDucAudioEngine {
 
     this.initTheme();
     this.initAppSettings();
+    this.initListeningWaves();
     this.initYouTube();
     this.initAudioElement();
     this.bindControls();
@@ -337,493 +281,403 @@ class MinhDucAudioEngine {
     }
   }
 
-  // 1. YouTube IFrame API Initialization
+  // Bind every callback to one selection and one player. In particular a late
+  // ready/error event must not start a previously selected recording.
   initYouTube() {
-    const setupPlayer = () => {
-      if (!window.YT || !window.YT.Player) return false;
-      if (this.ytPlayer && typeof this.ytPlayer.loadVideoById === 'function') return true;
-
-      const initialVideoId = (this.tracks[this.currentTrackIndex] && this.tracks[this.currentTrackIndex].youtube_id)
-        ? this.tracks[this.currentTrackIndex].youtube_id
-        : 'p4tTkC9uRvU';
-
-      try {
-        this.ytPlayer = new YT.Player('yt-player', {
-          height: '100%',
-          width: '100%',
-          videoId: initialVideoId,
-          playerVars: {
-            autoplay: 0,
-            controls: 0,
-            disablekb: 1,
-            fs: 0,
-            modestbranding: 1,
-            playsinline: 1,
-            rel: 0,
-            enablejsapi: 1
-          },
-          events: {
-            onReady: (e) => {
-              this.ytReady = true;
-              try {
-                e.target.setVolume(Math.floor(this.volume * 100));
-                e.target.unMute();
-              } catch (err) {}
-              if (this.pendingVideoId && this.ytPlayer.loadVideoById) {
-                const vid = this.pendingVideoId;
-                this.pendingVideoId = null;
-                this.ytPlayer.loadVideoById(vid);
-                this.ytPlayer.unMute();
-                this.ytPlayer.playVideo();
-              }
-            },
-            onStateChange: (e) => {
-              if (e.data === YT.PlayerState.PLAYING) {
-                this.clearPlaybackWatchdog();
-                this.isPlaying = true;
-                if (this.appSettings && this.appSettings.playbackRate && this.appSettings.playbackRate !== 1) {
-                  this.applyPlaybackRate(this.appSettings.playbackRate, true);
-                }
-                const realDur = Math.floor(this.ytPlayer.getDuration());
-                if (realDur > 0) {
-                  this.duration = realDur;
-                  if (this.currentTrack) this.currentTrack.duration = realDur;
-                  const t = this.tracks[this.currentTrackIndex];
-                  if (t) t.duration = realDur;
-                  this.updateTimelineUI();
-                }
-                this.startTimer();
-                this.updateUI();
-              } else if (e.data === YT.PlayerState.PAUSED) {
-                this.isPlaying = false;
-                if (this.pendingSyncSeconds > 0) {
-                  this.flushListeningTime();
-                }
-                this.stopTimer();
-                this.updateUI();
-              } else if (e.data === YT.PlayerState.ENDED) {
-                this.clearPlaybackWatchdog();
-                this.onTrackEnded();
-              }
-            },
-            onError: (e) => {
-              console.warn('[MinhDucEar] YouTube Player error code:', e.data);
-              this.handlePlaybackError(e.data);
-            }
-          }
-        });
-        return true;
-      } catch (err) {
-        console.error('[MinhDucEar] Error instantiating YT.Player:', err);
-        return false;
-      }
-    };
-
     window.onYouTubeIframeAPIReady = () => {
-      setupPlayer();
+      if (this.playback?.wantsPlay && this.currentSource === 'youtube') this.startYouTube(this.playback);
     };
-
-    if (window.YT && window.YT.Player) {
-      setupPlayer();
-    } else {
-      let checkAttempts = 0;
-      const checkInterval = setInterval(() => {
-        checkAttempts++;
-        if (setupPlayer() || checkAttempts > 30) {
-          clearInterval(checkInterval);
-        }
-      }, 300);
-    }
+    document.getElementById('btn-playback-retry')?.addEventListener('click', () => this.play());
+    document.getElementById('btn-playback-next')?.addEventListener('click', () => this.next());
+    document.getElementById('btn-playback-dismiss')?.addEventListener('click', () => this.showPlaybackIssue());
   }
 
-  handlePlaybackError(errorCode) {
-    this.clearPlaybackWatchdog();
-    const track = this.currentTrack || this.tracks[this.currentTrackIndex];
-    const trackTitle = track ? track.title : 'Bài hát';
-    
-    let reason = 'Không thể phát';
-    if (errorCode === 100) reason = 'Video không tồn tại hoặc đã bị xóa';
-    else if (errorCode === 101 || errorCode === 150) reason = 'Bị giới hạn nhúng bản quyền YouTube';
-    else if (errorCode === 2) reason = 'ID video không hợp lệ';
-    else if (errorCode === 5) reason = 'Lỗi trình phát HTML5';
+  destroyYouTube() {
+    const old = this.ytPlayer;
+    this.ytPlayer = null;
+    this.ytReady = false;
+    try { old?.destroy(); } catch {}
+    const host = document.getElementById('yt-player-container');
+    host.replaceChildren();
+    host.hidden = true;
+  }
 
-    console.warn(`[Playback Error] ${trackTitle}: ${reason} (Mã lỗi ${errorCode})`);
-    
-    // 1. Intelligent Self-Healing: Search and swap to a working YouTube alternative
-    this._failedRetries = this._failedRetries || {};
-    const trackKey = (track && (track.id || track.youtube_id)) || trackTitle;
-
-    if (track && track.source_type === 'youtube' && !this._failedRetries[trackKey]) {
-      this._failedRetries[trackKey] = true;
-      if (typeof this.showToast === 'function') {
-        this.showToast(`🔄 "${trackTitle}": ${reason}. Đang tự động tìm luồng phát thay thế...`, 'warning');
+  startYouTube(session) {
+    const id = session.track.youtube_id;
+    if (!/^[\w-]{11}$/.test(id)) return this.failPlayback(session, 2);
+    if (!window.YT?.Player) {
+      if (!this.youtubeScript) {
+        const script = this.youtubeScript = document.createElement('script');
+        script.src = 'https://www.youtube.com/iframe_api';
+        script.onerror = () => {
+          if (script !== this.youtubeScript) return;
+          this.youtubeScript = null;
+          if (this.currentSource === 'youtube') this.failPlayback(this.playback, 'network');
+        };
+        document.head.appendChild(script);
       }
-
-      const apiUrl = 'api/endpoints/tracks.php';
-      const params = new URLSearchParams({
-        action: 'resolve_alternative',
-        track_id: track.id || '',
-        exclude_id: track.youtube_id || '',
-        title: track.title || '',
-        artist: track.artist || ''
-      });
-
-      fetch(`${apiUrl}?${params.toString()}`)
-        .then(res => res.ok ? res.json() : null)
-        .then(data => {
-          if (data && data.success && data.youtube_id && data.youtube_id !== track.youtube_id) {
-            console.info(`[Self-Healing] Successfully resolved alternative YouTube ID: ${data.youtube_id} for "${trackTitle}"`);
-            track.youtube_id = data.youtube_id;
-            if (data.cover_url) {
-              track.cover = data.cover_url;
-              track.cover_url = data.cover_url;
-            }
-
-            this.currentSource = 'youtube';
-            if (this.ytPlayer && typeof this.ytPlayer.loadVideoById === 'function') {
-              this.ytPlayer.loadVideoById(data.youtube_id);
-              this.ytPlayer.unMute();
-              this.ytPlayer.setVolume(Math.floor(this.volume * 100));
-              this.ytPlayer.playVideo();
-              this.isPlaying = true;
-              this.startPlaybackWatchdog(track);
-              this.startTimer();
-              this.updateUI();
-              if (typeof this.showToast === 'function') {
-                this.showToast(`✨ Đã kết nối luồng phát chuẩn xác từ YouTube Music!`, 'success');
-              }
-              return;
-            }
-          }
-          // If no alternative found, advance to next track
-          this.autoSkipToNext(trackTitle, reason);
-        })
-        .catch(err => {
-          console.warn('[Self-Healing Error]', err);
-          this.autoSkipToNext(trackTitle, reason);
-        });
+      return;
+    }
+    if (this.ytPlayer) {
+      if (this.ytReady) this.ytPlayer.playVideo();
       return;
     }
 
-    // 2. If already retried or unrecoverable, skip to next song smoothly without hanging
-    this.autoSkipToNext(trackTitle, reason);
-  }
-
-  autoSkipToNext(trackTitle, reason) {
-    if (typeof this.showToast === 'function') {
-      this.showToast(`⚠️ ${trackTitle}: ${reason}. Tự động chuyển bài tiếp theo...`, 'warning');
-    }
-    setTimeout(() => {
-      this.next();
-    }, 1200);
-  }
-
-  startPlaybackWatchdog(track) {
-    this.clearPlaybackWatchdog();
-    this.playbackWatchdogTimer = setTimeout(() => {
-      if (this.isPlaying && this.currentSource === 'youtube' && this.ytPlayer) {
-        try {
-          const state = typeof this.ytPlayer.getPlayerState === 'function' ? this.ytPlayer.getPlayerState() : -1;
-          if (state === -1 || state === 5) {
-            console.warn('[Playback Watchdog] Retrying playVideo()...');
-            this.ytPlayer.unMute();
-            this.ytPlayer.playVideo();
+    const host = document.getElementById('yt-player-container');
+    const mount = document.createElement('div');
+    host.replaceChildren(mount);
+    host.hidden = false;
+    const active = event => session === this.playback && event.target === this.ytPlayer;
+    const matches = event => active(event) && event.target.getVideoData()?.video_id === id;
+    this.ytPlayer = new YT.Player(mount, {
+      height: '100%', width: '100%', videoId: id,
+      playerVars: { origin: location.origin, playsinline: 1, controls: 1, rel: 0 },
+      events: {
+        onReady: event => {
+          if (!active(event)) return;
+          this.ytReady = true;
+          event.target.setVolume(Math.round(this.volume * 100));
+          if (this.volume) event.target.unMute();
+          if (session.wantsPlay) {
+            if (this.currentTime > 0) event.target.seekTo(this.currentTime, true);
+            event.target.playVideo();
           }
-        } catch (e) {}
+        },
+        onStateChange: event => {
+          if (!active(event) || event.target.getPlayerState() !== event.data) return;
+          const state = YT.PlayerState;
+          if (event.data === state.PLAYING) {
+            if (!matches(event)) return this.failPlayback(session, 'mismatch');
+            session.wantsPlay = true; // The embedded controls can also resume playback.
+            this.setMediaDuration(event.target.getDuration());
+            event.target.setPlaybackRate?.(this.appSettings.playbackRate);
+            this.confirmPlaying(session);
+          } else if (matches(event)) {
+            if (event.data === state.BUFFERING && session.wantsPlay) this.waitForPlayback(session);
+            if (event.data === state.PAUSED && session.wantsPlay && session.confirmed) this.pause();
+            if (event.data === state.ENDED && session.wantsPlay && session.confirmed) this.onTrackEnded();
+          }
+        },
+        onAutoplayBlocked: event => {
+          if (active(event) && session.wantsPlay) this.failPlayback(session, 'blocked');
+        },
+        onError: event => {
+          if (active(event)) this.failPlayback(session, event.data);
+        }
       }
-    }, 4500);
+    });
   }
 
-  clearPlaybackWatchdog() {
-    if (this.playbackWatchdogTimer) {
-      clearTimeout(this.playbackWatchdogTimer);
-      this.playbackWatchdogTimer = null;
+  showPlaybackIssue(reason = '') {
+    const bar = document.getElementById('playback-issue');
+    bar.hidden = !reason;
+    if (!reason) return;
+    const link = bar.querySelector('a');
+    const id = this.currentTrack?.youtube_id;
+    link.hidden = this.currentSource !== 'youtube' || !/^[\w-]{11}$/.test(id);
+    if (!link.hidden) link.href = 'https://www.youtube.com/watch?v=' + id;
+    bar.querySelector('[role="status"]').textContent = reason;
+  }
+
+  failPlayback(session, code) {
+    if (session !== this.playback || !session.wantsPlay) return;
+    const retry = (code === 5 || code === 'network' || code === 'timeout') && !session.retried;
+    if (this.currentSource === 'youtube') {
+      if (code !== 'blocked') this.destroyYouTube();
+      if (!window.YT?.Player && this.youtubeScript) {
+        this.youtubeScript.remove();
+        this.youtubeScript = null;
+      }
+    } else if (code !== 'blocked') {
+      this.resetAudio();
+    }
+    if (retry) {
+      session.retried = true;
+      this.waitForPlayback(session);
+      session.retryTimer = setTimeout(() => {
+        if (session === this.playback && session.wantsPlay) this.play();
+      }, 450);
+      return;
+    }
+    session.blocked = code === 'blocked';
+    this.pause();
+    const reasons = {
+      2: 'Mã video không hợp lệ.',
+      100: 'Video đã bị gỡ hoặc đặt ở chế độ riêng tư.',
+      101: 'Chủ sở hữu chỉ cho phép phát trên YouTube.',
+      150: 'Chủ sở hữu chỉ cho phép phát trên YouTube.',
+      153: 'YouTube không nhận diện được trang phát.',
+      blocked: 'Trình duyệt đã chặn tự phát. Nhấn Phát để tiếp tục.',
+      mismatch: 'Đã dừng vì nguồn phát không khớp với bài đã chọn.',
+      network: 'Không kết nối được với nguồn phát.',
+      timeout: 'Nguồn phát phản hồi quá lâu.',
+      missing: 'Bài này chưa có nguồn phát.'
+    };
+    this.showPlaybackIssue(reasons[code] || 'Không thể phát bản thu này.');
+  }
+
+  waitForPlayback(session) {
+    this.isPlaying = false;
+    this.stopTimer();
+    clearTimeout(session.watchdog);
+    session.watchdog = setTimeout(() => this.failPlayback(session, 'timeout'), 18000);
+    this.updateUI();
+  }
+
+  confirmPlaying(session) {
+    clearTimeout(session.watchdog);
+    clearTimeout(session.retryTimer);
+    this.showPlaybackIssue();
+    this.isPlaying = true;
+    session.retried = false;
+    session.blocked = false;
+    if (!session.confirmed) {
+      session.confirmed = true;
+      const { track } = session;
+      const id = track.youtube_id;
+      if (id) this.sessionPlayedIds = [id, ...this.sessionPlayedIds.filter(x => x !== id)].slice(0, 40);
+      this.recordHistory(track);
+      if (!this.currentRadioPromise && !this.smartRadioQueue.length && !this.queue) {
+        this.activeRadioSourceId = id || track.id;
+        this.currentRadioPromise = this.fetchRelatedRadioTracks(track);
+      }
+    }
+    this.startTimer();
+    this.updateUI();
+  }
+
+  setMediaDuration(value) {
+    if (!Number.isFinite(value) || value <= 0) return;
+    const duration = Math.round(value);
+    if (this.currentTrack.duration !== duration) {
+      this.currentTrack.duration = duration;
+      this.duration = duration;
+      this.refreshVisibleLyrics();
+      this.updateTimelineUI();
     }
   }
 
-  // 2. HTML5 Audio Element Setup
   initAudioElement() {
-    if (!this.audioEl) {
-      this.audioEl = document.createElement('audio');
-      this.audioEl.id = 'real-audio-player';
-      document.body.appendChild(this.audioEl);
-    }
-    this.audioEl.volume = this.volume;
-    this.audioEl.preload = 'auto';
-    this.audioEl.addEventListener('progress', () => {
-      if (this.currentSource === 'audio') {
-        this.updateTimelineUI();
-      }
+    const audio = this.audioEl;
+    audio.volume = this.volume;
+    audio.preload = 'metadata';
+    const active = () => this.audioEl === audio && this.currentSource === 'audio' && !!audio.src;
+    audio.addEventListener('loadedmetadata', () => {
+      if (!active()) return;
+      this.setMediaDuration(audio.duration);
+      this.readStreamQuality(this.playback, audio.src);
+      if (this.currentTime > 0) audio.currentTime = this.currentTime;
+      audio.playbackRate = this.appSettings.playbackRate;
     });
-
-    this.audioEl.addEventListener('loadedmetadata', () => {
-      if (this.audioEl.duration && !isNaN(this.audioEl.duration) && this.audioEl.duration > 0) {
-        this.duration = Math.floor(this.audioEl.duration);
-        if (this.currentTrack) this.currentTrack.duration = this.duration;
-        const t = this.tracks[this.currentTrackIndex];
-        if (t) t.duration = this.duration;
-        this.updateTimelineUI();
-      }
+    audio.addEventListener('playing', () => {
+      if (active() && !audio.paused && this.playback.wantsPlay) this.confirmPlaying(this.playback);
     });
-
-    this.audioEl.addEventListener('timeupdate', () => {
-      if (this.currentSource === 'audio' && !this.isSeeking) {
-        this.currentTime = this.audioEl.currentTime;
-        this.updateTimelineUI();
-      }
+    audio.addEventListener('waiting', () => {
+      if (active() && this.playback.wantsPlay) this.waitForPlayback(this.playback);
     });
-
-    this.audioEl.addEventListener('ended', () => {
-      if (this.currentSource === 'audio') {
-        this.onTrackEnded();
-      }
+    audio.addEventListener('pause', () => {
+      if (active() && audio.paused && !audio.ended && !audio.error && this.playback.wantsPlay) this.pause();
     });
-
-    this.audioEl.addEventListener('play', () => {
-      if (this.currentSource === 'audio') {
-        this.isPlaying = true;
-        if (this.appSettings && this.appSettings.playbackRate) {
-          this.audioEl.playbackRate = this.appSettings.playbackRate;
-        }
-        this.updateUI();
-      }
+    audio.addEventListener('ended', () => {
+      if (active() && audio.ended && this.playback.wantsPlay) this.onTrackEnded();
     });
-
-    this.audioEl.addEventListener('pause', () => {
-      if (this.currentSource === 'audio') {
-        if (this.pendingSyncSeconds > 0) {
-          this.flushListeningTime();
-        }
-        this.isPlaying = false;
-        this.updateUI();
-      }
+    audio.addEventListener('error', () => {
+      if (active()) this.failPlayback(this.playback, audio.error?.code === 2 ? 'network' : 'audio');
     });
   }
 
-  // Smart In-Memory / Blob Audio Cache for HTML5 Audio (Zero Latency & Seamless Seeking)
-  async getAudioStreamUrl(track) {
-    if (!track) return '';
-    const rawUrl = track.audio_url || `api/endpoints/stream.php?id=${track.id}`;
-    if (this.audioCache.has(rawUrl)) {
-      return this.audioCache.get(rawUrl);
-    }
-
-    // Try reading from Browser CacheStorage first
-    if ('caches' in window) {
-      try {
-        const cache = await caches.open('minhduc-audio-v1');
-        const cachedRes = await cache.match(rawUrl);
-        if (cachedRes) {
-          const blob = await cachedRes.blob();
-          const blobUrl = URL.createObjectURL(blob);
-          this.audioCache.set(rawUrl, blobUrl);
-          return blobUrl;
-        }
-      } catch (e) {}
-    }
-
-    // Preload & cache in background into Memory / CacheStorage
-    fetch(rawUrl)
-      .then(async (res) => {
-        if (res.ok) {
-          const clone = res.clone();
-          if ('caches' in window) {
-            try {
-              const cache = await caches.open('minhduc-audio-v1');
-              cache.put(rawUrl, clone).catch(() => {});
-            } catch (e) {}
-          }
-          const blob = await res.blob();
-          const blobUrl = URL.createObjectURL(blob);
-          this.audioCache.set(rawUrl, blobUrl);
-        }
-      })
-      .catch(() => {});
-
-    return rawUrl;
+  resetAudio() {
+    const old = this.audioEl;
+    if (!old.src) return;
+    this.audioEl = document.createElement('audio');
+    this.audioEl.id = old.id;
+    old.pause();
+    old.removeAttribute('src');
+    old.load();
+    old.replaceWith(this.audioEl);
+    this.initAudioElement();
   }
 
-  preloadNextTrack() {
-    if (!this.tracks || this.tracks.length === 0) return;
-    const nextIdx = (this.currentTrackIndex + 1) % this.tracks.length;
-    const nextTrack = this.tracks[nextIdx];
-    if (!nextTrack) return;
-    if (nextTrack.source_type === 'database' || nextTrack.audio_url) {
-      this.getAudioStreamUrl(nextTrack);
+  audioStreamUrl(track) {
+    const id = track.db_id || track.id;
+    const direct = track.audio_url?.trim();
+    const endpoint = new URL('api/endpoints/stream.php', document.baseURI);
+    if (direct) {
+      let url;
+      try { url = new URL(direct, document.baseURI); } catch { return ''; }
+      if (!['http:', 'https:', 'blob:'].includes(url.protocol)) return '';
+      if (url.origin !== endpoint.origin || url.pathname !== endpoint.pathname) return url.href;
     }
+    if (!/^[1-9]\d*$/.test(id)) return '';
+    endpoint.searchParams.set('id', id);
+    endpoint.searchParams.set('quality', this.appSettings.audioQuality);
+    return endpoint.href;
   }
 
-  // 3. Play / Pause Control
-  togglePlay() {
-    if (!this.currentTrack) {
-      if (this.tracks && this.tracks.length > 0) {
-        this.playTrack(0);
-      }
-      return;
+  startAudio(session) {
+    const audio = this.audioEl;
+    const url = this.audioStreamUrl(session.track);
+    if (!url) return this.failPlayback(session, 'missing');
+    if (audio.src !== url) {
+      audio.src = url;
     }
-    if (this.isPlaying) {
-      this.pause();
+    const attempt = ++session.attempt;
+    audio.play().catch(error => {
+      if (audio !== this.audioEl || attempt !== session.attempt) return;
+      this.failPlayback(session, error.name === 'NotAllowedError' ? 'blocked' : 'audio');
+    });
+  }
+
+  async readStreamQuality(session, url) {
+    const endpoint = new URL('api/endpoints/stream.php', document.baseURI);
+    if (!url.startsWith(endpoint.href + '?')) return;
+    const audio = this.audioEl;
+    // The server can keep the original when it is smaller than the requested rendition.
+    if (this.appSettings.audioQuality === 'original') {
+      session.quality = 'original';
     } else {
-      this.play();
+      try {
+        const response = await fetch(url, { method: 'HEAD' });
+        if (audio !== this.audioEl || session !== this.playback || !response.ok) return;
+        session.quality = response.headers.get('X-Audio-Quality');
+      } catch { return; }
     }
+    this.updateUI();
+  }
+
+  setAudioQuality(quality) {
+    if (!['original', '128', '256'].includes(quality)) return;
+    this.appSettings.audioQuality = quality;
+    this.saveAppSettings();
+    this.syncSettingsModalUI();
+    const session = this.playback;
+    if (this.currentSource !== 'audio' || !this.audioEl.src || this.audioEl.src === this.audioStreamUrl(session.track)) return;
+    const resume = session.wantsPlay;
+    if (this.audioEl.readyState) this.currentTime = this.audioEl.currentTime;
+    this.pause();
+    this.resetAudio();
+    session.quality = null;
+    if (resume) this.play();
+    else this.updateUI();
+  }
+
+  togglePlay() {
+    if (this.playback?.wantsPlay) this.pause();
+    else this.play();
   }
 
   play() {
-    if (!this.currentTrack) {
-      if (this.tracks && this.tracks.length > 0) {
-        this.playTrack(0);
-      }
-      return;
+    const session = this.playback;
+    if (!session) return this.playTrack(0);
+    this.showPlaybackIssue();
+    ++this.navigationId;
+    if (!session.wantsPlay) session.retried = false;
+    session.wantsPlay = true;
+    this.waitForPlayback(session);
+    try {
+      if (this.currentSource === 'youtube') this.startYouTube(session);
+      else this.startAudio(session);
+    } catch (error) {
+      console.warn('Playback unavailable', error);
+      this.failPlayback(session, 'network');
     }
-    const track = this.currentTrack || this.tracks[this.currentTrackIndex];
-    if (!track) return;
-
-    if (track.source_type === 'youtube' && track.youtube_id) {
-      this.currentSource = 'youtube';
-      if (this.audioEl) this.audioEl.pause();
-
-      if (this.ytPlayer && this.ytReady && this.ytPlayer.playVideo) {
-        this.ytPlayer.unMute();
-        this.ytPlayer.setVolume(Math.floor(this.volume * 100));
-        this.ytPlayer.playVideo();
-      }
-    } else if (track.source_type === 'database' || track.audio_url) {
-      this.currentSource = 'audio';
-      if (this.ytPlayer && this.ytPlayer.pauseVideo) this.ytPlayer.pauseVideo();
-
-      const rawUrl = track.audio_url || `api/endpoints/stream.php?id=${track.id}`;
-      const playUrl = this.audioCache.get(rawUrl) || rawUrl;
-      if (this.audioEl.src !== playUrl) {
-        this.audioEl.src = playUrl;
-      }
-      this.audioEl.play().catch(e => console.log('Audio autoplay prevented:', e));
-
-      if (!this.audioCache.has(rawUrl)) {
-        this.getAudioStreamUrl(track);
-      }
-      this.preloadNextTrack();
-    }
-
-    this.isPlaying = true;
-    if (track) {
-      this.recordHistory(track);
-      this.fetchRelatedRadioTracks(track);
-    }
-    this.startPlaybackWatchdog(track);
-    this.startTimer();
-    this.updateUI();
   }
 
   pause() {
+    const session = this.playback;
+    ++this.navigationId;
+    this.albumPlaybackRequest = null;
+    if (session) {
+      session.wantsPlay = false;
+      session.attempt++;
+      clearTimeout(session.watchdog);
+      clearTimeout(session.retryTimer);
+    }
     this.isPlaying = false;
-    this.clearPlaybackWatchdog();
-    if (this.pendingSyncSeconds > 0) {
-      this.flushListeningTime();
-    }
-    if (this.currentSource === 'youtube' && this.ytPlayer && this.ytPlayer.pauseVideo) {
-      this.ytPlayer.pauseVideo();
-    }
-    if (this.audioEl) {
-      this.audioEl.pause();
-    }
     this.stopTimer();
+    if (this.pendingSyncSeconds > 0) this.flushListeningTime();
+    if (this.ytReady) {
+      // A queued playVideo can finish after a cancel during buffering.
+      if (!session?.confirmed && !session?.blocked) this.destroyYouTube();
+      else this.ytPlayer.pauseVideo();
+    }
+    if (this.currentSource === 'audio' && this.audioEl.readyState) this.currentTime = this.audioEl.currentTime;
+    this.audioEl.pause();
     this.updateUI();
   }
 
-  
+  videoId(track) {
+    const id = String(track.id || '');
+    if (['database','stream','firebase'].includes(track.source_type)) return '';
+    if (track.audio_url && track.source_type !== 'youtube') return '';
+    return String(track.youtube_id || (id.startsWith('yt_') ? id.slice(3) : '')).trim();
+  }
+
+  trackKey(track) {
+    const video = this.videoId(track);
+    if (video) return 'yt_' + video;
+    return 'audio_' + (track.audio_url || track.db_id || track.id || JSON.stringify([track.title, track.artist]));
+  }
+
   loadTrack(track, autoPlay = true) {
-    if (!track) return;
-    const formatted = {
-      id: track.id || ('yt_' + (track.youtube_id || Math.random().toString(36).substr(2, 9))),
-      title: track.title,
-      artist: track.artist || 'Nghệ sĩ',
-      album: track.album || 'YouTube Music',
-      duration: track.duration || 210,
-      format: track.format || 'YT AUDIO 320k',
-      cover: track.cover_url || track.cover || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg'),
-      source_type: track.source_type || 'youtube',
-      youtube_id: track.youtube_id
-    };
-
-    const exIdx = this.tracks.findIndex(t => (t.youtube_id && t.youtube_id === formatted.youtube_id) || t.id === formatted.id);
-    if (exIdx === -1) {
-      this.tracks.unshift(formatted);
-      this.currentTrackIndex = 0;
-    } else {
-      this.currentTrackIndex = exIdx;
-    }
-
-    this.currentTrack = this.tracks[this.currentTrackIndex];
-    if (autoPlay) {
-      this.playTrack(this.currentTrackIndex);
-    } else {
-      this.updateUI();
-    }
+    this.selectTrack(track, autoPlay, true);
   }
 
   playTrack(index, resetRadio = true) {
-    if (index < 0 || index >= this.tracks.length) return;
-    if (this.pendingSyncSeconds > 0) {
-      this.flushListeningTime();
+    this.selectTrack(this.tracks[index], true, resetRadio);
+  }
+
+  playTrackDirect(track, resetRadio = true) {
+    this.selectTrack(track, true, resetRadio);
+  }
+
+  selectTrack(item, autoPlay, resetRadio) {
+    if (!item) return;
+    this.pause();
+    this.destroyYouTube();
+    this.resetAudio();
+    this.showPlaybackIssue();
+    if (this.queue && this.queue[this.queueIndex] !== item) {
+      this.queue = null;
+      this.queueIndex = -1;
     }
+
+    const video = this.videoId(item);
+    const cover = item.cover_url || item.cover || (video ? `https://i.ytimg.com/vi/${video}/hqdefault.jpg` : '');
+    const track = {
+      ...item,
+      id: item.id || (video ? 'yt_' + video : item.db_id || item.audio_url),
+      db_id: /^\d+$/.test(item.db_id) ? item.db_id : undefined,
+      source_type: video ? 'youtube' : item.source_type || (item.audio_url ? 'stream' : 'database'),
+      youtube_id: video,
+      duration: Math.max(0, Number(item.duration) || 0),
+      cover, cover_url: cover
+    };
+    const key = this.trackKey(track);
+    let index = this.tracks.findIndex(t => this.trackKey(t) === key);
+    if (index < 0) {
+      this.tracks.unshift(track);
+      index = 0;
+    } else this.tracks[index] = track;
     this.currentTrackIndex = index;
-    const track = this.tracks[index];
-    this.currentTrack = track;
-    this.lastActiveTrack = track;
+    this.currentTrack = this.lastActiveTrack = track;
+    this.currentSource = video || (track.source_type === 'youtube' && !track.audio_url) ? 'youtube' : 'audio';
+    this.playback = { track, wantsPlay: false, confirmed: false, attempt: 0 };
     this.currentTime = 0;
-    this.duration = track.duration || 210;
-    this.lastRenderedIntSec = -1;
-    this.lastRenderedTotalSec = -1;
-
-    if (track.source_type === 'youtube' && track.youtube_id) {
-      this.currentSource = 'youtube';
-      if (this.audioEl) this.audioEl.pause();
-
-      if (this.ytPlayer && this.ytReady && this.ytPlayer.loadVideoById) {
-        this.ytPlayer.loadVideoById(track.youtube_id);
-        this.ytPlayer.unMute();
-        this.ytPlayer.setVolume(Math.floor(this.volume * 100));
-        this.ytPlayer.playVideo();
-      } else {
-        this.pendingVideoId = track.youtube_id;
-      }
-    } else {
-      this.currentSource = 'audio';
-      if (this.ytPlayer && this.ytPlayer.pauseVideo) this.ytPlayer.pauseVideo();
-
-      const rawUrl = track.audio_url || `api/endpoints/stream.php?id=${track.id}`;
-      const playUrl = this.audioCache.get(rawUrl) || rawUrl;
-      if (this.audioEl.src !== playUrl) {
-        this.audioEl.src = playUrl;
-      }
-      this.audioEl.currentTime = 0;
-      this.audioEl.play().catch(e => console.log('Playback error:', e));
-
-      if (!this.audioCache.has(rawUrl)) {
-        this.getAudioStreamUrl(track);
-      }
-      this.preloadNextTrack();
-    }
-
-    this.isPlaying = true;
-    const playedYt = track.youtube_id || (typeof track.id === 'string' && track.id.startsWith('yt_') ? track.id.substring(3) : '');
-    if (playedYt) {
-      this.sessionPlayedIds = [playedYt, ...(this.sessionPlayedIds || []).filter(x => x !== playedYt)].slice(0, 40);
-    }
-    this.recordHistory(track);
+    this.duration = track.duration;
+    this.lastRenderedIntSec = this.lastRenderedTotalSec = -1;
+    this.currentRadioPromise = null;
     if (resetRadio) {
       this.smartRadioQueue = [];
-      const trackKey = track.youtube_id || track.id || track.title;
-      this.activeRadioSourceId = trackKey;
-      this.currentRadioPromise = this.fetchRelatedRadioTracks(track, true);
+      this.activeRadioSourceId = null;
     }
-    this.startPlaybackWatchdog(track);
-    this.startTimer();
-    this.updateUI();
+    if (autoPlay) this.play();
+    else this.updateUI();
   }
 
   // Smart Radio Recommendations (70% Current Track YTM Automix + 30% Google Account Music Taste + Anti-Repeat)
   async fetchRelatedRadioTracks(track, isNewSource = true) {
+    const session = this.playback;
     if (!track || (!track.title && !track.artist)) return [];
     const artist = (track.artist || '').trim();
     const title = (track.title || '').trim();
@@ -851,6 +705,7 @@ class MinhDucAudioEngine {
 
       const res = await fetch(`api/endpoints/tracks.php?${params.toString()}`);
       const data = await res.json();
+      if (this.playback !== session) return [];
       if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
         const freshTracks = data.tracks.filter(t => {
           const tYt = t.youtube_id || (typeof t.id === 'string' && t.id.startsWith('yt_') ? t.id.substring(3) : '');
@@ -861,8 +716,8 @@ class MinhDucAudioEngine {
           title: t.title,
           artist: t.artist || artist || 'YouTube Music',
           album: t.album || 'YouTube Music Radio',
-          duration: t.duration || 210,
-          format: t.format || 'YT AUDIO 320k',
+          duration: t.duration || 0,
+          format: t.format || (t.youtube_id ? 'YouTube' : 'Audio'),
           cover_url: t.cover_url || ('https://i.ytimg.com/vi/' + t.youtube_id + '/hqdefault.jpg'),
           cover: t.cover_url || ('https://i.ytimg.com/vi/' + t.youtube_id + '/hqdefault.jpg'),
           source_type: 'youtube',
@@ -894,31 +749,17 @@ class MinhDucAudioEngine {
   }
 
   onTrackEnded() {
-    if (this.pendingSyncSeconds > 0) {
-      this.flushListeningTime();
-    }
-    if (this.repeatMode === 'one') {
-      this.seek(0);
-      this.play();
-    } else if (this.appSettings && this.appSettings.autoNext === false) {
-      this.pause();
-      this.seek(0);
-      this.showToast('Đã dừng phát (Tự động chuyển bài đang tắt)', 'info');
-    } else if (this.repeatMode === 'off' && !this.isShuffle && this.currentTrackIndex === this.tracks.length - 1 && (!this.smartRadioQueue || this.smartRadioQueue.length === 0)) {
-      this.pause();
-      this.seek(0);
-    } else {
-      this.next();
-    }
+    const pendingQueue = this.queue && this.queueIndex + 1 < this.queue.length;
+    const atEnd = this.currentTrackIndex === this.tracks.length - 1 && !pendingQueue && !this.smartRadioQueue.length;
+    this.pause();
+    this.seek(0);
+    if (this.repeatMode === 'one') this.play();
+    else if (this.appSettings.autoNext && (this.repeatMode === 'all' || this.isShuffle || !atEnd)) this.next();
   }
 
   async next() {
-    if (this.repeatMode === 'one') {
-      this.seek(0);
-      this.play();
-      return;
-    }
-
+    const navigation = ++this.navigationId;
+    this.albumPlaybackRequest = null;
     // 1. Explicit Album / Playlist / Favorites / History queue
     if (this.queue && Array.isArray(this.queue) && this.queue.length > 0) {
       if (this.queueIndex + 1 < this.queue.length) {
@@ -950,18 +791,19 @@ class MinhDucAudioEngine {
       } catch (e) {}
     }
 
+    if (navigation !== this.navigationId) return;
     // 3. Play next song from Smart Radio Queue
     if (this.smartRadioQueue && this.smartRadioQueue.length > 0) {
       const nextRadioTrack = this.smartRadioQueue.shift();
+      this.playTrackDirect(nextRadioTrack, false);
       if (this.smartRadioQueue.length <= 2) {
-        this.fetchRelatedRadioTracks(nextRadioTrack, false); // append mode
+        this.currentRadioPromise = this.fetchRelatedRadioTracks(this.currentTrack, false);
       }
-      this.playTrackDirect(nextRadioTrack, false); // resetRadio = false to keep queue
       return;
     }
 
     // 4. Fallback when radio is unavailable:
-    // Match current artist or genre, NEVER just repeating fixed index 1
+    // Match current artist or genre
     const currentTrack = this.currentTrack || (this.tracks ? this.tracks[this.currentTrackIndex] : null);
     if (this.tracks && this.tracks.length > 1 && currentTrack) {
       const curArtist = (currentTrack.artist || '').toLowerCase().trim();
@@ -1009,45 +851,34 @@ class MinhDucAudioEngine {
     this.playTrack(prevIdx, true);
   }
 
-  // 4. Robust Timeline Seeking (Fixed: Actually jumps audio position & plays immediately)
   seek(fraction) {
-    const track = this.currentTrack || this.tracks[this.currentTrackIndex];
+    if (this.duration > 0) this.seekToSeconds(this.duration * fraction);
+  }
 
-    // Accurately determine real duration, especially for long YouTube videos or audio streams
-    let totalDur = 254;
-    if (this.duration && this.duration > 0) {
-      totalDur = this.duration;
-    } else if (track && track.duration && track.duration > 0) {
-      totalDur = track.duration;
-    }
-
-    const targetSeconds = Math.max(0, Math.min(totalDur, Math.round(totalDur * fraction)));
-    this.currentTime = targetSeconds;
+  seekToSeconds(seconds) {
+    if (!this.currentTrack || !Number.isFinite(seconds)) return;
+    ++this.navigationId;
+    this.currentTime = Math.max(0, Math.min(this.duration || seconds, seconds));
     this.lastRenderedIntSec = -1;
-
-    if (this.currentSource === 'youtube') {
-      if (this.ytPlayer && this.ytReady && this.ytPlayer.seekTo) {
-        this.ytPlayer.seekTo(targetSeconds, true);
-        this.ytPlayer.unMute();
-        this.ytPlayer.playVideo();
-        this.isPlaying = true;
-      }
-    } else if (this.currentSource === 'audio') {
-      if (this.audioEl) {
-        this.audioEl.currentTime = targetSeconds;
-        this.audioEl.play();
-        this.isPlaying = true;
-      }
+    if (this.currentSource === 'youtube' && this.ytReady &&
+        this.ytPlayer.getVideoData()?.video_id === this.currentTrack.youtube_id) {
+      this.ytPlayer.seekTo(this.currentTime, true);
+      if (!this.playback.wantsPlay) this.ytPlayer.pauseVideo();
+    } else if (this.currentSource === 'audio' && this.audioEl.readyState) {
+      this.audioEl.currentTime = this.currentTime;
     }
-
-    this.startTimer();
     this.updateTimelineUI();
-    this.updateUI();
   }
 
   renderVolume(pct) {
     const fill = document.getElementById('volume-bar-inner');
     const control = document.querySelector('#player-volume-bar input');
+    const mute = document.getElementById('btn-volume-mute');
+    if (mute) {
+      mute.setAttribute('aria-pressed', String(pct === 0));
+      mute.title = pct === 0 ? 'Bật tiếng' : 'Tắt tiếng';
+      mute.setAttribute('aria-label', mute.title);
+    }
     if (fill) fill.style.width = `${pct}%`;
     if (control) {
       control.value = String(pct);
@@ -1056,14 +887,18 @@ class MinhDucAudioEngine {
   }
 
   setVolume(fraction) {
-    this.volume = Math.max(0, Math.min(1, fraction));
-    if (this.ytPlayer && this.ytReady && this.ytPlayer.setVolume) {
-      this.ytPlayer.setVolume(Math.floor(this.volume * 100));
+    if (!Number.isFinite(fraction)) return;
+    const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+    this.volume = pct / 100;
+    if (pct) this.lastAudibleVolume = this.volume;
+    if (this.ytReady && this.ytPlayer?.setVolume) {
+      this.ytPlayer.setVolume(pct);
+      if (pct && this.ytPlayer.isMuted?.()) this.ytPlayer.unMute();
     }
     if (this.audioEl) {
       this.audioEl.volume = this.volume;
+      if (pct) this.audioEl.muted = false;
     }
-    const pct = Math.round(this.volume * 100);
     this.renderVolume(pct);
     const slider = document.getElementById('settings-volume-slider');
     const valLabel = document.getElementById('settings-volume-value');
@@ -1071,6 +906,7 @@ class MinhDucAudioEngine {
     if (valLabel) valLabel.textContent = `${pct}%`;
     if (this.appSettings) {
       this.appSettings.volume = pct;
+      this.appSettings.lastAudibleVolume = this.lastAudibleVolume;
       this.saveAppSettings();
     }
   }
@@ -1081,49 +917,18 @@ class MinhDucAudioEngine {
     let lastStatsTickTime = Date.now();
 
     this.timerInterval = setInterval(() => {
-      let isPlayingAudio = false;
-
-      if (this.currentSource === 'youtube' && this.ytPlayer && this.ytReady && this.isPlaying) {
-        if (!this.isSeeking && typeof this.ytPlayer.getCurrentTime === 'function') {
-          try {
-            const ytTime = this.ytPlayer.getCurrentTime();
-            if (typeof ytTime === 'number' && !isNaN(ytTime) && ytTime >= 0) {
-              this.currentTime = ytTime;
-              isPlayingAudio = true;
-            }
-          } catch (e) {}
-        }
-
-        // Only query duration once or when unset, preventing YouTube iframe postMessage flooding
-        if ((!this.duration || this.duration <= 0 || this.duration === 210) && typeof this.ytPlayer.getDuration === 'function') {
-          try {
-            const realDur = this.ytPlayer.getDuration();
-            if (typeof realDur === 'number' && realDur > 0) {
-              this.duration = realDur;
-              if (this.currentTrack) this.currentTrack.duration = realDur;
-              const t = this.tracks[this.currentTrackIndex];
-              if (t) t.duration = realDur;
-            }
-          } catch (e) {}
-        }
-
-        if (!this.isSeeking) {
-          this.updateTimelineUI();
-        }
-      } else if (this.currentSource === 'audio' && this.audioEl && !this.audioEl.paused) {
-        isPlayingAudio = true;
-        if (!this.isSeeking) {
-          this.currentTime = this.audioEl.currentTime;
-        }
-        if ((!this.duration || this.duration <= 0 || this.duration === 210) && this.audioEl.duration && !isNaN(this.audioEl.duration) && this.audioEl.duration > 0) {
-          this.duration = this.audioEl.duration;
-          if (this.currentTrack) this.currentTrack.duration = this.duration;
-          const t = this.tracks[this.currentTrackIndex];
-          if (t) t.duration = this.duration;
-        }
-        if (!this.isSeeking) {
-          this.updateTimelineUI();
-        }
+      if (!this.isPlaying || this.isSeeking) return;
+      const yt = this.currentSource === 'youtube';
+      if (yt && (!this.ytReady || this.ytPlayer.getVideoData()?.video_id !== this.currentTrack.youtube_id)) {
+        this.failPlayback(this.playback, 'mismatch');
+        return;
+      }
+      const isPlayingAudio = yt ? this.ytPlayer.getPlayerState() === YT.PlayerState.PLAYING : !this.audioEl.paused;
+      if (isPlayingAudio) {
+        const now = yt ? this.ytPlayer.getCurrentTime() : this.audioEl.currentTime;
+        if (Number.isFinite(now)) this.currentTime = now;
+        if (!this.duration) this.setMediaDuration(yt ? this.ytPlayer.getDuration() : this.audioEl.duration);
+        this.updateTimelineUI();
       }
 
       // Tick live listening time statistics honestly once every second (1000ms)
@@ -1314,7 +1119,7 @@ class MinhDucAudioEngine {
       return;
     }
 
-    const totalSecs = (this.duration && this.duration > 0) ? this.duration : (this.currentTrack.duration || 210);
+    const totalSecs = (this.duration && this.duration > 0) ? this.duration : (this.currentTrack.duration || 0);
     const curSecs = Math.max(0, Math.min(totalSecs, this.currentTime || 0));
     const pct = totalSecs > 0 ? Math.max(0, Math.min(100, (curSecs / totalSecs) * 100)) : 0;
 
@@ -1397,9 +1202,12 @@ class MinhDucAudioEngine {
     const badgeWrap = document.getElementById('footer-badge-wrap');
     const source = document.getElementById('footer-track-badge');
     const quality = document.getElementById('footer-track-quality');
-    const trackKey = track && (track.id || track.youtube_id || track.title);
-    if (this.displayedTrackId !== trackKey) {
-      this.displayedTrackId = trackKey;
+    if (this.displayedTrack !== track) {
+      this.displayedTrack = track;
+      this.displayedTrackId = track && this.trackKey(track);
+      for (const button of document.querySelectorAll('[data-track-id]:is(.track-play, .row-play)')) {
+        this.syncCurrentCard(button);
+      }
       if (title) title.textContent = track?.title || 'Chưa chọn bài hát';
       if (artist) artist.textContent = track?.artist || '';
       if (albumArt) {
@@ -1409,18 +1217,27 @@ class MinhDucAudioEngine {
         else albumArt.removeAttribute('src');
       }
     }
+    const waveState = !track ? 'idle' : playing ? 'playing' : 'paused';
+    if (waveState !== this.waveState) {
+      this.waveState = waveState;
+      this.refreshWaves?.();
+    }
     vinyl?.classList.toggle('vinyl-running', playing);
     vinyl?.classList.toggle('vinyl-paused', !playing);
     if (badgeWrap) badgeWrap.hidden = !track;
     if (source) source.textContent = this.currentSource === 'youtube' ? 'YouTube' : 'Audio';
-    if (quality) quality.textContent = this.currentSource === 'audio' && track?.codec ? ' · ' + track.codec : '';
+    const rate = this.playback?.quality;
+    const label = ['128', '256'].includes(rate) ? rate + ' kbps' : rate === 'original' ? 'Bản gốc' : track?.codec;
+    if (quality) quality.textContent = this.currentSource === 'audio' && label ? ' · ' + label : '';
+    const loading = !playing && !!this.playback?.wantsPlay;
 
     for (const button of document.querySelectorAll('#app-player-footer .play-toggle')) {
-      button.dataset.playing = String(playing);
-      button.title = playing ? 'Tạm dừng' : 'Phát';
+      button.dataset.playing = String(playing || loading);
+      button.setAttribute('aria-busy', String(loading));
+      button.title = loading ? 'Dừng tải' : playing ? 'Tạm dừng' : 'Phát';
       button.setAttribute('aria-label', button.title);
     }
-    this.loadTrackLyrics(track);
+    this.refreshVisibleLyrics();
     this.updateFeaturedPlayButton();
     this.updateTimelineUI();
     this.updateControllerFavoriteUI();
@@ -1456,36 +1273,13 @@ class MinhDucAudioEngine {
       if (typeof trId === 'number' && this.syncStats.favorites.includes(trId)) return true;
     }
 
-    // 2. Check currentFavoritesList memory cache
-    if (Array.isArray(this.currentFavoritesList) && this.currentFavoritesList.length > 0) {
-      const match = this.currentFavoritesList.some(f => {
-        if (!f || !f.title || f.title === 'Bài hát') return false;
-        if (ytId && f.youtube_id && f.youtube_id === ytId) return true;
-        if (track.db_id && (f.db_id === track.db_id || f.id === track.db_id)) return true;
-        if (trId && trId !== 'yt_' && (f.id === trId || f.db_id === trId)) return true;
-        if (title && f.title && f.title.trim().toLowerCase() === title) return true;
-        return false;
-      });
-      if (match) return true;
-    }
-
-    // 3. Check localStorage for current user / guest
+    const recording = this.trackKey(track);
+    const matches = f => f && this.trackKey(f) === recording;
+    if (this.currentFavoritesList?.some(matches)) return true;
     try {
-      const key = this.getFavoritesStorageKey();
-      const localFavs = JSON.parse(localStorage.getItem(key) || '[]');
-      if (Array.isArray(localFavs)) {
-        return localFavs.some(f => {
-          if (!f || !f.title || f.title === 'Bài hát') return false;
-          if (ytId && f.youtube_id && f.youtube_id === ytId) return true;
-          if (track.db_id && (f.db_id === track.db_id || f.id === track.db_id)) return true;
-          if (trId && trId !== 'yt_' && (f.id === trId || f.db_id === trId)) return true;
-          if (title && f.title && f.title.trim().toLowerCase() === title) return true;
-          return false;
-        });
-      }
-    } catch (e) {}
-
-    return false;
+      const localFavs = JSON.parse(localStorage.getItem(this.getFavoritesStorageKey()) || '[]');
+      return Array.isArray(localFavs) && localFavs.some(matches);
+    } catch { return false; }
   }
 
   updateControllerFavoriteUI() {
@@ -1518,11 +1312,92 @@ class MinhDucAudioEngine {
   // -------------------------------------------------------------
   // Quick App Settings Modal (#btn-header-settings -> #modal-app-settings)
   // -------------------------------------------------------------
+   // Two slow waves follow the playback state.
+  initListeningWaves() {
+    const layer = document.querySelector('.listening-waves');
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!layer || !ctx) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame = 0, phase = 0, lastTime = 0;
+    let width = 0, height = 0, ink;
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1;
+      const compact = width < 620;
+      const bands = compact ? 1 : 2;
+      const lines = compact ? 15 : 22;
+      const span = Math.min(height, 940);
+      for (let band = 0; band < bands; band++) {
+        const time = phase * (band ? -.72 : 1);
+        const middle = band ? height * .78 : Math.min(height * .36, 305);
+        const amp = span * (band ? .12 : compact ? .11 : .16);
+        for (let i = 0; i < lines; i++) {
+          const offset = i / (lines - 1) - .5;
+          ctx.globalAlpha = (band ? .13 : .25) * (1 - Math.abs(offset) * .86);
+          ctx.beginPath();
+          for (let x = 0; x <= width + 6; x += 6) {
+            const u = x / width;
+            const wave = Math.sin(u * 7.5 + time + offset * 2.5) * .84
+                       + Math.sin(u * 13 - time * .67 - offset * 1.4) * .28
+                       + Math.cos(u * 4 + time * .49) * offset;
+            ctx.lineTo(x, middle + amp * wave);
+          }
+          ctx.stroke();
+        }
+      }
+    };
+    const tick = now => {
+      const playing = this.isPlaying;
+      const elapsed = now - lastTime;
+      if (elapsed >= 1000 / (playing ? 24 : 15)) {
+        phase += Math.min(elapsed, 100) * (playing ? .00048 : .00016);
+        lastTime = now;
+        draw();
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const refresh = () => {
+      cancelAnimationFrame(frame);
+      if (document.hidden || this.prefersReducedMotion || this.appSettings.showWaves === false) {
+        canvas.remove();
+        return;
+      }
+      width = layer.clientWidth;
+      height = layer.clientHeight;
+      if (!width || !height) return;
+      if (!canvas.isConnected) layer.appendChild(canvas);
+      const scale = Math.min(devicePixelRatio, 1.5, 2000 / width);
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      const style = getComputedStyle(layer);
+      ink = ctx.createLinearGradient(0, 0, width, 0);
+      ink.addColorStop(0, style.getPropertyValue('--wave-edge'));
+      ink.addColorStop(.28, style.color);
+      ink.addColorStop(.76, style.color);
+      ink.addColorStop(1, style.getPropertyValue('--wave-edge'));
+      draw();
+      if (this.isPlaying || !this.currentTrack) {
+        lastTime = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+    new ResizeObserver(refresh).observe(layer);
+    new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', refresh);
+    reduced.addEventListener('change', refresh);
+    this.refreshWaves = refresh;
+  }
+
   initAppSettings() {
     const defaults = {
       volume: 75,
       playbackRate: 1,
+      audioQuality: 'original',
       autoNext: true,
+      showWaves: true,
       reduceMotion: false
     };
     let saved = {};
@@ -1532,6 +1407,10 @@ class MinhDucAudioEngine {
       saved = {};
     }
     this.appSettings = Object.assign({}, defaults, saved);
+    if (!['128', '256', 'original'].includes(this.appSettings.audioQuality)) this.appSettings.audioQuality = 'original';
+    for (const button of document.querySelectorAll('[data-setting-quality]')) {
+      button.addEventListener('click', () => this.setAudioQuality(button.dataset.settingQuality));
+    }
     this._sleepTimerInterval = null;
     this._sleepTimerEndsAt = null;
 
@@ -1551,6 +1430,7 @@ class MinhDucAudioEngine {
       if (!modal) return;
       this.syncSettingsModalUI();
       modal.classList.remove('hidden');
+      modal.querySelector('.preference-panel').scrollTop = 0;
       closeBtn.focus();
     };
     const closeModal = () => {
@@ -1576,14 +1456,16 @@ class MinhDucAudioEngine {
       });
     });
 
-    // 2. Volume slider
-    const volSlider = document.getElementById('settings-volume-slider');
-    if (volSlider) {
-      volSlider.addEventListener('input', (e) => {
-        const pct = Number(e.target.value);
-        this.setVolume(pct / 100);
-      });
+    // Both ranges use the same playback state and persisted volume.
+    const previous = Number(this.appSettings.lastAudibleVolume);
+    if (previous > 0 && previous <= 1) this.lastAudibleVolume = previous;
+    if (this.volume > 0) this.lastAudibleVolume = this.volume;
+    for (const slider of document.querySelectorAll('#player-volume-bar input, #settings-volume-slider')) {
+      slider.addEventListener('input', () => this.setVolume(slider.valueAsNumber / 100));
     }
+    document.getElementById('btn-volume-mute')?.addEventListener('click', () => {
+      this.setVolume(this.volume > 0 ? 0 : this.lastAudibleVolume);
+    });
 
     // 3. Playback speed buttons
     document.querySelectorAll('.settings-speed-btn').forEach(btn => {
@@ -1612,6 +1494,12 @@ class MinhDucAudioEngine {
       });
     }
 
+    document.getElementById('toggle-setting-waves')?.addEventListener('click', () => {
+      this.appSettings.showWaves = !this.appSettings.showWaves;
+      this.saveAppSettings();
+      this.syncSettingsModalUI();
+    });
+
     // 6. Reduce Motion toggle
     const motionBtn = document.getElementById('toggle-setting-reducemotion');
     if (motionBtn) {
@@ -1626,6 +1514,7 @@ class MinhDucAudioEngine {
         this.appSettings = Object.assign({}, defaults);
         this.saveAppSettings();
         this.setVolume(0.75);
+        this.setAudioQuality('original');
         this.applyPlaybackRate(1, true);
         this.setSleepTimer(0, true);
         this.applyReduceMotion(false, true);
@@ -1679,6 +1568,10 @@ class MinhDucAudioEngine {
     }
   }
 
+  get prefersReducedMotion() {
+    return this.appSettings?.reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   applyReduceMotion(enabled, silent = false) {
     if (this.appSettings) {
       this.appSettings.reduceMotion = Boolean(enabled);
@@ -1687,7 +1580,7 @@ class MinhDucAudioEngine {
     document.documentElement.classList.toggle('reduce-motion', Boolean(enabled));
     this.syncSettingsModalUI();
     if (!silent) {
-      this.showToast(enabled ? 'Đã bật chế độ Giảm hiệu ứng động' : 'Đã bật lại hiệu ứng động đầy đủ', 'info');
+      this.showToast(enabled ? 'Đã bật giảm chuyển động' : 'Đang dùng cài đặt chuyển động của thiết bị', 'info');
     }
   }
 
@@ -1740,6 +1633,11 @@ class MinhDucAudioEngine {
   }
 
   syncSettingsModalUI() {
+    for (const button of document.querySelectorAll('[data-setting-quality]')) {
+      const active = button.dataset.settingQuality === this.appSettings.audioQuality;
+      button.setAttribute('aria-pressed', String(active));
+      button.classList.toggle('is-active', active);
+    }
     const isLight = document.documentElement.classList.contains('light');
     this.syncSettingsThemeButtons(isLight ? 'light' : 'dark');
 
@@ -1784,6 +1682,10 @@ class MinhDucAudioEngine {
 
     const motionBtn = document.getElementById('toggle-setting-reducemotion');
     if (motionBtn) motionBtn.setAttribute('aria-checked', String(Boolean(this.appSettings?.reduceMotion)));
+
+    const showWaves = this.appSettings?.showWaves !== false;
+    document.documentElement.classList.toggle('hide-waves', !showWaves);
+    document.getElementById('toggle-setting-waves')?.setAttribute('aria-checked', String(showWaves));
   }
 
   // -------------------------------------------------------------
@@ -2171,21 +2073,25 @@ class MinhDucAudioEngine {
     }
 
     // Floating Synced Lyrics toggle button
-    const btnFooterLyrics = document.getElementById('btn-footer-lyrics');
-    if (btnFooterLyrics) {
-      btnFooterLyrics.addEventListener('click', () => {
-        this.toggleFloatingLyrics();
+    document.querySelectorAll('[aria-controls="floating-lyrics-panel"]').forEach(button => {
+      button.addEventListener('click', e => {
+        this.toggleFloatingLyrics(!this.isFloatingLyricsOpen, e.detail === 0);
       });
-    }
+    });
 
     document.getElementById('btn-close-floating-lyrics').addEventListener('click', () => this.toggleFloatingLyrics(false));
+    document.getElementById('btn-retry-lyrics').addEventListener('click', () => {
+      document.getElementById('btn-close-floating-lyrics').focus({ preventScroll: true });
+      this.loadTrackLyrics(this.currentTrack, true);
+    });
     const expand = document.getElementById('btn-expand-lyrics');
     expand.addEventListener('click', () => this.setLyricsExpanded(expand.getAttribute('aria-expanded') !== 'true'));
-    document.getElementById('floating-lyrics-panel').addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
+    document.querySelectorAll('#floating-lyrics-panel, .player-dock').forEach(surface => {
+      surface.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !this.isFloatingLyricsOpen) return;
         e.stopPropagation();
         this.toggleFloatingLyrics(false);
-      }
+      });
     });
     document.querySelectorAll('.lyrics-list').forEach(list => {
       list.addEventListener('click', e => {
@@ -2286,9 +2192,7 @@ class MinhDucAudioEngine {
     };
     const openResults = () => {
       closeSuggestions();
-      viewInput.value = globalInput.value.trim();
-      this.switchView('search');
-      if (viewInput.value) this.performSearch(viewInput.value, 'all');
+      this.openSearch(globalInput.value);
       viewInput.focus();
     };
     const showNote = text => {
@@ -2311,11 +2215,10 @@ class MinhDucAudioEngine {
           const data = await res.json();
           if (request.signal.aborted) return;
           if (!res.ok || !data.success) throw new Error('Search failed');
-          if (!data.tracks?.length) return showNote('Không tìm thấy bài hát phù hợp');
-
           dropdown.replaceChildren();
+          if (!data.tracks?.length) showNote('Không tìm thấy bài hát phù hợp');
           dropdown.scrollTop = 0;
-          for (const track of data.tracks) {
+          for (const track of data.tracks || []) {
             const row = document.createElement('button');
             row.type = 'button';
             row.className = 'search-option';
@@ -2389,6 +2292,7 @@ class MinhDucAudioEngine {
       this.performSearch(viewInput.value.trim(), category);
     };
     viewInput.addEventListener('input', () => {
+      this.searchAlbumRequest?.abort();
       clearTimeout(this.viewSearchDebounce);
       this.viewSearchDebounce = setTimeout(submit, 350);
     });
@@ -2461,14 +2365,6 @@ class MinhDucAudioEngine {
     const mobileMiniNext = document.getElementById('mobile-mini-next-btn');
     if (mobileMiniNext) mobileMiniNext.addEventListener('click', () => this.next());
 
-    const mobileMiniLyrics = document.getElementById('mobile-mini-lyrics-btn');
-    if (mobileMiniLyrics) {
-      mobileMiniLyrics.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        this.toggleFloatingLyrics();
-      });
-    }
 
     // Mobile player drawer
     document.getElementById('mobile-drawer-cover').addEventListener('error', e => {
@@ -2485,6 +2381,40 @@ class MinhDucAudioEngine {
     if (mobNextBtn) mobNextBtn.addEventListener('click', () => this.next());
 
 
+  }
+
+  openSearch(query, category = 'all') {
+    const term = query.trim();
+    document.getElementById('view-search-input').value = term;
+    this.currentSearchCategory = category;
+    this.switchView('search');
+    // switchView already loads the selected category for an empty query.
+    if (term) return this.performSearch(term, category);
+  }
+
+  async searchAlbums(query) {
+    const shelf = document.getElementById('search-albums');
+    const grid = document.getElementById('search-album-grid');
+    this.searchAlbumRequest?.abort();
+    shelf.hidden = true;
+    grid.replaceChildren();
+    if (!query) return;
+
+    const request = this.searchAlbumRequest = new AbortController();
+    const params = new URLSearchParams({ action: 'more_albums', q: query, limit: 4, offset: 0 });
+    const timer = setTimeout(() => request.abort(), 12000);
+    try {
+      const res = await fetch(`api/endpoints/tracks.php?${params}`, { signal: request.signal });
+      const data = await res.json();
+      if (request.signal.aborted || !res.ok || !data.success || !data.albums?.length) return;
+      grid.replaceChildren(...data.albums.slice(0, 4).map(album => this.createAlbumCard(album)));
+      shelf.hidden = false;
+    } catch (error) {
+      // Album lookup is optional. Song results remain usable if it fails.
+      if (!request.signal.aborted) console.warn('Album search failed', error);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   loadMoreSearchResults() {
@@ -2538,7 +2468,7 @@ class MinhDucAudioEngine {
         const active = pill.dataset.category === category;
         pill.setAttribute('aria-pressed', String(active));
         if (active) {
-          heading.textContent = query ? `Kết quả cho “${query}”` : (category === 'all' ? 'Gợi ý từ YouTube Music' : pill.textContent);
+          heading.textContent = query ? 'Bài hát' : (category === 'all' ? 'Gợi ý từ YouTube Music' : pill.textContent);
           pill.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
       }
@@ -2548,7 +2478,9 @@ class MinhDucAudioEngine {
 
     const timeout = setTimeout(() => request.abort(), append ? 8000 : 20000);
     try {
-      const res = await fetch(`api/endpoints/tracks.php?${params}`, { signal: request.signal });
+      const pending = fetch(`api/endpoints/tracks.php?${params}`, { signal: request.signal });
+      if (!append) this.searchAlbums(category === 'all' ? query : '');
+      const res = await pending;
       const data = await res.json();
       if (request !== this.searchRequest) return;
       if (!res.ok || !data.success || !Array.isArray(data.tracks)) throw new Error('Search failed');
@@ -2570,7 +2502,18 @@ class MinhDucAudioEngine {
         });
       } else {
         if (!append) grid.replaceChildren();
-        for (const track of tracks) grid.appendChild(this.createYtMusicCard(track, true));
+        for (const track of tracks) {
+          const card = this.createYtMusicCard(track, true);
+          const album = track.album?.trim();
+          if (album && album !== 'YouTube Music' && album.toLowerCase() !== track.title?.toLowerCase()) {
+            const credits = card.querySelector('.track-artist');
+            credits.textContent += ` · ${album}`;
+            credits.title = credits.textContent;
+          }
+          const duration = card.querySelector('.track-duration');
+          if (duration) card.querySelector('.track-play').after(duration);
+          grid.appendChild(card);
+        }
       }
       more.textContent = 'Xem thêm bài hát';
     } catch (err) {
@@ -2589,84 +2532,6 @@ class MinhDucAudioEngine {
         more.classList.toggle('hidden', this.noMoreSearchResults);
       }
     }
-  }
-
-  // Play any track directly (YouTube or DB) - 100% Guaranteed sync with audio & UI
-  playTrackDirect(track, resetRadio = true) {
-    if (!track) return;
-
-    if (this.pendingSyncSeconds > 0) {
-      this.flushListeningTime();
-    }
-
-    const formattedTrack = {
-      albumQuery: track.albumQuery,
-      id: track.id || ('yt_' + (track.youtube_id || Math.random().toString(36).substr(2, 9))),
-      title: track.title,
-      artist: track.artist || 'YouTube Music',
-      album: track.album || 'YouTube Music',
-      duration: track.duration || 210,
-      format: track.format || 'YT AUDIO 320k',
-      cover: track.cover_url || track.cover || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg'),
-      source_type: track.source_type || 'youtube',
-      youtube_id: track.youtube_id
-    };
-
-    this.currentTrack = formattedTrack;
-    this.lastActiveTrack = formattedTrack;
-    this.currentTime = 0;
-    this.duration = formattedTrack.duration || 210;
-    this.lastRenderedIntSec = -1;
-    this.lastRenderedTotalSec = -1;
-
-    const exIdx = this.tracks.findIndex(t => (t.youtube_id && t.youtube_id === formattedTrack.youtube_id) || t.id === formattedTrack.id);
-    if (exIdx === -1) {
-      this.tracks.unshift(formattedTrack);
-      this.currentTrackIndex = 0;
-    } else {
-      this.currentTrackIndex = exIdx;
-    }
-
-    if (formattedTrack.source_type === 'youtube' && formattedTrack.youtube_id) {
-      this.currentSource = 'youtube';
-      if (this.audioEl) this.audioEl.pause();
-
-      if (this.ytPlayer && this.ytReady && this.ytPlayer.loadVideoById) {
-        this.ytPlayer.loadVideoById(formattedTrack.youtube_id);
-        this.ytPlayer.unMute();
-        this.ytPlayer.setVolume(Math.floor(this.volume * 100));
-        this.ytPlayer.playVideo();
-      } else {
-        this.pendingVideoId = formattedTrack.youtube_id;
-      }
-    } else {
-      this.currentSource = 'audio';
-      if (this.ytPlayer && this.ytPlayer.pauseVideo) this.ytPlayer.pauseVideo();
-      const rawUrl = formattedTrack.audio_url || `api/endpoints/stream.php?id=${formattedTrack.id}`;
-      const playUrl = this.audioCache.get(rawUrl) || rawUrl;
-      if (this.audioEl.src !== playUrl) {
-        this.audioEl.src = playUrl;
-      }
-      this.audioEl.currentTime = 0;
-      this.audioEl.play().catch(e => console.log('Playback error:', e));
-
-      if (!this.audioCache.has(rawUrl)) {
-        this.getAudioStreamUrl(formattedTrack);
-      }
-      this.preloadNextTrack();
-    }
-
-    this.isPlaying = true;
-    this.recordHistory(formattedTrack);
-    if (resetRadio) {
-      this.smartRadioQueue = [];
-      const trackKey = formattedTrack.youtube_id || formattedTrack.id || formattedTrack.title;
-      this.activeRadioSourceId = trackKey;
-      this.currentRadioPromise = this.fetchRelatedRadioTracks(formattedTrack, true);
-    }
-    this.startPlaybackWatchdog(formattedTrack);
-    this.startTimer();
-    this.updateUI();
   }
 
   // Modal: Add to Playlist logic
@@ -2707,7 +2572,7 @@ class MinhDucAudioEngine {
   }
 
   // The compact bar, side panel and mobile drawer share a single lyric timeline.
-  toggleFloatingLyrics(open = !this.isFloatingLyricsOpen) {
+  toggleFloatingLyrics(open = !this.isFloatingLyricsOpen, focusPanel = false) {
     const panel = document.getElementById('floating-lyrics-panel');
     const buttons = document.querySelectorAll('[aria-controls="floating-lyrics-panel"]');
     this.isFloatingLyricsOpen = open;
@@ -2719,21 +2584,38 @@ class MinhDucAudioEngine {
       button.setAttribute('aria-pressed', String(open));
       button.querySelector('.lyrics-dot')?.classList.toggle('hidden', !open);
     });
-    if (!open) this.setLyricsExpanded(false);
-    else this.loadTrackLyrics(this.currentTrack, true);
+    if (open) this.loadTrackLyrics(this.currentTrack, true);
+    this.setLyricsExpanded(false);
+    if (open && focusPanel) {
+      panel.querySelector('button:enabled:not([hidden])')?.focus({ preventScroll: true });
+    }
   }
 
   setLyricsExpanded(expand) {
+    // Remember the requested mode even if the text is still loading.
+    this.showFullLyrics = expand;
     const toggle = document.getElementById('btn-expand-lyrics');
     const list = document.getElementById('floating-lyrics-list');
-    list.hidden = !expand;
-    toggle.setAttribute('aria-expanded', String(expand));
-    toggle.title = toggle.disabled ? '' : expand ? 'Thu gọn lời bài hát' : 'Xem toàn bộ lời bài hát';
-    if (expand) this.syncLyrics(this.currentTime, true);
+    const expanded = expand && !toggle.disabled;
+    list.hidden = !expanded;
+    toggle.setAttribute('aria-expanded', String(expanded));
+    toggle.title = toggle.disabled ? '' : expanded ? 'Thu gọn lời bài hát' : 'Xem toàn bộ lời bài hát';
+    this.syncLyrics(this.currentTime, true);
+  }
+
+  refreshVisibleLyrics() {
+    const drawer = document.getElementById('mobile-player-offcanvas');
+    if (this.isFloatingLyricsOpen || this.isRightMediaPlayerOpen || drawer?.matches('.show, .showing')) {
+      this.loadTrackLyrics(this.currentTrack);
+    } else if (this.currentLyricsTrackKey && this.lyricsTrack !== this.currentTrack) {
+      this.loadTrackLyrics(null);
+    }
   }
 
   async loadTrackLyrics(track, retry = false) {
-    const key = track && JSON.stringify([track.id, track.db_id, track.youtube_id, track.title, track.artist]);
+    this.lyricsTrack = track;
+    const duration = Math.round(Number(track?.duration) || 0);
+    const key = track && JSON.stringify([this.trackKey(track), track.title, track.artist, duration]);
     if (key === this.currentLyricsTrackKey && !(retry && this.lyricsFailed)) return;
     this.lyricsRequest?.abort();
     this.currentLyricsTrackKey = key;
@@ -2747,10 +2629,11 @@ class MinhDucAudioEngine {
     const request = new AbortController();
     this.lyricsRequest = request;
     const params = new URLSearchParams({
-      id: track.db_id || track.id || 0,
+      id: track.db_id || (track.audio_url === track.id ? 0 : track.id) || 0,
+      youtube_id: track.youtube_id || '',
       title: track.title || '',
       artist: track.artist || '',
-      duration: track.duration || 0
+      duration
     });
 
     try {
@@ -2759,7 +2642,11 @@ class MinhDucAudioEngine {
       const data = await response.json();
       if (request.signal.aborted) return;
 
-      const raw = data?.success && typeof data.lyrics === 'string' ? data.lyrics.trim() : '';
+      const matches = (!data?.youtube_id || data.youtube_id === track.youtube_id) &&
+        (!data?.title || data.title === track.title?.trim()) &&
+        (!data?.artist || data.artist === track.artist?.trim()) &&
+        (!duration || !data?.duration || Math.abs(data.duration - duration) <= 3);
+      const raw = matches && data?.success && typeof data.lyrics === 'string' ? data.lyrics.trim() : '';
       const lines = this.parseLrcString(raw);
       // Older database records also store the title alone at 00:00 on a miss.
       const titleOnly = lines.length === 1 && lines[0].time === 0 &&
@@ -2785,16 +2672,18 @@ class MinhDucAudioEngine {
     this.activeLyricIndex = -1;
     const toggle = document.getElementById('btn-expand-lyrics');
     toggle.disabled = !lines.length;
-    document.getElementById('floating-lyrics-single-line').textContent = message;
-    this.setLyricsExpanded(false);
     const synced = Number.isFinite(lines[0]?.time);
+    document.getElementById('floating-lyrics-single-line').textContent = synced ? message : lines[0]?.text || message;
+    toggle.querySelector('.lyrics-label').textContent = this.currentTrack?.title || 'Lời bài hát';
+    document.getElementById('btn-retry-lyrics').hidden = !this.lyricsFailed;
     const content = document.createDocumentFragment();
     for (const { time, text } of lines) {
       const line = document.createElement(synced ? 'button' : 'p');
       if (synced) {
         line.type = 'button';
         line.dataset.time = time;
-        line.title = 'Tua đến ' + (time ? gmdate_min_sec(time) : '00:00');
+        line.dataset.stamp = time ? gmdate_min_sec(time) : '00:00';
+        line.title = 'Tua đến ' + line.dataset.stamp;
       }
       line.className = 'right-lyric-line';
       line.dir = 'auto';
@@ -2806,7 +2695,7 @@ class MinhDucAudioEngine {
       else list.textContent = message;
       list.scrollTop = 0;
     }
-    this.syncLyrics(this.currentTime, true);
+    this.setLyricsExpanded(this.showFullLyrics);
   }
 
   syncLyrics(seconds, recenter = false) {
@@ -2817,9 +2706,19 @@ class MinhDucAudioEngine {
     if (!recenter && index === this.activeLyricIndex) return;
     this.activeLyricIndex = index;
     const caption = document.getElementById('floating-lyrics-single-line');
-    caption.textContent = this.currentLyrics[index]?.text || 'Nhạc dạo';
-    caption.scrollTop = 0;
-    const instant = recenter || this.appSettings?.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const instant = recenter || this.prefersReducedMotion;
+    const text = this.currentLyrics[index]?.text || 'Nhạc dạo';
+    if (caption.textContent !== text) {
+      // A new line can enter immediately, without queuing delayed text updates on seek.
+      if (!instant && this.isFloatingLyricsOpen && caption.offsetWidth) {
+        const line = document.createElement('span');
+        line.textContent = text;
+        caption.replaceChildren(line);
+      } else {
+        caption.textContent = text;
+      }
+      caption.scrollTop = 0;
+    }
     for (const list of document.querySelectorAll('.lyrics-list')) {
       list.querySelector('[aria-current]')?.removeAttribute('aria-current');
       const active = list.children[index];
@@ -2865,26 +2764,6 @@ class MinhDucAudioEngine {
 
     return lines.sort((a, b) => a.time - b.time);
   }
-
-  seekToSeconds(seconds) {
-    this.currentTime = seconds;
-    this.lastRenderedIntSec = -1;
-    if (this.currentSource === 'youtube') {
-      if (this.ytPlayer && this.ytReady && this.ytPlayer.seekTo) {
-        this.ytPlayer.seekTo(seconds, true);
-        this.ytPlayer.playVideo();
-        this.isPlaying = true;
-      }
-    } else if (this.currentSource === 'audio' && this.audioEl) {
-      this.audioEl.currentTime = seconds;
-      this.audioEl.play();
-      this.isPlaying = true;
-    }
-    this.startTimer();
-    this.updateTimelineUI();
-    this.updateUI();
-  }
-
 
   // =========================================================================
   // RIGHT SIDEBAR MEDIA PLAYER CONTROLLER (Cover Art, Song Info, Synced Lyrics)
@@ -3044,7 +2923,7 @@ class MinhDucAudioEngine {
       list.innerHTML = `
         <div class="p-4 text-center text-xs font-silkscreen text-gray-400 flex flex-col items-center gap-2.5">
           <span>BẠN CHƯA CÓ PLAYLIST NÀO.</span>
-          <button type="button" class="btn-create-pl-from-empty px-3 py-1.5 rounded-lg bg-secondary text-[#131316] font-bold text-[11px] hover:bg-secondary/90 transition-all cursor-pointer shadow-md flex items-center gap-1">
+          <button type="button" class="btn-create-pl-from-empty px-3 py-1.5 rounded-lg bg-secondary text-[#131316] font-bold text-[11px] hover:bg-secondary/90 transition-colors cursor-pointer shadow-md flex items-center gap-1">
             <span>+ TẠO PLAYLIST MỚI</span>
           </button>
         </div>
@@ -3256,10 +3135,7 @@ class MinhDucAudioEngine {
   }
 
   isAlbumFavorited(album) {
-    if (!album) return false;
-    const normTitle = (album.title || '').toLowerCase().trim();
-    const favAlbums = this.getFavoriteAlbums();
-    return favAlbums.some(a => (a.title || '').toLowerCase().trim() === normTitle);
+    return !!album && this.getFavoriteAlbums().some(item => this.albumKey(item) === this.albumKey(album));
   }
 
   // Record track to recently played history
@@ -3268,22 +3144,19 @@ class MinhDucAudioEngine {
     try {
       const key = this.getHistoryStorageKey();
       let history = JSON.parse(localStorage.getItem(key) || '[]');
-      // Deduplicate by youtube_id or title
-      history = history.filter(item => {
-        if (track.youtube_id && item.youtube_id) {
-          return item.youtube_id !== track.youtube_id;
-        }
-        return item.title !== track.title;
-      });
+      const recording = this.trackKey(track);
+      history = history.filter(item => item && this.trackKey(item) !== recording);
       // Add to front
       history.unshift({
+        source_type: track.source_type,
+        audio_url: track.audio_url,
         id: track.id || ('yt_' + (track.youtube_id || Math.random().toString(36).substr(2, 9))),
         db_id: track.db_id,
         title: track.title,
         artist: track.artist || 'Nghệ sĩ',
         album: track.album || 'YouTube Music',
-        duration: track.duration || 210,
-        format: track.format || 'YT 320k',
+        duration: track.duration || 0,
+        format: track.format || (track.youtube_id ? 'YouTube' : 'Audio'),
         cover_url: track.cover_url || track.cover || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg'),
         youtube_id: track.youtube_id,
         played_at: Date.now(),
@@ -3313,19 +3186,20 @@ class MinhDucAudioEngine {
         const title = (track.title || '').trim();
         const artist = (track.artist || 'Nghệ sĩ').trim();
         const cover = track.cover_url || track.cover || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '');
-        const duration = track.duration || 210;
+        const duration = track.duration || 0;
 
         if (!ytId && (!title || title === 'Bài hát')) return;
 
         const queryParams = new URLSearchParams({
           action: 'history_record',
+          source_type: track.source_type || '',
           user_id: String(uidParam),
           track_id: String(trId || ''),
           youtube_id: String(ytId || ''),
           title: String(title || ''),
           artist: String(artist || ''),
           cover_url: String(cover || ''),
-          duration: String(duration || 210)
+          duration: String(duration || 0)
         }).toString();
 
         fetch(`api/endpoints/tracks.php?${queryParams}`, {
@@ -3336,6 +3210,8 @@ class MinhDucAudioEngine {
             user_id: uidParam,
             track_id: trId,
             youtube_id: ytId,
+            source_type: track.source_type,
+            audio_url: track.audio_url,
             title: title,
             artist: artist,
             cover_url: cover,
@@ -3353,11 +3229,13 @@ class MinhDucAudioEngine {
             window.__firebaseService.recordHistory(cloudUid, {
               id: track.db_id || track.id || ('yt_' + track.youtube_id),
               youtube_id: track.youtube_id || '',
+              source_type: track.source_type || (track.audio_url ? 'stream' : track.youtube_id ? 'youtube' : 'database'),
+              audio_url: track.audio_url || '',
               title: track.title || '',
               artist: track.artist || 'Nghệ sĩ',
               cover_url: track.cover_url || track.cover || '',
-              duration: track.duration || 210,
-              format: track.format || 'YT 320k'
+              duration: track.duration || 0,
+              format: track.format || (track.youtube_id ? 'YouTube' : 'Audio')
             });
           } catch(e) {}
         }
@@ -3375,7 +3253,7 @@ class MinhDucAudioEngine {
         if (e) e.preventDefault();
         this.switchView('home');
         const mainEl = document.querySelector('main');
-        if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+        if (mainEl) mainEl.scrollTo({ top: 0, behavior: this.prefersReducedMotion ? 'auto' : 'smooth' });
       };
       brandLogo.addEventListener('click', goHome);
     }
@@ -3505,23 +3383,12 @@ class MinhDucAudioEngine {
       btnHistClear.addEventListener('click', () => this.clearHistory());
     }
 
-    // Bind Album Play Buttons
-    document.querySelectorAll('.btn-album-play').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const query = btn.getAttribute('data-album-query') || '';
-        this.playAlbumDirect(query);
-      });
+    document.getElementById('btn-saved-albums').addEventListener('click', () => {
+      this.switchView('favorites');
+      this.switchFavoriteTab('albums');
     });
-    document.querySelectorAll('.album-card').forEach(card => {
-      card.addEventListener('click', () => {
-        const btn = card.querySelector('.btn-album-play');
-        if (btn) {
-          const query = btn.getAttribute('data-album-query') || '';
-          this.playAlbumDirect(query);
-        }
-      });
-    });
+    document.getElementById('btn-more-albums').addEventListener('click', () => this.loadMoreAlbums());
+
     // Manual Load More Button for Search View
     const btnSearchLoadMore = document.getElementById('btn-search-load-more');
     if (btnSearchLoadMore) {
@@ -3813,10 +3680,10 @@ class MinhDucAudioEngine {
 
     if (tab === 'albums') {
       if (btnAlbums) {
-        btnAlbums.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 bg-pink-600 text-white shadow-[0_0_10px_rgba(236,72,153,0.4)] font-bold';
+        btnAlbums.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 bg-pink-600 text-white shadow-[0_0_10px_rgba(236,72,153,0.4)] font-bold';
       }
       if (btnSongs) {
-        btnSongs.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 font-normal';
+        btnSongs.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 font-normal';
       }
 
       if (titleEl) titleEl.textContent = 'Album yêu thích';
@@ -3830,10 +3697,10 @@ class MinhDucAudioEngine {
       this.loadFavoriteAlbums();
     } else {
       if (btnSongs) {
-        btnSongs.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 bg-pink-600 text-white shadow-[0_0_10px_rgba(236,72,153,0.4)] font-bold';
+        btnSongs.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 bg-pink-600 text-white shadow-[0_0_10px_rgba(236,72,153,0.4)] font-bold';
       }
       if (btnAlbums) {
-        btnAlbums.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 font-normal';
+        btnAlbums.className = 'px-3 py-1.5 rounded-lg font-pixel text-[9px] uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 text-gray-400 hover:text-white hover:bg-white/5 font-normal';
       }
 
       if (titleEl) titleEl.textContent = 'Yêu thích';
@@ -3849,117 +3716,39 @@ class MinhDucAudioEngine {
 
   // Load and render favorite albums
   async loadFavoriteAlbums() {
-    const container = document.getElementById('fav-albums-container');
-    const badge = document.getElementById('fav-count-badge');
-    if (!container) return;
-
-    container.innerHTML = `
-      <div class="col-span-full py-12 flex flex-col items-center justify-center gap-3">
-        <div class="w-8 h-8 rounded-full border-2 border-pink-500 border-t-transparent animate-spin"></div>
-        <span class="font-silkscreen text-xs text-gray-400">Đang tải danh sách Album yêu thích...</span>
-      </div>
-    `;
-
-    let albums = [];
-
-    // Try database if logged in
-    if (this.currentUser && this.currentUser.id) {
-      try {
-        const res = await fetch(`api/endpoints/playlists.php?action=favorite_albums_list&user_id=${this.currentUser.id}`);
-        const data = await res.json();
-        if (data && data.success && Array.isArray(data.albums)) {
-          albums = data.albums;
+    const key = this.getFavoriteAlbumsStorageKey();
+    const albums = this.getFavoriteAlbums();
+    this.renderSavedAlbums(albums);
+    if (!this.currentUser?.id) return;
+    try {
+      const res = await fetch(`api/endpoints/playlists.php?action=favorite_albums_list&user_id=${encodeURIComponent(this.currentUser.id)}`);
+      const data = await res.json();
+      if (!data?.success || !Array.isArray(data.albums) || key !== this.getFavoriteAlbumsStorageKey()) return;
+      const saved = this.getFavoriteAlbums();
+      const known = new Set(saved.map(a => this.albumKey(a)));
+      for (const item of data.albums) {
+        const album = item.title ? item : this.albumCatalog.find(a => a.id === item.id);
+        if (album && !known.has(this.albumKey(album))) {
+          known.add(this.albumKey(album));
+          saved.push(album);
         }
-      } catch (e) {}
+      }
+      localStorage.setItem(key, JSON.stringify(saved));
+      this.renderSavedAlbums(saved);
+    } catch {
+      // Local bookmarks remain usable if the remote library is unavailable.
     }
+  }
 
-    // Merge with local storage favorite albums
-    const localAlbums = this.getFavoriteAlbums();
-    const seen = new Set(albums.map(a => (a.title || '').toLowerCase().trim()));
-    localAlbums.forEach(la => {
-      const norm = (la.title || '').toLowerCase().trim();
-      if (norm && !seen.has(norm)) {
-        albums.push(la);
-        seen.add(norm);
-      }
-    });
-
-    if (badge) badge.textContent = `${albums.length} ALBUM`;
-
-    if (albums.length === 0) {
-      container.innerHTML = `
-        <div class="col-span-full py-16 text-center flex flex-col items-center justify-center gap-3 bg-black/20 rounded-2xl border border-white/5 p-6">
-          <div class="w-16 h-16 rounded-full bg-pink-500/10 text-pink-400 border border-pink-500/30 flex items-center justify-center text-2xl animate-bounce">
-            💿
-          </div>
-          <h4 class="font-pixel text-xs text-white uppercase tracking-wide mt-2">CHƯA CÓ ALBUM YÊU THÍCH</h4>
-          <p class="font-silkscreen text-[9px] text-gray-400 max-w-sm leading-relaxed">
-            Nhấn vào biểu tượng trái tim [♥] trên các Album yêu thích trong mục Album để lưu vào đây!
-          </p>
-          <button type="button" class="mt-2 px-4 py-2 rounded-lg bg-pink-600 hover:bg-pink-700 text-white font-bold text-xs pixel-btn cursor-pointer" onclick="minhDucPlayer.switchView('albums')">
-            KHÁM PHÁ DANH MỤC ALBUM →
-          </button>
-        </div>
-      `;
-      return;
+  renderSavedAlbums(albums) {
+    const grid = document.getElementById('fav-albums-container');
+    if (this.activeFavTab !== 'albums') return;
+    document.getElementById('fav-count-badge').textContent = `${albums.length} album`;
+    grid.replaceChildren(...albums.map(album => this.createAlbumCard(album)));
+    if (!albums.length) {
+      grid.innerHTML = '<div class="feed-message">Chưa lưu album nào. <button type="button">Khám phá album</button></div>';
+      grid.querySelector('button').onclick = () => this.switchView('albums');
     }
-
-    container.innerHTML = '';
-    albums.forEach(alb => {
-      const card = document.createElement('div');
-      card.className = 'album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-pink-500/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer relative';
-      const cover = alb.cover || alb.cover_url || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';
-
-      card.innerHTML = `
-        <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-          <img src="${cover}" alt="${this.escapeHtml(alb.title)}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-          <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-pink-400 border border-pink-400/60 rounded">
-            ${alb.badge || 'FLAC 96k'}
-          </div>
-          <!-- Remove from favorite button -->
-          <button type="button" class="btn-fav-album-remove absolute top-2 right-2 w-7 h-7 rounded-full bg-black/80 hover:bg-pink-600 text-pink-400 hover:text-white flex items-center justify-center border border-pink-500/50 transition-all cursor-pointer z-10" title="Bỏ yêu thích album này">
-            ♥
-          </button>
-          <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-            <button type="button" class="btn-album-play w-11 h-11 bg-pink-600 hover:bg-pink-500 text-white flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="${this.escapeHtml(alb.query || alb.title)}">
-              <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-            </button>
-          </div>
-        </div>
-        <div>
-          <h4 class="text-sm font-bold text-white group-hover:text-pink-400 transition-colors truncate">${this.escapeHtml(alb.title)}</h4>
-          <p class="text-xs text-gray-400 truncate mt-0.5">${this.escapeHtml(alb.artist || 'Nghệ sĩ')}</p>
-          <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-            <span>${alb.year || '2026'} • ${alb.tracks_count || 'ALBUM'}</span>
-            <span class="text-pink-400 font-bold">♥ YÊU THÍCH</span>
-          </div>
-        </div>
-      `;
-
-      card.onclick = (e) => {
-        if (e.target.closest('.btn-album-play') || e.target.closest('.btn-fav-album-remove')) return;
-        this.openAlbumDetail(alb);
-      };
-
-      const playBtn = card.querySelector('.btn-album-play');
-      if (playBtn) {
-        playBtn.onclick = (e) => {
-          e.stopPropagation();
-          this.playAlbumDirect(alb.query || alb.title);
-        };
-      }
-
-      const removeBtn = card.querySelector('.btn-fav-album-remove');
-      if (removeBtn) {
-        removeBtn.onclick = (e) => {
-          e.stopPropagation();
-          this.toggleAlbumFavorite(alb);
-          this.loadFavoriteAlbums();
-        };
-      }
-
-      container.appendChild(card);
-    });
   }
 
   async loadFavoritesView(force = false) {
@@ -4017,11 +3806,11 @@ class MinhDucAudioEngine {
       try {
         const fbFavs = await window.__firebaseService.getFavorites(cloudUid);
         if (Array.isArray(fbFavs) && fbFavs.length > 0) {
-          const seenFb = new Set(favList.map(f => f.youtube_id || f.title));
+          const seenFb = new Set(favList.map(f => this.trackKey(f)));
           fbFavs.forEach(ff => {
-            if (!seenFb.has(ff.youtube_id || ff.title)) {
+            if (!seenFb.has(this.trackKey(ff))) {
               favList.push(ff);
-              seenFb.add(ff.youtube_id || ff.title);
+              seenFb.add(this.trackKey(ff));
             }
           });
         }
@@ -4038,11 +3827,11 @@ class MinhDucAudioEngine {
     let localFavs = JSON.parse(localStorage.getItem(favKey) || '[]');
     localFavs = localFavs.filter(f => f && f.title && f.title !== 'Bài hát' && (f.youtube_id || (f.id && f.id !== 'yt_')));
 
-    const seen = new Set(favList.map(f => f.youtube_id || f.title));
+    const seen = new Set(favList.map(f => this.trackKey(f)));
     localFavs.forEach(lf => {
-      if (!seen.has(lf.youtube_id || lf.title)) {
+      if (!seen.has(this.trackKey(lf))) {
         favList.push(lf);
-        seen.add(lf.youtube_id || lf.title);
+        seen.add(this.trackKey(lf));
       }
     });
 
@@ -4063,7 +3852,7 @@ class MinhDucAudioEngine {
     if (favList.length === 0) {
       container.innerHTML = `
         <div class="py-16 text-center flex flex-col items-center justify-center gap-3 bg-black/20 rounded-2xl border border-white/5 p-6">
-          <div class="w-16 h-16 rounded-full bg-pink-500/10 text-pink-400 border border-pink-500/30 flex items-center justify-center text-2xl animate-bounce">
+          <div class="w-16 h-16 rounded-full bg-pink-500/10 text-pink-400 border border-pink-500/30 flex items-center justify-center text-2xl">
             ♥
           </div>
           <h4 class="font-pixel text-xs text-white uppercase tracking-wide mt-2">CHƯA CÓ BÀI HÁT YÊU THÍCH</h4>
@@ -4090,14 +3879,14 @@ class MinhDucAudioEngine {
     tracks.forEach((track, idx) => {
       const displayIdx = append ? (container.children.length + 1) : (idx + 1);
       const row = document.createElement('div');
-      row.className = 'fav-track-row flex items-center justify-between p-3 rounded-xl bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-pink-500/50 transition-all cursor-pointer group select-none shadow';
+      row.className = 'fav-track-row flex items-center justify-between p-3 rounded-xl bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-pink-500/50 transition-colors cursor-pointer group select-none shadow';
       const cover = track.cover_url || track.cover || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg');
-      const duration = track.duration_str || (track.duration ? gmdate_min_sec(track.duration) : '03:30');
+      const duration = track.duration_str || (track.duration ? gmdate_min_sec(track.duration) : '–');
 
       row.innerHTML = `
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <span class="font-pixel text-[9px] text-gray-500 w-5 text-center shrink-0">${displayIdx}</span>
-          <img src="${cover}" class="w-11 h-11 rounded-lg object-cover border border-white/10 shrink-0 group-hover:scale-105 transition-transform">
+          <img src="${cover}" class="w-11 h-11 rounded-lg object-cover border border-white/10 shrink-0">
           <div class="min-w-0 flex-1">
             <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-pink-400 transition-colors truncate">${this.escapeHtml(track.title)}</h4>
             <p class="text-[10px] text-gray-400 truncate mt-0.5">${this.escapeHtml(track.artist || 'Nghệ sĩ')}</p>
@@ -4115,7 +3904,7 @@ class MinhDucAudioEngine {
             ▶
           </button>
           <!-- Dedicated Unfavorite button: removes track immediately -->
-          <button type="button" class="btn-fav-item-remove p-2 text-pink-500 hover:text-gray-400 hover:scale-125 transition-all cursor-pointer" title="Xóa khỏi danh sách yêu thích">
+          <button type="button" class="btn-fav-item-remove p-2 text-pink-500 hover:text-gray-400 transition-colors cursor-pointer" title="Xóa khỏi danh sách yêu thích">
             ♥
           </button>
         </div>
@@ -4159,15 +3948,7 @@ class MinhDucAudioEngine {
     try {
       const favKey = this.getFavoritesStorageKey();
       let localFavs = JSON.parse(localStorage.getItem(favKey) || '[]');
-      const cleanYt = ytId ? ytId.replace(/[^a-z0-9]/g, '').toLowerCase() : '';
-      const cleanT = (title || '').trim().toLowerCase();
-      const isMatch = (f) => {
-        const fYt = (f.youtube_id || (typeof f.id === 'string' && f.id.startsWith('yt_') ? f.id.substring(3) : '')).replace(/[^a-z0-9]/g, '').toLowerCase();
-        const fTitle = (f.title || '').trim().toLowerCase();
-        const fId = String(f.id || f.db_id || '').toLowerCase();
-        return (cleanYt && fYt === cleanYt) || (cleanT && (fTitle === cleanT || (cleanT.length > 5 && fTitle.includes(cleanT)))) || (trId && fId === String(trId).toLowerCase());
-      };
-
+      const isMatch = f => this.trackKey(f) === this.trackKey(track);
       localFavs = localFavs.filter(f => !isMatch(f));
       localStorage.setItem(favKey, JSON.stringify(localFavs));
       if (this.currentUser?.id) {
@@ -4177,14 +3958,7 @@ class MinhDucAudioEngine {
 
     // 2. Remove from internal state and update counter badge
     if (Array.isArray(this.currentFavoritesList)) {
-      const cleanYt = ytId ? ytId.replace(/[^a-z0-9]/g, '').toLowerCase() : '';
-      const cleanT = (title || '').trim().toLowerCase();
-      this.currentFavoritesList = this.currentFavoritesList.filter(f => {
-        const fYt = (f.youtube_id || (typeof f.id === 'string' && f.id.startsWith('yt_') ? f.id.substring(3) : '')).replace(/[^a-z0-9]/g, '').toLowerCase();
-        const fTitle = (f.title || '').trim().toLowerCase();
-        const fId = String(f.id || f.db_id || '').toLowerCase();
-        return !((cleanYt && fYt === cleanYt) || (cleanT && (fTitle === cleanT || (cleanT.length > 5 && fTitle.includes(cleanT)))) || (trId && fId === String(trId).toLowerCase()));
-      });
+      this.currentFavoritesList = this.currentFavoritesList.filter(f => this.trackKey(f) !== this.trackKey(track));
       const badge = document.getElementById('fav-count-badge');
       if (badge) badge.textContent = `${this.currentFavoritesList.length} BÀI HÁT`;
     }
@@ -4193,18 +3967,21 @@ class MinhDucAudioEngine {
     }
     this.updateControllerFavoriteUI();
 
-    // 3. Smooth remove animation
+    // 3. Only fade the removed row, leaving its neighbors in place until removal.
     if (rowElement) {
-      rowElement.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
-      rowElement.style.opacity = '0';
-      rowElement.style.transform = 'translateX(30px)';
-      setTimeout(() => {
+      const finish = () => {
         rowElement.remove();
         const container = document.getElementById('fav-tracks-container');
-        if (container && (!this.currentFavoritesList || this.currentFavoritesList.length === 0)) {
-          this.loadFavoritesView(true);
-        }
-      }, 300);
+        if (container && !this.currentFavoritesList?.length) this.loadFavoritesView(true);
+      };
+      if (this.prefersReducedMotion) {
+        finish();
+      } else {
+        rowElement.style.pointerEvents = 'none';
+        rowElement.style.transition = 'opacity 160ms var(--ease)';
+        rowElement.style.opacity = '0';
+        setTimeout(finish, 160);
+      }
     }
 
     // 4. Delete from Cloud Firestore via Client SDK
@@ -4315,11 +4092,13 @@ class MinhDucAudioEngine {
             .map(t => ({
               id: t.id || ('yt_' + t.youtube_id),
               db_id: t.id,
+              source_type: t.source_type,
+              audio_url: t.audio_url,
               title: t.title,
               artist: t.artist || 'Nghệ sĩ',
               album: t.album || 'YouTube Music',
-              duration: t.duration || 210,
-              format: t.format || 'YT 320k',
+              duration: t.duration || 0,
+              format: t.format || (t.youtube_id ? 'YouTube' : 'Audio'),
               cover_url: t.cover_url || ('https://i.ytimg.com/vi/' + t.youtube_id + '/hqdefault.jpg'),
               youtube_id: t.youtube_id,
               playedAt: t.playedAt || Date.now()
@@ -4328,7 +4107,7 @@ class MinhDucAudioEngine {
           const seen = new Set();
           const merged = [];
           [...history, ...dbHistory].forEach(item => {
-            const id = item.youtube_id || item.title;
+            const id = this.trackKey(item);
             if (id && !seen.has(id)) {
               seen.add(id);
               merged.push(item);
@@ -4346,21 +4125,24 @@ class MinhDucAudioEngine {
         try {
           const fbHistory = await window.__firebaseService.getHistory(cloudUid, 50);
           if (Array.isArray(fbHistory) && fbHistory.length > 0) {
-            const seen = new Set(history.map(h => h.youtube_id || h.title));
+            const seen = new Set(history.map(h => this.trackKey(h)));
             fbHistory.forEach(item => {
               const tr = item.track || item;
               if (tr && tr.title && tr.title !== 'Bài hát' && (tr.youtube_id || tr.id)) {
-                const keyId = tr.youtube_id || tr.title;
+                const keyId = this.trackKey(tr);
                 if (!seen.has(keyId)) {
                   seen.add(keyId);
                   history.push({
                     id: tr.id || ('yt_' + tr.youtube_id),
                     youtube_id: tr.youtube_id,
+                    source_type: tr.source_type,
+                    audio_url: tr.audio_url,
+                    db_id: tr.db_id,
                     title: tr.title,
                     artist: tr.artist || 'Nghệ sĩ',
                     cover_url: tr.cover_url || ('https://i.ytimg.com/vi/' + tr.youtube_id + '/hqdefault.jpg'),
-                    duration: tr.duration || 210,
-                    format: tr.format || 'YT 320k',
+                    duration: tr.duration || 0,
+                    format: tr.format || (tr.youtube_id ? 'YouTube' : 'Audio'),
                     playedAt: item.playedAt?.toMillis ? item.playedAt.toMillis() : (item.playedAt || Date.now())
                   });
                 }
@@ -4421,14 +4203,14 @@ class MinhDucAudioEngine {
     tracks.forEach((track, idx) => {
       const displayIdx = append ? (container.children.length + 1) : (idx + 1);
       const row = document.createElement('div');
-      row.className = 'history-track-row flex items-center justify-between p-3 rounded-xl bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-secondary/50 transition-all cursor-pointer group select-none shadow';
+      row.className = 'history-track-row flex items-center justify-between p-3 rounded-xl bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-secondary/50 transition-colors cursor-pointer group select-none shadow';
       const cover = track.cover_url || track.cover || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg');
       const timeAgo = this.getRelativeTime(track.playedAt);
 
       row.innerHTML = `
         <div class="flex items-center gap-3 min-w-0 flex-1">
           <span class="font-pixel text-[9px] text-gray-500 w-5 text-center shrink-0">${displayIdx}</span>
-          <img src="${cover}" class="w-11 h-11 rounded-lg object-cover border border-white/10 shrink-0 group-hover:scale-105 transition-transform">
+          <img src="${cover}" class="w-11 h-11 rounded-lg object-cover border border-white/10 shrink-0">
           <div class="min-w-0 flex-1">
             <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-secondary transition-colors truncate">${this.escapeHtml(track.title)}</h4>
             <div class="flex items-center gap-2 mt-0.5">
@@ -4438,7 +4220,7 @@ class MinhDucAudioEngine {
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0 ml-3">
-          <span class="font-mono text-[9px] text-secondary bg-secondary/10 px-2 py-0.5 rounded border border-secondary/30 hidden sm:inline-block">${track.format || 'YT 320k'}</span>
+          <span class="font-mono text-[9px] text-secondary bg-secondary/10 px-2 py-0.5 rounded border border-secondary/30 hidden sm:inline-block">${track.format || (track.youtube_id ? 'YouTube' : 'Audio')}</span>
           <button type="button" class="btn-hist-download w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-gray-400 hover:text-[#54d8e8] flex items-center justify-center transition-colors cursor-pointer" title="Tải bài hát này về máy (MP3)">
             <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           </button>
@@ -4571,353 +4353,196 @@ class MinhDucAudioEngine {
   // -------------------------------------------------------------
   // VIEW LOGIC: ALBUMS & ALBUM DETAIL
   // -------------------------------------------------------------
-  async loadAlbumsView(force = false) {
-    const currentUserId = this.currentUser ? this.currentUser.id : null;
-    const isAuthChanged = (this.lastLoadedAlbumUserId !== currentUserId);
-
-    // Update Header Badge and Description based on login state
-    const badge = document.getElementById('albums-view-badge');
-    const desc = document.getElementById('albums-view-desc');
-
-    if (this.currentUser) {
-      if (badge) {
-        badge.textContent = 'CÁ NHÂN HÓA GOOGLE';
-        badge.className = 'font-pixel text-[8px] px-2 py-0.5 rounded bg-primary text-on-primary border border-primary shadow-[0_0_10px_rgba(167,139,250,0.4)]';
-      }
-      if (desc) {
-        desc.textContent = `Tuyển tập Album cá nhân hóa theo gu nghe nhạc của ${this.currentUser.display_name || 'bạn'}`;
-      }
-    } else {
-      if (badge) {
-        badge.textContent = '8 ALBUMS AUDIOPHILE';
-        badge.className = 'font-pixel text-[8px] px-2 py-0.5 rounded bg-primary-container/20 text-primary border border-primary/40';
-      }
-      if (desc) {
-        desc.textContent = 'Tuyển tập Album âm thanh chuẩn FLAC, DSD & Master Audio đặc sắc';
-      }
-    }
-
-    if (isAuthChanged || force || !this.renderedAlbumTitles) {
-      this.lastLoadedAlbumUserId = currentUserId;
-      this.renderedAlbumTitles = new Set();
-      this.renderedAlbumIds = new Set();
-      this.isAlbumLoading = true;
-      this.noMoreAlbums = false;
+  loadAlbumsView(force = false) {
+    if (!force && this.albumCatalog?.length) return;
+    if (force) {
+      this.albumRequest?.abort();
+      this.albumCatalog = [];
       this.albumOffset = 0;
-
-      const grid = document.getElementById('albums-grid-container');
-      const sentinel = document.getElementById('albums-scroll-sentinel');
-      if (sentinel) sentinel.classList.add('hidden');
-
-      if (grid) {
-        grid.innerHTML = `
-          <div class="col-span-full py-16 flex flex-col items-center justify-center gap-3">
-            <div class="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
-            <span class="font-silkscreen text-xs text-gray-400">Đang tải danh mục Album ${this.currentUser ? 'cá nhân hóa Google...' : 'Audiophile...'}</span>
-          </div>
-        `;
-      }
-
-      try {
-        const res = await fetch('api/endpoints/tracks.php?action=more_albums&offset=0&limit=8');
-        const data = await res.json();
-        this.isAlbumLoading = false;
-
-        if (data.success && Array.isArray(data.albums) && data.albums.length > 0) {
-          if (grid) grid.innerHTML = '';
-          data.albums.forEach(alb => {
-            const normTitle = (alb.title || '').toLowerCase().trim();
-            if (normTitle) this.renderedAlbumTitles.add(normTitle);
-            if (alb.id) this.renderedAlbumIds.add(alb.id);
-          });
-          this.renderAlbumCards(data.albums, false);
-          this.albumOffset = data.albums.length;
-          this.noMoreAlbums = !data.has_more;
-        } else {
-          if (grid) grid.innerHTML = '<div class="col-span-full py-12 text-center text-xs font-silkscreen text-gray-400">Không tải được album. Hãy thử tải lại.</div>';
-        }
-      } catch (err) {
-        this.isAlbumLoading = false;
-        if (grid) grid.innerHTML = '<div class="col-span-full py-12 text-center text-xs font-silkscreen text-red-400">Lỗi kết nối máy chủ!</div>';
-      }
-      return;
+      this.noMoreAlbums = false;
+      this.isAlbumLoading = false;
+      document.getElementById('albums-grid-container').replaceChildren();
     }
-
-    // If already loaded and auth has not changed
-    this.isAlbumLoading = false;
-    const sentinel = document.getElementById('albums-scroll-sentinel');
-    if (sentinel) sentinel.classList.add('hidden');
-    this.bindAlbumCardsEvents();
+    return this.loadMoreAlbums();
   }
 
-  // Bind click & play events on album cards in grid
-  bindAlbumCardsEvents() {
-    document.querySelectorAll('#albums-grid-container .album-card').forEach(card => {
-      const albumData = {
-        id: card.getAttribute('data-album-id') || '',
-        title: card.getAttribute('data-album-title') || card.querySelector('h4')?.textContent?.trim() || '',
-        artist: card.getAttribute('data-album-artist') || card.querySelector('p')?.textContent?.trim() || '',
-        cover: card.getAttribute('data-album-cover') || card.querySelector('img')?.src || '',
-        year: card.getAttribute('data-album-year') || '2026',
-        badge: card.getAttribute('data-album-badge') || 'FLAC 192k 24-bit',
-        tag: card.getAttribute('data-album-tag') || 'AUDIOPHILE',
-        tracks_count: card.querySelector('.font-silkscreen span')?.textContent?.trim() || '8 TRACKS',
-        query: card.getAttribute('data-album-query') || card.querySelector('.btn-album-play')?.getAttribute('data-album-query') || '',
-        description: card.getAttribute('data-album-desc') || 'Tuyển tập âm thanh Audiophile chất lượng cao.'
-      };
-
-      card.onclick = (e) => {
-        if (e.target.closest('.btn-album-play')) return;
-        this.openAlbumDetail(albumData);
-      };
-
-      const playBtn = card.querySelector('.btn-album-play');
-      if (playBtn) {
-        playBtn.onclick = (e) => {
-          e.stopPropagation();
-          const query = playBtn.getAttribute('data-album-query') || albumData.query || albumData.title;
-          this.playAlbumDirect(query);
-        };
-      }
-    });
-  }
-
-  // Infinite Scroll: Load more albums from catalog (Strictly non-repeating)
   async loadMoreAlbums() {
     if (this.isAlbumLoading || this.noMoreAlbums) return;
+    const grid = document.getElementById('albums-grid-container');
+    const status = document.getElementById('albums-sentinel-text');
+    const more = document.getElementById('btn-more-albums');
     this.isAlbumLoading = true;
-
-    // Safety timeout: reset flag after 8s so user is never locked out
-    const timeoutId = setTimeout(() => {
-      if (this.isAlbumLoading) {
-        this.isAlbumLoading = false;
-        const s = document.getElementById('albums-scroll-sentinel');
-        if (s) s.classList.add('hidden');
-      }
-    }, 8000);
-
-    const sentinel = document.getElementById('albums-scroll-sentinel');
-    if (sentinel) sentinel.classList.remove('hidden');
-
+    const request = this.albumRequest = new AbortController();
+    const timer = setTimeout(() => request.abort(), 15000);
+    grid.setAttribute('aria-busy', 'true');
+    more.hidden = true;
+    status.textContent = 'Đang tải album…';
     try {
-      const excludeList = Array.from(this.renderedAlbumTitles || []).slice(-30).join(',');
-      const res = await fetch(`api/endpoints/tracks.php?action=more_albums&offset=${this.albumOffset}&limit=4&exclude=${encodeURIComponent(excludeList)}`);
-      const data = await res.json();
-
-      clearTimeout(timeoutId);
-      this.isAlbumLoading = false;
-      if (sentinel) sentinel.classList.add('hidden');
-
-      if (data.success && Array.isArray(data.albums) && data.albums.length > 0) {
-        const uniqueAlbums = data.albums.filter(alb => {
-          const normTitle = (alb.title || '').toLowerCase().trim();
-          if (!normTitle) return false;
-          if (this.renderedAlbumTitles && this.renderedAlbumTitles.has(normTitle)) return false;
-          if (alb.id && this.renderedAlbumIds && this.renderedAlbumIds.has(alb.id)) return false;
-
-          if (this.renderedAlbumTitles) this.renderedAlbumTitles.add(normTitle);
-          if (alb.id && this.renderedAlbumIds) this.renderedAlbumIds.add(alb.id);
-          return true;
-        });
-
-        if (uniqueAlbums.length > 0) {
-          this.renderAlbumCards(uniqueAlbums, true);
-        }
-        this.albumOffset += data.albums.length;
-        if (!data.has_more) {
-          this.noMoreAlbums = true;
-        }
-      } else {
-        this.noMoreAlbums = true;
+      const params = new URLSearchParams({action: 'more_albums', offset: this.albumOffset, limit: 12});
+      const res = await fetch(`api/endpoints/tracks.php?${params}`, { signal: request.signal });
+      const data = res.ok && await res.json();
+      if (this.albumRequest !== request) return;
+      if (!data?.success || !Array.isArray(data.albums)) throw new Error('Album catalog unavailable');
+      const known = new Set(this.albumCatalog.map(a => a.query));
+      this.albumOffset += data.albums.length;
+      for (const album of data.albums) {
+        if (!album?.title || !album.query || known.has(album.query)) continue;
+        known.add(album.query);
+        this.albumCatalog.push(album);
+        grid.appendChild(this.createAlbumCard(album));
       }
-    } catch (err) {
-      clearTimeout(timeoutId);
-      this.isAlbumLoading = false;
-      if (sentinel) sentinel.classList.add('hidden');
+      this.noMoreAlbums = !data.has_more || !data.albums.length;
+      status.textContent = this.albumCatalog.length ? '' : 'Chưa có album';
+      more.textContent = 'Xem thêm album';
+      more.hidden = this.noMoreAlbums;
+      this.renderHomeAlbums();
+    } catch (error) {
+      if (this.albumRequest !== request) return;
+      status.textContent = 'Không tải được album.';
+      more.hidden = false;
+      more.textContent = 'Thử lại';
+    } finally {
+      clearTimeout(timer);
+      if (this.albumRequest === request) {
+        this.isAlbumLoading = false;
+        grid.setAttribute('aria-busy', 'false');
+      }
     }
   }
 
-  renderAlbumCards(albums, append = false) {
-    const grid = document.getElementById('albums-grid-container');
-    if (!grid) return;
-
-    albums.forEach(alb => {
-      const card = document.createElement('div');
-      card.className = 'album-card group bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/60 rounded-xl p-3 flex flex-col justify-between transition-all duration-200 hover:-translate-y-1 hover:shadow-xl cursor-pointer relative';
-      card.setAttribute('data-album-title', alb.title);
-      card.setAttribute('data-album-artist', alb.artist);
-      card.setAttribute('data-album-cover', alb.cover);
-      card.setAttribute('data-album-year', alb.year || '2026');
-      card.setAttribute('data-album-badge', alb.badge || 'FLAC 192k 24-bit');
-      card.setAttribute('data-album-tag', alb.tag || 'HI-RES');
-      card.setAttribute('data-album-query', alb.query || alb.title);
-      card.setAttribute('data-album-desc', alb.description || 'Tuyển tập Audiophile cao cấp.');
-
-      const isFav = this.isAlbumFavorited(alb);
-      const favHeartClass = isFav ? 'text-pink-500' : 'text-gray-400 hover:text-pink-400';
-      const favHeartChar = isFav ? '♥' : '♡';
-
-      card.innerHTML = `
-        <div class="w-full aspect-square rounded-lg overflow-hidden relative mb-2.5 bg-black/60">
-          <img src="${alb.cover}" alt="${this.escapeHtml(alb.title)}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-          <div class="absolute top-2 left-2 px-1.5 py-0.5 bg-black/90 font-mono text-[8px] font-semibold text-primary border border-primary/60 rounded">
-            ${alb.badge || 'FLAC 96k'}
-          </div>
-          <!-- Favorite button on album card -->
-          <button type="button" class="btn-card-album-fav absolute top-2 right-2 w-7 h-7 rounded-full bg-black/80 hover:bg-black text-xs ${favHeartClass} flex items-center justify-center border border-white/20 transition-all cursor-pointer z-10" title="Yêu thích album này">
-            ${favHeartChar}
-          </button>
-          <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-            <button type="button" class="btn-album-play w-11 h-11 bg-primary text-on-primary flex items-center justify-center rounded-full shadow-lg transform group-hover:scale-110 transition-transform cursor-pointer" data-album-query="${this.escapeHtml(alb.query)}">
-              <svg class="w-5 h-5 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><polygon points="6,4 20,12 6,20"></polygon></svg>
-            </button>
-          </div>
-        </div>
-        <div>
-          <h4 class="text-sm font-bold text-white group-hover:text-primary transition-colors truncate">${this.escapeHtml(alb.title)}</h4>
-          <p class="text-xs text-gray-400 truncate mt-0.5">${this.escapeHtml(alb.artist)}</p>
-          <div class="flex items-center justify-between pt-2 mt-2 border-t border-white/10 font-silkscreen text-[9px] text-outline">
-            <span>${alb.year || '2026'} • ${alb.tracks_count || '10 TRACKS'}</span>
-            <span class="text-secondary">${alb.tag || 'HI-RES'}</span>
-          </div>
-        </div>
-      `;
-
-      card.onclick = (e) => {
-        if (e.target.closest('.btn-album-play') || e.target.closest('.btn-card-album-fav')) return;
-        this.openAlbumDetail(alb);
-      };
-
-      const playBtn = card.querySelector('.btn-album-play');
-      if (playBtn) {
-        playBtn.onclick = (e) => {
-          e.stopPropagation();
-          this.playAlbumDirect(alb.query || alb.title);
-        };
-      }
-
-      const cardFavBtn = card.querySelector('.btn-card-album-fav');
-      if (cardFavBtn) {
-        cardFavBtn.onclick = (e) => {
-          e.stopPropagation();
-          this.toggleAlbumFavorite(alb, cardFavBtn);
-        };
-      }
-
-      grid.appendChild(card);
-    });
+  createAlbumCard(album) {
+    const card = document.createElement('article');
+    card.className = 'album-card';
+    card.innerHTML = `
+      <button type="button" class="album-open">
+        <span class="album-art"><img alt="" loading="lazy"></span>
+        <span class="album-name"></span>
+        <span class="album-artist"></span>
+      </button>
+      <button type="button" class="btn-album-play">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2v12l10-6Z"/></svg>
+      </button>
+      <button type="button" class="icon-action album-save">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"><path d="M5 4h14v17l-7-5-7 5Z"/></svg>
+      </button>`;
+    const open = card.querySelector('.album-open');
+    const play = card.querySelector('.btn-album-play');
+    const save = card.querySelector('.album-save');
+    const label = [album.title, album.artist].filter(Boolean).join(' · ');
+    this.setAlbumCover(card.querySelector('img'), album);
+    card.querySelector('.album-name').textContent = album.title;
+    card.querySelector('.album-artist').textContent = [album.artist, album.year].filter(Boolean).join(' · ');
+    open.title = label;
+    open.addEventListener('click', () => this.openAlbumDetail(album));
+    play.setAttribute('aria-label', `Phát ${label}`);
+    play.addEventListener('click', () => this.playAlbumDirect(album.query || label));
+    save.dataset.albumKey = this.albumKey(album);
+    save.setAttribute('aria-label', `Lưu album ${album.title}`);
+    save.setAttribute('aria-pressed', String(this.isAlbumFavorited(album)));
+    save.addEventListener('click', () => this.toggleAlbumFavorite(album));
+    return card;
   }
 
-  // Open Dedicated Album Page (Trang riêng của album)
+  setAlbumCover(image, album, thumbnail = '') {
+    const cover = String(album.cover || album.cover_url || '');
+    const sources = [];
+    if (cover && !cover.includes('/aida-public/')) {
+      sources.push(cover);
+      // Retry a smaller size of the same sleeve before using a video thumbnail.
+      if (/^https:\/\/(yt3|lh3)\.googleusercontent\.com\//i.test(cover)) {
+        const small = cover.replace(/=w\d+-h\d+/, '=w360-h360');
+        if (small !== cover) sources.push(small);
+      }
+    }
+    if (thumbnail && thumbnail !== cover) sources.push(thumbnail);
+    sources.push('assets/images/record.svg');
+    const next = () => {
+      image.onerror = sources.length > 1 ? next : null;
+      image.src = sources.shift();
+    };
+    next();
+  }
+
+  async getAlbumTracks(query) {
+    const params = new URLSearchParams({ action: 'album_tracks', query });
+    const res = await fetch(`api/endpoints/tracks.php?${params}`);
+    const data = res.ok && await res.json();
+    if (!data?.success || !Array.isArray(data.tracks)) throw new Error('Album unavailable');
+    return data.tracks.map(track => ({ ...track, albumQuery: query }));
+  }
+
+  startCollection(tracks, index = 0) {
+    if (!tracks[index]) return;
+    this.queue = tracks.slice();
+    this.queueIndex = index;
+    this.playTrackDirect(this.queue[index]);
+  }
+
   async openAlbumDetail(album) {
     if (!album) return;
+    const request = this.collectionRequest = {};
+    const origin = this.currentView === 'album_detail' ? this.previousView : this.currentView;
+    const opener = document.activeElement;
     this.currentAlbum = album;
     this.currentPlaylistDetail = null;
     this.isShowingPlaylistDetail = false;
+    this.currentAlbumTracks = [];
     this.switchView('album_detail');
+    this.previousView = origin || 'home';
+    this.highlightActiveSidebarPlaylist(null);
 
-    if (typeof this.highlightActiveSidebarPlaylist === 'function') {
-      this.highlightActiveSidebarPlaylist(null);
-    }
-
-    // Populate metadata
-    const coverEl = document.getElementById('album-detail-cover');
-    const titleEl = document.getElementById('album-detail-title');
-    const artistEl = document.getElementById('album-detail-artist');
-    const descEl = document.getElementById('album-detail-desc');
-    const formatEl = document.getElementById('album-detail-format');
-    const tagEl = document.getElementById('album-detail-tag');
-    const yearEl = document.getElementById('album-detail-year');
-    const countEl = document.getElementById('album-detail-track-count');
-    const breadcrumbEl = document.getElementById('album-detail-breadcrumb');
-    const breadcrumbCat = document.getElementById('album-detail-breadcrumb-cat');
-    const categoryBadge = document.getElementById('album-detail-category-badge');
-    const sectionTitle = document.getElementById('album-detail-section-title');
-    const playText = document.getElementById('album-detail-play-text');
-    const backText = document.getElementById('album-detail-back-text');
-    const tracklistEl = document.getElementById('album-detail-tracks-list');
-    const favBtn = document.getElementById('btn-album-detail-fav');
-    const backBtn = document.getElementById('btn-album-detail-back');
-    const playAlbumBtn = document.getElementById('btn-album-detail-play');
-
-    if (coverEl) coverEl.src = album.cover || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';
-    if (titleEl) titleEl.textContent = album.title || 'Album Tuyển Tập';
-    if (artistEl) artistEl.textContent = album.artist || 'Audiophile Artist';
-    if (descEl) descEl.textContent = album.description || album.desc || 'Tuyển tập nhạc phẩm chất lượng cao chuẩn Audiophile Master Audio.';
-    if (formatEl) formatEl.textContent = album.badge || 'FLAC 192k 24-bit';
-    if (tagEl) tagEl.textContent = album.tag || 'RESONANCE';
-    if (yearEl) yearEl.textContent = album.year || '2026';
-    if (countEl) countEl.textContent = album.tracks_count || '10 TRACKS';
-    if (breadcrumbEl) breadcrumbEl.textContent = (album.title || 'ALBUM').toUpperCase();
-    if (breadcrumbCat) breadcrumbCat.textContent = 'DANH MỤC ALBUM';
-    if (categoryBadge) categoryBadge.textContent = 'ALBUM CHÍNH THỨC';
-    if (sectionTitle) sectionTitle.textContent = 'DANH SÁCH BÀI HÁT TRONG ALBUM';
-    if (playText) playText.textContent = 'PHÁT TOÀN BỘ ALBUM';
-    if (backText) backText.textContent = '← QUAY LẠI';
-    if (favBtn) favBtn.style.display = '';
-
-    // Scroll view to top
-    const viewContainer = document.getElementById('view-album-detail');
-    if (viewContainer) viewContainer.scrollTop = 0;
-
-    // Back button
-    if (backBtn) {
-      backBtn.onclick = () => this.switchView(this.previousView || 'albums');
-    }
-
-    // Play entire album button
-    if (playAlbumBtn) {
-      playAlbumBtn.onclick = () => {
-        if (this.currentAlbumTracks && this.currentAlbumTracks.length > 0) {
-          this.tracks = [...this.currentAlbumTracks];
-          this.currentTrackIndex = 0;
-          this.loadTrack(this.tracks[0], true);
-          this.showToast(`▶ Đang phát toàn bộ album "${album.title}" (${this.currentAlbumTracks.length} bài)`, 'success');
-        }
-      };
-    }
-
-    // Check Album Favorite state in LocalStorage
+    const list = document.getElementById('album-detail-tracks-list');
+    const play = document.getElementById('btn-album-detail-play');
+    const save = document.getElementById('btn-album-detail-fav');
+    const back = document.getElementById('btn-album-detail-back');
+    const count = document.getElementById('album-detail-track-count');
+    this.setAlbumCover(document.getElementById('album-detail-cover'), album);
+    document.getElementById('album-detail-title').textContent = album.title;
+    document.getElementById('album-detail-artist').textContent = album.artist || '';
+    document.getElementById('album-detail-desc').textContent = '';
+    document.getElementById('album-detail-year').textContent = album.year || '';
+    document.getElementById('album-detail-category-badge').textContent = 'Album';
+    document.getElementById('view-album-detail').scrollTop = 0;
+    count.textContent = '';
+    save.style.display = '';
     this.updateAlbumFavoriteUI(album);
-    if (favBtn) {
-      favBtn.onclick = () => this.toggleAlbumFavorite(album);
-    }
-
-    // Show loading spinner in tracklist container
-    if (tracklistEl) {
-      tracklistEl.innerHTML = `
-        <div class="py-12 flex flex-col items-center justify-center gap-3">
-          <div class="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
-          <span class="font-silkscreen text-xs text-gray-400">Đang tải danh sách bài hát từ Album...</span>
-        </div>
-      `;
-    }
-
-    // Fetch tracks for this album
+    save.onclick = () => this.toggleAlbumFavorite(album);
+    back.onclick = () => {
+      this.switchView(origin || 'home');
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    };
+    play.disabled = true;
+    play.onclick = () => this.startCollection(this.currentAlbumTracks);
+    list.textContent = 'Đang tải bài hát…';
     try {
-      const q = album.query || (album.title + ' ' + album.artist);
-      const res = await fetch(`api/endpoints/tracks.php?action=album_tracks&query=${encodeURIComponent(q)}&limit=12`);
-      const data = await res.json();
-
-      if (data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
-        this.currentAlbumTracks = data.tracks;
-        if (countEl) countEl.textContent = `${data.tracks.length} TRACKS`;
-        this.renderAlbumTracklist(data.tracks);
-      } else {
-        if (tracklistEl) {
-          tracklistEl.innerHTML = `<div class="py-8 text-center text-xs font-silkscreen text-gray-400">Không tìm thấy bài hát trong album này.</div>`;
-        }
+      const query = album.query || [album.title, album.artist].filter(Boolean).join(' ');
+      const tracks = await this.getAlbumTracks(query);
+      if (this.collectionRequest !== request) return;
+      this.currentAlbumTracks = tracks;
+      if (!tracks.length) {
+        list.textContent = 'Chưa có danh sách bài hát cho album này.';
+        return;
       }
-    } catch (e) {
-      if (tracklistEl) {
-        tracklistEl.innerHTML = `<div class="py-8 text-center text-xs font-silkscreen text-red-400">Lỗi kết nối khi tải danh sách bài hát album!</div>`;
-      }
+      count.textContent = `${tracks.length} bài hát`;
+      play.disabled = false;
+      this.renderAlbumTracklist(tracks);
+    } catch (error) {
+      if (this.collectionRequest !== request) return;
+      list.textContent = 'Không tải được bài hát. ';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Thử lại';
+      retry.onclick = () => this.openAlbumDetail(album);
+      list.appendChild(retry);
     }
   }
 
   // Open Dedicated Playlist Page (Bung ra giao diện chi tiết playlist giống như album)
   async openPlaylistDetail(playlist) {
     if (!playlist) return;
+    const request = this.collectionRequest = {};
+    if (this.currentView !== 'album_detail') this.previousView = this.currentView;
+    this.currentAlbumTracks = [];
     this.currentPlaylistDetail = playlist;
     this.currentAlbum = null;
     this.isShowingPlaylistDetail = true;
@@ -4933,42 +4558,24 @@ class MinhDucAudioEngine {
     const titleEl = document.getElementById('album-detail-title');
     const artistEl = document.getElementById('album-detail-artist');
     const descEl = document.getElementById('album-detail-desc');
-    const formatEl = document.getElementById('album-detail-format');
-    const tagEl = document.getElementById('album-detail-tag');
     const yearEl = document.getElementById('album-detail-year');
     const countEl = document.getElementById('album-detail-track-count');
-    const breadcrumbEl = document.getElementById('album-detail-breadcrumb');
-    const breadcrumbCat = document.getElementById('album-detail-breadcrumb-cat');
     const categoryBadge = document.getElementById('album-detail-category-badge');
-    const sectionTitle = document.getElementById('album-detail-section-title');
-    const playText = document.getElementById('album-detail-play-text');
-    const backText = document.getElementById('album-detail-back-text');
     const tracklistEl = document.getElementById('album-detail-tracks-list');
     const favBtn = document.getElementById('btn-album-detail-fav');
     const backBtn = document.getElementById('btn-album-detail-back');
     const playAlbumBtn = document.getElementById('btn-album-detail-play');
 
     const plName = playlist.name || playlist.title || 'Playlist';
-    const plCover = playlist.cover_url || playlist.cover || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400';
-    const plDesc = playlist.description || 'Tuyển tập danh sách phát chất lượng cao trên MinhDucEar.';
-    const plArtist = playlist.is_curated ? 'YouTube Music • Tuyển chọn' : 'Danh sách phát cá nhân';
-    const plCount = playlist.total_tracks ? `${playlist.total_tracks} TRACKS` : 'PLAYLIST';
-
-    if (coverEl) coverEl.src = plCover;
-    if (titleEl) titleEl.textContent = plName;
-    if (artistEl) artistEl.textContent = plArtist;
-    if (descEl) descEl.textContent = plDesc;
-    if (formatEl) formatEl.textContent = 'HQ AUDIO';
-    if (tagEl) tagEl.textContent = playlist.is_curated ? 'CURATED' : 'PLAYLIST';
-    if (yearEl) yearEl.textContent = '2026';
-    if (countEl) countEl.textContent = plCount;
-    if (breadcrumbEl) breadcrumbEl.textContent = plName.toUpperCase();
-    if (breadcrumbCat) breadcrumbCat.textContent = 'DANH SÁCH PHÁT';
-    if (categoryBadge) categoryBadge.textContent = playlist.is_curated ? 'PLAYLIST TUYỂN CHỌN' : 'PLAYLIST CỦA BẠN';
-    if (sectionTitle) sectionTitle.textContent = 'DANH SÁCH BÀI HÁT TRONG PLAYLIST';
-    if (playText) playText.textContent = 'PHÁT TOÀN BỘ PLAYLIST';
-    if (backText) backText.textContent = '← QUAY LẠI';
-    if (favBtn) favBtn.style.display = 'none';
+    this.setAlbumCover(coverEl, playlist);
+    titleEl.textContent = plName;
+    artistEl.textContent = playlist.is_curated ? 'YouTube Music' : '';
+    descEl.textContent = playlist.description || '';
+    yearEl.textContent = '';
+    countEl.textContent = '';
+    categoryBadge.textContent = 'Playlist';
+    favBtn.style.display = 'none';
+    playAlbumBtn.disabled = true;
 
     // Scroll view to top
     const viewContainer = document.getElementById('view-album-detail');
@@ -4979,27 +4586,8 @@ class MinhDucAudioEngine {
       backBtn.onclick = () => this.switchView(this.previousView || 'home');
     }
 
-    // Play entire playlist button
-    if (playAlbumBtn) {
-      playAlbumBtn.onclick = () => {
-        if (this.currentAlbumTracks && this.currentAlbumTracks.length > 0) {
-          this.tracks = [...this.currentAlbumTracks];
-          this.currentTrackIndex = 0;
-          this.loadTrack(this.tracks[0], true);
-          this.showToast(`▶ Đang phát toàn bộ "${plName}" (${this.currentAlbumTracks.length} bài hát)`, 'success');
-        }
-      };
-    }
-
-    // Show loading spinner
-    if (tracklistEl) {
-      tracklistEl.innerHTML = `
-        <div class="py-12 flex flex-col items-center justify-center gap-3">
-          <div class="w-8 h-8 rounded-full border-2 border-secondary border-t-transparent animate-spin"></div>
-          <span class="font-silkscreen text-xs text-gray-400">Đang nạp danh sách bài hát từ Playlist...</span>
-        </div>
-      `;
-    }
+    playAlbumBtn.onclick = () => this.startCollection(this.currentAlbumTracks);
+    tracklistEl.textContent = 'Đang tải bài hát…';
 
     // Fetch tracks for this playlist
     try {
@@ -5025,24 +4613,17 @@ class MinhDucAudioEngine {
         } catch (e2) {}
       }
 
+      if (this.collectionRequest !== request) return;
       if (tracks.length > 0) {
+        playAlbumBtn.disabled = false;
         this.currentAlbumTracks = tracks;
-        if (countEl) countEl.textContent = `${tracks.length} TRACKS`;
+        countEl.textContent = `${tracks.length} bài hát`;
         this.renderAlbumTracklist(tracks);
       } else {
-        if (tracklistEl) {
-          tracklistEl.innerHTML = `
-            <div class="py-12 text-center flex flex-col items-center gap-2">
-              <div class="font-silkscreen text-xs text-gray-400">Playlist "${this.escapeHtml(plName)}" hiện chưa có bài hát nào.</div>
-              <p class="text-[11px] text-gray-500">Bạn có thể thêm bài hát vào playlist này bằng nút "+" trên thanh điều khiển phát nhạc!</p>
-            </div>
-          `;
-        }
+        tracklistEl.textContent = 'Chưa có bài hát trong playlist này.';
       }
     } catch (err) {
-      if (tracklistEl) {
-        tracklistEl.innerHTML = `<div class="py-8 text-center text-xs font-silkscreen text-red-400">Lỗi kết nối khi nạp danh sách bài hát playlist!</div>`;
-      }
+      if (this.collectionRequest === request) tracklistEl.textContent = 'Không tải được playlist.';
     }
   }
 
@@ -5059,198 +4640,117 @@ class MinhDucAudioEngine {
   }
 
   // Render tracklist inside album/playlist detail view
-  renderAlbumTracklist(tracks) {
-    const container = document.getElementById('album-detail-tracks-list');
-    if (!container) return;
-
-    container.innerHTML = '';
-    tracks.forEach((track, idx) => {
-      const row = document.createElement('div');
-      row.className = 'album-track-row flex items-center justify-between p-3 rounded-xl bg-[#15151e]/80 hover:bg-[#1c1c28] border border-white/10 hover:border-primary/50 transition-all cursor-pointer group select-none shadow';
-      const cover = track.cover_url || track.cover || ('https://i.ytimg.com/vi/' + track.youtube_id + '/hqdefault.jpg');
-      const duration = track.duration_str || (track.duration ? gmdate_min_sec(track.duration) : '03:30');
-
-      row.innerHTML = `
-        <div class="flex items-center gap-3 min-w-0 flex-1">
-          <span class="font-pixel text-[9px] text-gray-500 w-6 text-center shrink-0">${idx + 1}</span>
-          <img src="${cover}" class="w-11 h-11 rounded-lg object-cover border border-white/10 shrink-0 group-hover:scale-105 transition-transform">
-          <div class="min-w-0 flex-1">
-            <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-primary transition-colors truncate">${this.escapeHtml(track.title)}</h4>
-            <p class="text-[10px] text-gray-400 truncate mt-0.5">${this.escapeHtml(track.artist || 'Nghệ sĩ')}</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-3 shrink-0 ml-3">
-          <span class="font-mono text-[9px] text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/30 hidden sm:inline-block">${track.format || 'FLAC 96k'}</span>
-          <span class="font-mono text-[10px] text-gray-400 hidden sm:inline-block">${duration}</span>
-          <!-- Download Track -->
-          <button type="button" class="btn-album-track-download w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-gray-400 hover:text-[#54d8e8] flex items-center justify-center transition-colors cursor-pointer" title="Tải bài hát này về máy (MP3)">
-            <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          </button>
-          <!-- Play Track -->
-          <button type="button" class="btn-album-track-play w-8 h-8 rounded-full bg-primary/20 hover:bg-primary text-primary hover:text-black flex items-center justify-center transition-colors cursor-pointer" title="Phát bài này">
-            ▶
-          </button>
-          <!-- Favorite Track -->
-          <button type="button" class="btn-album-track-fav p-2 text-gray-400 hover:text-pink-500 hover:scale-125 transition-all cursor-pointer" title="Yêu thích">
-            ♥
-          </button>
-        </div>
-      `;
-
-      row.addEventListener('click', (e) => {
-        if (e.target.closest('.btn-album-track-fav') || e.target.closest('.btn-album-track-play') || e.target.closest('.btn-album-track-download')) return;
-        this.tracks = [...tracks];
-        this.currentTrackIndex = idx;
-        this.loadTrack(track, true);
-      });
-
-      const dlBtn = row.querySelector('.btn-album-track-download');
-      if (dlBtn) {
-        dlBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.downloadTrack(track, dlBtn);
-        });
-      }
-
-      const playTrackBtn = row.querySelector('.btn-album-track-play');
-      if (playTrackBtn) {
-        playTrackBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.tracks = [...tracks];
-          this.currentTrackIndex = idx;
-          this.loadTrack(track, true);
-        });
-      }
-
-      const favBtn = row.querySelector('.btn-album-track-fav');
-      if (favBtn) {
-        favBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          this.toggleFavorite(track, favBtn);
-        });
-      }
-
-      container.appendChild(row);
-    });
-  }
-
-  // Toggle favorite status for an album
-  async toggleAlbumFavorite(album, buttonEl = null) {
-    if (!album) return;
-    try {
-      const key = this.getFavoriteAlbumsStorageKey();
-      let favAlbums = this.getFavoriteAlbums();
-      const normTitle = (album.title || '').toLowerCase().trim();
-      const idx = favAlbums.findIndex(a => (a.title || '').toLowerCase().trim() === normTitle);
-      let isNowFav = false;
-
-      if (idx > -1) {
-        favAlbums.splice(idx, 1);
-        isNowFav = false;
-        this.showToast('Đã bỏ lưu album', 'info');
-      } else {
-        favAlbums.unshift({
-          id: album.id || '',
-          title: album.title,
-          artist: album.artist || 'Nghệ sĩ',
-          cover: album.cover || album.cover_url || '',
-          query: album.query || album.title,
-          year: album.year || '2026',
-          badge: album.badge || 'FLAC 96k',
-          tag: album.tag || 'HI-RES'
-        });
-        isNowFav = true;
-        this.showToast('Đã lưu album vào Yêu thích', 'success');
-      }
-      localStorage.setItem(key, JSON.stringify(favAlbums));
-
-      // Sync to MySQL if user is logged in
-      if (this.currentUser && this.currentUser.id) {
-        fetch('api/endpoints/playlists.php?action=album_favorite_toggle', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            user_id: this.currentUser.id,
-            album_id: album.id || 0,
-            title: album.title,
-            artist: album.artist,
-            cover: album.cover || album.cover_url || '',
-            year: album.year || '2026',
-            badge: album.badge || 'FLAC 96k'
-          })
-        }).catch(() => {});
-      }
-
-      // Update UI if on album detail page
-      this.updateAlbumFavoriteUI(album);
-      this.updateFeaturedSaveButton();
-
-      // If buttonEl is passed
-      if (buttonEl) {
-        if (isNowFav) {
-          buttonEl.classList.add('text-pink-500');
-          buttonEl.classList.remove('text-gray-400');
-          buttonEl.textContent = '♥';
-        } else {
-          buttonEl.classList.remove('text-pink-500');
-          buttonEl.classList.add('text-gray-400');
-          buttonEl.textContent = '♡';
-        }
-      }
-
-      // If currently on favorite albums tab, refresh it
-      if (this.activeFavTab === 'albums') {
-        const albumsContainer = document.getElementById('fav-albums-container');
-        if (albumsContainer && !albumsContainer.classList.contains('hidden')) {
-          this.loadFavoriteAlbums();
-        }
-      }
-    } catch(e) {
-      console.warn('Toggle album favorite error:', e);
+  // A compact pick on Home, or a numbered album/playlist row with actions.
+  createSongRow(track, play, number = null) {
+    const row = document.createElement('div');
+    row.className = number == null ? 'song-row' : 'song-row album-track-row';
+    row.innerHTML = `
+      <button type="button" class="row-play">
+        <span class="row-cover"><img alt="" loading="lazy">
+          <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M4 2v12l10-6Z"/></svg>
+        </span>
+        <span class="row-copy"><strong></strong><span></span></span>
+        <span class="row-time"></span>
+      </button>`;
+    const button = row.querySelector('.row-play');
+    button.dataset.trackId = this.trackKey(track);
+    this.syncCurrentCard(button);
+    button.setAttribute('aria-label', `Phát ${track.title}, ${track.artist || ''}`);
+    button.addEventListener('click', play);
+    if (number != null && !this.isShowingPlaylistDetail) {
+      row.classList.add('song-numbered');
+      row.querySelector('.row-cover').remove();
+    } else {
+      const cover = track.cover_url || track.cover || (track.youtube_id && `https://i.ytimg.com/vi/${track.youtube_id}/hqdefault.jpg`);
+      this.setAlbumCover(row.querySelector('img'), { cover });
     }
+    row.querySelector('strong').textContent = track.title;
+    row.querySelector('.row-copy span').textContent = track.artist || '';
+    row.querySelector('.row-time').textContent = track.duration_str || (Number(track.duration) > 0 ? gmdate_min_sec(track.duration) : '');
+    if (number == null) return row;
+    const index = document.createElement('span');
+    index.className = 'row-number';
+    index.textContent = number;
+    button.prepend(index);
+    row.insertAdjacentHTML('beforeend', `
+      <button type="button" class="icon-action btn-album-track-fav" aria-label="Yêu thích">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 5.7C18 2.9 14 3.5 12 6.5 10 3.5 6 2.9 3.5 5.7.6 9.2 2.6 14 12 21c9.4-7 11.4-11.8 8.5-15.3Z"/></svg>
+      </button>
+      <button type="button" class="icon-action btn-album-track-download" aria-label="Tải bài hát">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3m-12-5 4 4 4-4M12 15V3"/></svg>
+      </button>`);
+    const save = row.querySelector('.btn-album-track-fav');
+    const download = row.querySelector('.btn-album-track-download');
+    save.setAttribute('aria-pressed', String(this.isTrackFavorite(track)));
+    save.onclick = async () => save.setAttribute('aria-pressed', String(await this.toggleFavorite(track, save)));
+    download.onclick = () => this.downloadTrack(track, download);
+    return row;
   }
 
-  // Update album favorite button UI
-  updateAlbumFavoriteUI(album) {
-    const favBtn = document.getElementById('btn-album-detail-fav');
-    const favIcon = document.getElementById('album-detail-fav-icon');
-    const favText = document.getElementById('album-detail-fav-text');
-    if (!favBtn || !favIcon || !favText) return;
+  renderAlbumTracklist(tracks) {
+    document.getElementById('album-detail-tracks-list').replaceChildren(...tracks.map((track, index) =>
+      this.createSongRow(track, () => this.startCollection(tracks, index), index + 1)));
+  }
 
+  albumKey(album) {
+    return [album.title, album.artist].map(value => (value || '').trim().toLowerCase()).join('|');
+  }
+
+  toggleAlbumFavorite(album) {
+    if (!album) return;
+    const key = this.albumKey(album);
+    const favorites = this.getFavoriteAlbums();
+    const index = favorites.findIndex(item => this.albumKey(item) === key);
+    const saved = index === -1;
+    if (saved) favorites.unshift(album);
+    else favorites.splice(index, 1);
     try {
-      const isFav = this.isAlbumFavorited(album);
-      if (isFav) {
-        favIcon.textContent = '♥';
-        favText.textContent = 'Đã yêu thích';
-        favBtn.classList.add('bg-pink-600/30', 'text-pink-300', 'border-pink-400');
-        favBtn.classList.remove('text-pink-400');
-      } else {
-        favIcon.textContent = '♡';
-        favText.textContent = 'Yêu thích album';
-        favBtn.classList.remove('bg-pink-600/30', 'text-pink-300', 'border-pink-400');
-        favBtn.classList.add('text-pink-400');
-      }
-    } catch(e) {}
+      localStorage.setItem(this.getFavoriteAlbumsStorageKey(), JSON.stringify(favorites));
+    } catch {
+      this.showToast('Không lưu được thay đổi trên thiết bị này.', 'error');
+      return;
+    }
+    if (this.currentUser?.id) {
+      fetch('api/endpoints/playlists.php?action=album_favorite_toggle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: this.currentUser.id, album_id: album.id || 0, title: album.title,
+          artist: album.artist, cover: album.cover || album.cover_url || '',
+          year: album.year || '', badge: album.badge || ''
+        })
+      }).catch(() => {});
+    }
+    for (const button of document.querySelectorAll('.album-save')) {
+      if (button.dataset.albumKey === key) button.setAttribute('aria-pressed', String(saved));
+    }
+    if (this.currentAlbum) this.updateAlbumFavoriteUI(this.currentAlbum);
+    this.updateFeaturedSaveButton();
+    if (this.currentView === 'favorites' && !saved) {
+      this.renderSavedAlbums(favorites);
+    }
+    this.showToast(saved ? 'Đã lưu album' : 'Đã bỏ lưu album');
   }
 
-  // Play album tracks directly
+  updateAlbumFavoriteUI(album) {
+    const saved = this.isAlbumFavorited(album);
+    document.getElementById('btn-album-detail-fav').setAttribute('aria-pressed', String(saved));
+    document.getElementById('album-detail-fav-text').textContent = saved ? 'Đã lưu' : 'Lưu album';
+  }
+
   async playAlbumDirect(query) {
     if (!query) return;
-    this.showToast('Đang tải album…');
+    const request = this.albumPlaybackRequest = {};
     try {
-      const res = await fetch(`api/endpoints/tracks.php?action=album_tracks&query=${encodeURIComponent(query)}&limit=12`);
-      const data = await res.json();
-      if (data.success && data.tracks && data.tracks.length > 0) {
-        this.queue = data.tracks.map(track => ({ ...track, albumQuery: query }));
-        this.queueIndex = 0;
-        this.playTrackDirect(this.queue[0]);
-      } else {
-        this.showToast('Không tải được bài hát trong album', 'error');
-      }
-    } catch (e) {
-      this.showToast('Không kết nối được với máy chủ', 'error');
+      const tracks = await this.getAlbumTracks(query);
+      if (this.albumPlaybackRequest !== request) return;
+      if (tracks.length) this.startCollection(tracks);
+      else this.showToast('Chưa có bài hát trong album này.');
+    } catch {
+      if (this.albumPlaybackRequest === request) this.showToast('Không tải được album.', 'error');
     }
   }
+
   // Toggle favorite helper for cards & rows (MySQL + LocalStorage Sync)
   async toggleFavorite(track, btn) {
     if (!track || (!track.title && !track.youtube_id)) return false;
@@ -5259,7 +4759,7 @@ class MinhDucAudioEngine {
     const title = (track.title || '').trim();
     const artist = (track.artist || 'Nghệ sĩ').trim();
     const coverUrl = track.cover_url || track.cover || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '');
-    const duration = track.duration || 210;
+    const duration = track.duration || 0;
 
     // Reject dummy/corrupted tracks
     if (!ytId && (!title || title === 'Bài hát')) {
@@ -5282,7 +4782,7 @@ class MinhDucAudioEngine {
           title: String(title || ''),
           artist: String(artist || ''),
           cover_url: String(coverUrl || ''),
-          duration: String(duration || 210)
+          duration: String(duration || 0)
         }).toString();
 
         const res = await fetch(`api/endpoints/playlists.php?${queryParams}`, {
@@ -5293,6 +4793,8 @@ class MinhDucAudioEngine {
             user_id: uidParam,
             track_id: trId,
             youtube_id: ytId,
+            source_type: track.source_type || (track.audio_url ? 'stream' : track.youtube_id ? 'youtube' : 'database'),
+            audio_url: track.audio_url || '',
             title: title,
             artist: artist,
             cover_url: coverUrl,
@@ -5325,11 +4827,13 @@ class MinhDucAudioEngine {
             id: track.db_id || trId || ('yt_' + ytId),
             db_id: track.db_id,
             youtube_id: ytId,
+            source_type: track.source_type || (track.audio_url ? 'stream' : track.youtube_id ? 'youtube' : 'database'),
+            audio_url: track.audio_url || '',
             title: title,
             artist: artist,
             cover_url: coverUrl,
             duration: duration,
-            format: track.format || 'YT AUDIO 320k',
+            format: track.format || (track.youtube_id ? 'YouTube' : 'Audio'),
             favorited_at: new Date().toISOString(),
             favoritedAt: Date.now()
           });
@@ -5350,7 +4854,7 @@ class MinhDucAudioEngine {
       // Clean corrupted tracks
       localFavs = localFavs.filter(f => f && f.title && f.title !== 'Bài hát' && (f.youtube_id || (f.id && f.id !== 'yt_')));
 
-      const existsIdx = localFavs.findIndex(f => (f.youtube_id && ytId && f.youtube_id === ytId) || (title && f.title === title));
+      const existsIdx = localFavs.findIndex(f => this.trackKey(f) === this.trackKey(track));
       const validTrackId = (track.db_id && track.db_id !== 'yt_') ? track.db_id : (trId && trId !== 'yt_' ? trId : ('yt_' + ytId));
 
       if (apiSuccess) {
@@ -5360,11 +4864,13 @@ class MinhDucAudioEngine {
               id: validTrackId,
               db_id: track.db_id,
               youtube_id: ytId,
+              source_type: track.source_type || (track.audio_url ? 'stream' : track.youtube_id ? 'youtube' : 'database'),
+              audio_url: track.audio_url || '',
               title: title,
               artist: artist,
               cover_url: coverUrl,
               duration: duration,
-              format: track.format || 'YT AUDIO 320k',
+              format: track.format || (track.youtube_id ? 'YouTube' : 'Audio'),
               favorited_at: new Date().toISOString(),
               favoritedAt: Date.now()
             });
@@ -5384,11 +4890,13 @@ class MinhDucAudioEngine {
             id: validTrackId,
             db_id: track.db_id,
             youtube_id: ytId,
+            source_type: track.source_type || (track.audio_url ? 'stream' : track.youtube_id ? 'youtube' : 'database'),
+            audio_url: track.audio_url || '',
             title: title,
             artist: artist,
             cover_url: coverUrl,
             duration: duration,
-            format: track.format || 'YT AUDIO 320k',
+            format: track.format || (track.youtube_id ? 'YouTube' : 'Audio'),
             favorited_at: new Date().toISOString(),
             favoritedAt: Date.now()
           });
@@ -5637,6 +5145,8 @@ class MinhDucAudioEngine {
                 playlist_id: targetPlId,
                 track_id: tr.db_id || tr.id,
                 youtube_id: tr.youtube_id,
+                source_type: tr.source_type,
+                audio_url: tr.audio_url,
                 title: tr.title,
                 artist: tr.artist,
                 cover_url: tr.cover_url,
@@ -5920,7 +5430,7 @@ class MinhDucAudioEngine {
         } else {
           // Edit Mode: Shows Edit and Delete Buttons
           const item = document.createElement('div');
-          item.className = 'flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-container-high/50 border border-outline-variant/30 text-[12px] group gap-1 transition-all';
+          item.className = 'flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-container-high/50 border border-outline-variant/30 text-[12px] group gap-1 transition-colors';
           
           const isCurated = !!pl.is_curated;
           item.innerHTML = `
@@ -6024,6 +5534,7 @@ class MinhDucAudioEngine {
   }
 
   async playPlaylistTracks(playlistId, playlistName) {
+    const request = this.albumPlaybackRequest = {};
     try {
       const apiUrl = `api/endpoints/playlists.php?action=playlist_tracks&id=${playlistId}`;
       let tracks = [];
@@ -6047,10 +5558,11 @@ class MinhDucAudioEngine {
         } catch (e2) {}
       }
 
+      if (this.albumPlaybackRequest !== request) return;
       if (tracks.length > 0) {
-        this.tracks = tracks;
-        this.currentTrackIndex = 0;
-        this.loadTrack(this.tracks[0], true);
+        this.queue = tracks;
+        this.queueIndex = 0;
+        this.loadTrack(this.queue[0], true);
         this.switchView('home');
         if (typeof this.showToast === 'function') {
           this.showToast(`▶ Đang phát "${playlistName}" (${tracks.length} bài hát)`, 'success');
@@ -6066,11 +5578,13 @@ class MinhDucAudioEngine {
   }
 
   async playFavorites() {
+    const request = this.albumPlaybackRequest = {};
     try {
       const userParam = (this.currentUser && this.currentUser.id) ? `?action=favorites_list&user_id=${this.currentUser.id}` : '?action=favorites_list';
       const res = await fetch(`api/endpoints/playlists.php${userParam}`);
       const data = await res.json();
       if (data.success && data.favorites && data.favorites.length > 0) {
+        if (this.albumPlaybackRequest !== request) return;
         this.queue = data.favorites;
         this.queueIndex = 0;
         this.loadTrack(this.queue[0], true);
@@ -6167,9 +5681,9 @@ class MinhDucAudioEngine {
 
     if (tabInfo && tabGoogle && tabPassword && paneInfo && paneGoogle && panePassword) {
       tabInfo.addEventListener('click', () => {
-        tabInfo.className = 'py-2 rounded-lg bg-primary-container text-on-primary font-bold transition-all shadow-sm';
-        tabGoogle.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-all';
-        tabPassword.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-all';
+        tabInfo.className = 'py-2 rounded-lg bg-primary-container text-on-primary font-bold transition-colors shadow-sm';
+        tabGoogle.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-colors';
+        tabPassword.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-colors';
         paneInfo.classList.remove('hidden');
         paneGoogle.classList.add('hidden');
         panePassword.classList.add('hidden');
@@ -6177,9 +5691,9 @@ class MinhDucAudioEngine {
       });
 
       tabGoogle.addEventListener('click', () => {
-        tabGoogle.className = 'py-2 rounded-lg bg-secondary-container text-on-secondary font-bold transition-all shadow-sm';
-        tabInfo.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-all';
-        tabPassword.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-all';
+        tabGoogle.className = 'py-2 rounded-lg bg-secondary-container text-on-secondary font-bold transition-colors shadow-sm';
+        tabInfo.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-colors';
+        tabPassword.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-colors';
         paneGoogle.classList.remove('hidden');
         paneInfo.classList.add('hidden');
         panePassword.classList.add('hidden');
@@ -6187,9 +5701,9 @@ class MinhDucAudioEngine {
       });
 
       tabPassword.addEventListener('click', () => {
-        tabPassword.className = 'py-2 rounded-lg bg-primary-container text-on-primary font-bold transition-all shadow-sm';
-        tabInfo.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-all';
-        tabGoogle.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-all';
+        tabPassword.className = 'py-2 rounded-lg bg-primary-container text-on-primary font-bold transition-colors shadow-sm';
+        tabInfo.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-colors';
+        tabGoogle.className = 'py-2 rounded-lg text-gray-400 hover:text-white transition-colors';
         panePassword.classList.remove('hidden');
         paneInfo.classList.add('hidden');
         paneGoogle.classList.add('hidden');
@@ -6563,6 +6077,12 @@ class MinhDucAudioEngine {
       const db = getFirestore(app);
       const auth = getAuth(app);
 
+      const matchesRecording = (entry, track) => {
+        const data = entry.data();
+        if (data.youtube_id || data.id || data.db_id || data.audio_url) return this.trackKey(data) === this.trackKey(track);
+        const yt = this.videoId(track);
+        return yt ? entry.id === yt || entry.id === 'yt_' + yt : entry.id === String(track.db_id || track.id);
+      };
       window.__firebaseService = {
         app,
         db,
@@ -6590,42 +6110,8 @@ class MinhDucAudioEngine {
           try {
             if (!uid || !track) return false;
             const cleanUid = String(uid).replace(/[\/\.]/g, '_');
-            const ytId = (track.youtube_id || (typeof track.id === 'string' && track.id.startsWith('yt_') ? track.id.substring(3) : '')).trim().toLowerCase();
-            const rawTitle = (track.title || '').trim().toLowerCase();
-            const trkId = String(track.id || track.db_id || '').trim().toLowerCase();
-
-            const uidsToClear = [cleanUid];
-            if (cleanUid.includes('hirasakai0725')) {
-              uidsToClear.push('goog_115424860304779353235', '6400');
-            }
-
-            for (const targetUid of uidsToClear) {
-              try {
-                const snap = await getDocs(collection(db, `users/${targetUid}/favorites`));
-                const deletes = [];
-                snap.docs.forEach(d => {
-                  const data = d.data();
-                  const docIdLower = d.id.toLowerCase();
-                  const docYtId = String(data.youtube_id || '').trim().toLowerCase();
-                  const docTitle = String(data.title || '').trim().toLowerCase();
-                  const docTrkId = String(data.id || data.db_id || '').trim().toLowerCase();
-
-                  const cleanYt = ytId ? ytId.replace(/[^a-z0-9]/g, '') : '';
-                  const cleanDocYt = docYtId ? docYtId.replace(/[^a-z0-9]/g, '') : '';
-                  const cleanDocId = docIdLower ? docIdLower.replace(/[^a-z0-9]/g, '') : '';
-
-                  const matches = 
-                    (ytId && (docYtId === ytId || docIdLower === ytId || docIdLower === 'yt_' + ytId || (cleanYt && (cleanDocYt === cleanYt || cleanDocId === cleanYt || cleanDocId === 'yt' + cleanYt)))) ||
-                    (rawTitle && (docTitle === rawTitle || (rawTitle.length > 5 && docTitle.includes(rawTitle)) || (docTitle.length > 5 && rawTitle.includes(docTitle)))) ||
-                    (trkId && (docTrkId === trkId || docIdLower === trkId));
-
-                  if (matches) {
-                    deletes.push(deleteDoc(d.ref));
-                  }
-                });
-                await Promise.all(deletes);
-              } catch (_) {}
-            }
+            const snap = await getDocs(collection(db, 'users/' + cleanUid + '/favorites'));
+            await Promise.all(snap.docs.filter(d => matchesRecording(d, track)).map(d => deleteDoc(d.ref)));
             return { success: true, isFavorite: false };
           } catch (e) {
             console.warn('[Firebase] removeFavorite error:', e);
@@ -6636,21 +6122,8 @@ class MinhDucAudioEngine {
           try {
             if (!uid || !track) return false;
             const cleanUid = String(uid).replace(/[\/\.]/g, '_');
-            const ytId = (track.youtube_id || (typeof track.id === 'string' && track.id.startsWith('yt_') ? track.id.substring(3) : '')).trim().toLowerCase();
-            const rawTitle = (track.title || '').trim().toLowerCase();
-
-            const snap = await getDocs(collection(db, `users/${cleanUid}/favorites`));
-            let alreadyFavorited = false;
-            snap.docs.forEach(d => {
-              const data = d.data();
-              const docYtId = String(data.youtube_id || '').trim().toLowerCase();
-              const docTitle = String(data.title || '').trim().toLowerCase();
-              const docIdLower = d.id.toLowerCase();
-              if ((ytId && (docYtId === ytId || docIdLower === ytId)) || (rawTitle && docTitle === rawTitle)) {
-                alreadyFavorited = true;
-              }
-            });
-
+            const snap = await getDocs(collection(db, 'users/' + cleanUid + '/favorites'));
+            const alreadyFavorited = snap.docs.some(d => matchesRecording(d, track));
             if (alreadyFavorited) {
               await this.removeFavorite(uid, track);
               return { isFavorite: false };
@@ -6662,11 +6135,13 @@ class MinhDucAudioEngine {
                 id: track.id || track.db_id || ('yt_' + (track.youtube_id || '')),
                 db_id: track.db_id || track.id || null,
                 youtube_id: track.youtube_id || '',
+                source_type: track.source_type || (track.audio_url ? 'stream' : track.youtube_id ? 'youtube' : 'database'),
+                audio_url: track.audio_url || '',
                 title: track.title || 'Unknown Title',
                 artist: track.artist || 'Unknown Artist',
                 cover_url: track.cover_url || track.cover || '',
-                duration: track.duration || 210,
-                format: track.format || 'YT AUDIO 320k',
+                duration: track.duration || 0,
+                format: track.format || (track.youtube_id ? 'YouTube' : 'Audio'),
                 addedAt: serverTimestamp()
               };
               await setDoc(favRef, payload);
@@ -6687,11 +6162,13 @@ class MinhDucAudioEngine {
               id: track.id || track.db_id || ('yt_' + track.youtube_id),
               db_id: track.db_id || track.id || null,
               youtube_id: track.youtube_id || '',
+              source_type: track.source_type || (track.audio_url ? 'stream' : track.youtube_id ? 'youtube' : 'database'),
+              audio_url: track.audio_url || '',
               title: track.title || 'Unknown Title',
               artist: track.artist || 'Unknown Artist',
               cover_url: track.cover_url || track.cover || '',
-              duration: track.duration || 210,
-              format: track.format || 'YT AUDIO 320k',
+              duration: track.duration || 0,
+              format: track.format || (track.youtube_id ? 'YouTube' : 'Audio'),
               addedAt: serverTimestamp()
             };
             await setDoc(favRef, payload, { merge: true });
@@ -6716,11 +6193,13 @@ class MinhDucAudioEngine {
                 id: track.id || track.db_id || ('yt_' + ytId),
                 db_id: track.db_id || track.id || null,
                 youtube_id: ytId,
+                source_type: track.source_type || (track.audio_url ? 'stream' : track.youtube_id ? 'youtube' : 'database'),
+                audio_url: track.audio_url || '',
                 title: track.title || 'Unknown Title',
                 artist: track.artist || 'Unknown Artist',
                 cover_url: track.cover_url || track.cover || '',
-                duration: track.duration || 210,
-                format: track.format || 'YT 320k'
+                duration: track.duration || 0,
+                format: track.format || (track.youtube_id ? 'YouTube' : 'Audio')
               },
               durationPlayed,
               playedAt: serverTimestamp()
@@ -6964,11 +6443,14 @@ class MinhDucAudioEngine {
       return {
         id: tr.id || ('yt_' + tr.youtube_id),
         youtube_id: tr.youtube_id,
+        source_type: tr.source_type,
+        audio_url: tr.audio_url,
+        db_id: tr.db_id,
         title: tr.title,
         artist: tr.artist || 'Nghệ sĩ',
         cover_url: tr.cover_url || (tr.youtube_id ? `https://i.ytimg.com/vi/${tr.youtube_id}/hqdefault.jpg` : ''),
-        duration: tr.duration || 210,
-        format: tr.format || 'YT 320k',
+        duration: tr.duration || 0,
+        format: tr.format || (tr.youtube_id ? 'YouTube' : 'Audio'),
         playedAt: h.playedAt?.toMillis ? h.playedAt.toMillis() : (h.playedAt || Date.now())
       };
     }).filter(h => h && h.title && h.title !== 'Bài hát' && (h.youtube_id || (h.id && h.id !== 'yt_')));
@@ -7011,11 +6493,11 @@ class MinhDucAudioEngine {
         // Bổ sung các bài hát đã thích ở chế độ khách (nếu có)
         try {
           const guestFavs = JSON.parse(localStorage.getItem('minhduc_favs_guest') || '[]');
-          const currentKeys = new Set(localFavs.map(f => f.youtube_id || f.title));
+          const currentKeys = new Set(localFavs.map(f => this.trackKey(f)));
           guestFavs.forEach(gf => {
-            if (gf && gf.title && gf.title !== 'Bài hát' && !currentKeys.has(gf.youtube_id || gf.title)) {
+            if (gf && gf.title && gf.title !== 'Bài hát' && !currentKeys.has(this.trackKey(gf))) {
               localFavs.push(gf);
-              currentKeys.add(gf.youtube_id || gf.title);
+              currentKeys.add(this.trackKey(gf));
             }
           });
         } catch(e) {}
@@ -7064,11 +6546,14 @@ class MinhDucAudioEngine {
             return {
               id: tr.id || ('yt_' + tr.youtube_id),
               youtube_id: tr.youtube_id,
+              source_type: tr.source_type,
+              audio_url: tr.audio_url,
+              db_id: tr.db_id,
               title: tr.title,
               artist: tr.artist || 'Nghệ sĩ',
               cover_url: tr.cover_url || ('https://i.ytimg.com/vi/' + tr.youtube_id + '/hqdefault.jpg'),
-              duration: tr.duration || 210,
-              format: tr.format || 'YT 320k',
+              duration: tr.duration || 0,
+              format: tr.format || (tr.youtube_id ? 'YouTube' : 'Audio'),
               playedAt: fh.playedAt?.toMillis ? fh.playedAt.toMillis() : (fh.playedAt || Date.now())
             };
           }).filter(h => h && h.title && h.title !== 'Bài hát' && (h.youtube_id || (h.id && h.id !== 'yt_')));
@@ -7402,6 +6887,14 @@ class MinhDucAudioEngine {
     }
   }
 
+  syncCurrentCard(button) {
+    if (this.displayedTrackId != null && button.dataset.trackId === String(this.displayedTrackId)) {
+      button.setAttribute('aria-current', 'true');
+    } else {
+      button.removeAttribute('aria-current');
+    }
+  }
+
   createYtMusicCard(track, libraryActions = false) {
     const card = document.createElement('article');
     card.className = 'music-card-item';
@@ -7420,6 +6913,7 @@ class MinhDucAudioEngine {
         <span class="track-art">
           <img alt="" loading="lazy">
           ${time ? `<span class="track-duration">${time}</span>` : ''}
+          <span class="track-meter" aria-hidden="true"><i></i><i></i><i></i></span>
           <svg class="track-play-icon" width="36" height="36" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>
         </span>
         <span class="track-name"></span>
@@ -7431,19 +6925,12 @@ class MinhDucAudioEngine {
         </svg>
       </button>`;
 
-    const image = card.querySelector('img');
-    image.onerror = () => {
-      if (thumb && image.src !== thumb) {
-        image.src = thumb;
-      } else {
-        image.onerror = null;
-        image.src = 'assets/images/record.svg';
-      }
-    };
-    image.src = cover;
+    this.setAlbumCover(card.querySelector('img'), { cover }, thumb);
     card.querySelector('.track-name').textContent = title;
     card.querySelector('.track-artist').textContent = artist;
     const play = card.querySelector('.track-play');
+    play.dataset.trackId = this.trackKey(track);
+    this.syncCurrentCard(play);
     play.title = `${title} · ${artist}`;
     play.setAttribute('aria-label', `Phát ${title}, ${artist}`);
     const item = { ...track, title, artist, youtube_id: ytId, cover, cover_url: cover };
@@ -7496,7 +6983,73 @@ class MinhDucAudioEngine {
     next.addEventListener('click', () => strip.scrollBy(strip.clientWidth * 0.8, 0));
   }
 
+  renderHomeAlbums() {
+    const target = document.getElementById('home-album-grid');
+    if (!target) return;
+    const featured = new Set(this.featuredAlbums.map(album => album.query));
+    const albums = this.albumCatalog.filter(album => !featured.has(album.query)).slice(0, 4);
+    target.replaceChildren(...albums.map(album => this.createAlbumCard(album)));
+    target.closest('section').hidden = !albums.length;
+  }
+
+  renderHomeShelves(data, lead) {
+    // The feed may reuse the same video in several categories. Give it one place.
+    const ids = new Set();
+    const names = new Set();
+    const pick = (source, count) => {
+      const selected = [];
+      for (const song of source || []) {
+        if (!song?.title || !(song.id || song.youtube_id)) continue;
+        if ((song.cover_url || song.cover || '').includes('aida-public/')) continue;
+        const id = String(song.youtube_id || song.id).replace(/^yt_/, '');
+        const name = [song.title, song.artist].join(' ').trim().toLowerCase();
+        if (ids.has(id) || names.has(name)) continue;
+        selected.push(song);
+        ids.add(id);
+        names.add(name);
+        if (selected.length === count) break;
+      }
+      return selected;
+    };
+    const leadTracks = pick(lead, 8);
+    const trending = pick(data.trending, 8);
+    const similar = pick(data.similar_to?.tracks, 4);
+    const quick = pick([...(data.quick_picks || []), ...(data.tracks || [])], 8);
+    const render = (id, tracks, compact) => {
+      const grid = document.getElementById(id);
+      grid.closest('section').hidden = !tracks.length;
+      grid.replaceChildren(...tracks.map((track, index) => compact
+        ? this.createSongRow(track, () => this.startCollection(tracks, index))
+        : this.createYtMusicCard(track)));
+    };
+    render('home-quick-grid', quick, true);
+    render('home-trending-grid', trending, true);
+    render('home-artist-grid', similar, false);
+    const artist = data.similar_to?.artist || '';
+    document.getElementById('home-artist-title').textContent = artist ? `Gợi ý từ ${artist}` : 'Khám phá thêm';
+    document.getElementById('home-artist-more').onclick = () => this.openSearch(artist);
+    document.getElementById('home-quick-play').onclick = () => this.startCollection(quick);
+    return leadTracks;
+  }
+
+  // Some deployments only send the first shelf. Fill the rest from their
+  // existing metadata endpoints without holding up the first screen.
+  async completeHomeShelves(data, lead, request) {
+    const load = async (action, category) => {
+      const params = new URLSearchParams({ action, category, limit: 12 });
+      try {
+        const res = await fetch(`api/endpoints/tracks.php?${params}`, { signal: request.signal });
+        const response = res.ok && await res.json();
+        return response?.success ? response.tracks : [];
+      } catch { return []; }
+    };
+    const [quick_picks, trending] = await Promise.all([load('search', 'chill'), load('explore', 'vpop')]);
+    if (this.feedRequest === request) this.renderHomeShelves({ ...data, quick_picks, trending }, lead);
+  }
+
   bindHomeMoodChips() {
+    document.getElementById('home-album-more').onclick = () => this.switchView('albums');
+    document.getElementById('home-trending-more').onclick = () => this.switchView('explore');
     const strip = document.getElementById('home-mood-chips');
     this.bindFilterScroll(strip);
     strip.addEventListener('click', event => {
@@ -7573,12 +7126,26 @@ class MinhDucAudioEngine {
           return {
             ...t, id: t.id || 'yt_' + t.youtube_id, db_id: t.db_id || t.id,
             album: t.album || 'YouTube Music', cover, cover_url: cover,
-            source_type: t.source_type || 'youtube'
+            source_type: t.source_type || (t.audio_url ? 'stream' : t.youtube_id ? 'youtube' : 'database')
           };
         });
-        if (this.currentTrack) this.updateUI();
+        if (this.currentTrack) {
+          const key = this.trackKey(this.currentTrack);
+          let index = this.tracks.findIndex(t => this.trackKey(t) === key);
+          if (index < 0) index = this.tracks.length;
+          this.tracks[index] = this.currentTrack;
+          this.currentTrackIndex = index;
+          this.updateUI();
+        }
       }
-      grid.replaceChildren(...shelf.slice(0, 8).map(track => this.createYtMusicCard(track)));
+      const lead = this.renderHomeShelves(data, shelf);
+      if (!lead.length) showStatus('Chưa có bài hát phù hợp', true);
+      else grid.replaceChildren(...lead.map(track => this.createYtMusicCard(track)));
+      if (!data.trending && !data.quick_picks) {
+        grid.setAttribute('aria-busy', 'false');
+        await this.completeHomeShelves(data, shelf, request);
+        if (this.feedRequest !== request) return;
+      }
       const profile = this.getYouTubeTasteProfile();
       if (moodCategory === 'all' && profile?.source === 'youtube_oauth' && profile.liked_music_count > 0) {
         title.textContent = 'Theo gu nhạc YouTube của bạn';
@@ -7615,22 +7182,34 @@ class MinhDucAudioEngine {
     this.featuredRequest++;
     const title = this.featuredAlbums[this.featuredAlbumIndex]?.title;
     this.featuredAlbums = usable;
+    this.renderHomeAlbums();
     this.renderFeaturedAlbum(Math.max(0, usable.findIndex(album => album.title === title)));
   }
 
   renderFeaturedAlbum(index) {
     const count = this.featuredAlbums.length;
+    const direction = Math.sign(index - this.featuredAlbumIndex);
     this.featuredAlbumIndex = (index + count) % count;
     const album = this.featuredAlbums[this.featuredAlbumIndex];
     const title = document.getElementById('hero-track-title');
     const artist = document.getElementById('hero-track-artist');
     const cover = document.getElementById('hero-track-cover');
+    const changed = title.textContent !== album.title;
     title.textContent = title.title = album.title;
     artist.textContent = artist.title = album.artist || '';
-    cover.src = album.cover || album.cover_url || 'assets/images/record.svg';
+    this.setAlbumCover(cover, album);
     document.getElementById('hero-cover-container').setAttribute('aria-label', `Xem album ${album.title}`);
     document.getElementById('hero-album-indicators').hidden = count < 2;
     document.getElementById('hero-position').textContent = `${this.featuredAlbumIndex + 1} / ${count}`;
+    if (changed && direction && !this.prefersReducedMotion && title.animate) {
+      const easing = getComputedStyle(title).getPropertyValue('--ease').trim() || 'ease-out';
+      for (const element of [cover.parentElement, title, artist]) {
+        element.animate([
+          { opacity: .45, transform: `translateX(${direction * 8}px)` },
+          { opacity: 1, transform: 'none' }
+        ], { duration: 280, easing });
+      }
+    }
     this.updateFeaturedSaveButton();
     this.updateFeaturedPlayButton();
   }
@@ -7665,11 +7244,9 @@ class MinhDucAudioEngine {
     const current = () => this.featuredAlbums[this.featuredAlbumIndex];
     const title = document.getElementById('hero-track-title');
     const cover = document.getElementById('hero-track-cover');
-    cover.onerror = () => {
-      if (cover.getAttribute('src') !== 'assets/images/record.svg') cover.src = 'assets/images/record.svg';
-    };
     // The existing cover and album remain actionable before a feed is available.
     this.setFeaturedAlbums([{
+      id: title.dataset.query,
       title: title.textContent,
       query: title.dataset.query,
       cover: cover.src,
@@ -7975,7 +7552,7 @@ class MinhDucAudioEngine {
 
   parseIso8601Duration(iso = '') {
     const m = String(iso).match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
-    if (!m) return 210;
+    if (!m) return 0;
     return (parseInt(m[1] || '0', 10) * 3600) + (parseInt(m[2] || '0', 10) * 60) + parseInt(m[3] || '0', 10);
   }
 
@@ -7987,7 +7564,7 @@ class MinhDucAudioEngine {
       .trim();
   }
 
-  isStrictMusicItem(title = '', channel = '', durationSec = 210) {
+  isStrictMusicItem(title = '', channel = '', durationSec = 0) {
     if (durationSec < 45 || durationSec > 720) return false;
     const text = `${title} ${channel}`.toLowerCase();
     const blocked = [

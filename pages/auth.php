@@ -15,12 +15,15 @@
     try {
       const theme = new URLSearchParams(location.search).get('theme') || localStorage.getItem('minhduc_theme');
       if (theme === 'light') document.documentElement.className = 'light';
+      if (JSON.parse(localStorage.getItem('minhduc_settings'))?.reduceMotion) {
+        document.documentElement.classList.add('reduce-motion');
+      }
     } catch {}
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/player.css?v=5.7.0">
+  <link rel="stylesheet" href="assets/css/player.css?v=5.10.0">
   <script defer src="assets/js/auth-tabs.js"></script>
 </head>
 <body class="standalone-auth">

@@ -65,7 +65,7 @@ if ($action === 'favorites_list') {
     $offset = max(0, intval($_GET['offset'] ?? 0));
     if ($pdo) {
         if ($limit > 0) {
-            $stmt = $pdo->prepare("SELECT t.*, f.created_at as favorited_at, UNIX_TIMESTAMP(f.created_at) * 1000 as favoritedAt FROM favorites f JOIN tracks t ON f.track_id = t.id WHERE f.user_id = ? ORDER BY f.created_at DESC LIMIT ? OFFSET ?");
+            $stmt = $pdo->prepare("SELECT t.id, t.uuid, t.title, t.artist, t.album, t.genre, t.duration, t.format, t.cover_url, t.audio_url, t.source_type, t.youtube_id, f.created_at as favorited_at, UNIX_TIMESTAMP(f.created_at) * 1000 as favoritedAt FROM favorites f JOIN tracks t ON f.track_id = t.id WHERE f.user_id = ? ORDER BY f.created_at DESC LIMIT ? OFFSET ?");
             $stmt->bindValue(1, $userId, PDO::PARAM_INT);
             $stmt->bindValue(2, $limit, PDO::PARAM_INT);
             $stmt->bindValue(3, $offset, PDO::PARAM_INT);
@@ -85,7 +85,7 @@ if ($action === 'favorites_list') {
                 'has_more' => ($offset + count($tracks)) < $total
             ]);
         } else {
-            $stmt = $pdo->prepare("SELECT t.*, f.created_at as favorited_at, UNIX_TIMESTAMP(f.created_at) * 1000 as favoritedAt FROM favorites f JOIN tracks t ON f.track_id = t.id WHERE f.user_id = ? ORDER BY f.created_at DESC");
+            $stmt = $pdo->prepare("SELECT t.id, t.uuid, t.title, t.artist, t.album, t.genre, t.duration, t.format, t.cover_url, t.audio_url, t.source_type, t.youtube_id, f.created_at as favorited_at, UNIX_TIMESTAMP(f.created_at) * 1000 as favoritedAt FROM favorites f JOIN tracks t ON f.track_id = t.id WHERE f.user_id = ? ORDER BY f.created_at DESC");
             $stmt->execute([$userId]);
             $tracks = $stmt->fetchAll();
             echo json_encode(['success' => true, 'favorites' => $tracks, 'total' => count($tracks)]);
@@ -102,21 +102,18 @@ if ($action === 'favorite_remove') {
     $ytId = trim($_REQUEST['youtube_id'] ?? '');
 
     if (!$userId) {
-        $userId = 7; // Fallback to current primary user
+        echo json_encode(['success' => false, 'auth_required' => true]);
+        exit;
     }
 
-    if ($trackId <= 0 && !empty($ytId) && $pdo) {
-        $chk = $pdo->prepare("SELECT id FROM tracks WHERE youtube_id = ?");
-        $chk->execute([$ytId]);
-        $existingId = $chk->fetchColumn();
-        if ($existingId) {
-            $trackId = (int)$existingId;
+    if ($pdo && ($trackId > 0 || $ytId !== '')) {
+        if ($ytId !== '') {
+            $del = $pdo->prepare("DELETE FROM favorites WHERE user_id = ? AND track_id IN (SELECT id FROM tracks WHERE source_type = 'youtube' AND youtube_id = BINARY ?)");
+            $del->execute([$userId, $ytId]);
+        } else {
+            $del = $pdo->prepare("DELETE FROM favorites WHERE user_id = ? AND track_id = ?");
+            $del->execute([$userId, $trackId]);
         }
-    }
-
-    if ($pdo && ($trackId > 0 || !empty($ytId))) {
-        $del = $pdo->prepare("DELETE FROM favorites WHERE user_id = ? AND (track_id = ? OR track_id IN (SELECT id FROM tracks WHERE youtube_id = ?))");
-        $del->execute([$userId, $trackId, $ytId]);
         echo json_encode([
             'success' => true,
             'is_favorite' => false,
@@ -141,27 +138,27 @@ if ($action === 'favorite_toggle') {
     $title = trim($_POST['title'] ?? $_GET['title'] ?? '');
     $artist = trim($_POST['artist'] ?? $_GET['artist'] ?? '');
     $cover = trim($_POST['cover_url'] ?? $_GET['cover_url'] ?? '');
-    $duration = intval($_POST['duration'] ?? $_GET['duration'] ?? 210);
+    $duration = intval($_POST['duration'] ?? $_GET['duration'] ?? 0);
 
     if (empty($ytId) && is_string($rawId) && strpos($rawId, 'yt_') === 0) {
         $ytId = substr($rawId, 3);
     }
 
     if ($pdo) {
-        // If trackId not found but YouTube ID is present, find or create track record
-        if ($trackId <= 0 && !empty($ytId)) {
-            $chk = $pdo->prepare("SELECT id FROM tracks WHERE youtube_id = ?");
+        // A numeric id cached before a source change can point at another recording.
+        if ($ytId !== '') {
+            $chk = $pdo->prepare("SELECT id FROM tracks WHERE source_type = 'youtube' AND youtube_id = BINARY ? ORDER BY id LIMIT 1");
             $chk->execute([$ytId]);
             $existingId = $chk->fetchColumn();
             if ($existingId) {
                 $trackId = (int)$existingId;
             } else {
-                $ins = $pdo->prepare("INSERT INTO tracks (title, artist, album, duration, format, cover_url, source_type, youtube_id, views_count, is_featured) 
-                    VALUES (?, ?, 'YouTube Music', ?, 'YT AUDIO 320k', ?, 'youtube', ?, 1500, 0)");
+                $ins = $pdo->prepare("INSERT INTO tracks (uuid, title, artist, album, duration, format, cover_url, source_type, youtube_id, views_count, is_featured)
+                    VALUES (UUID(), ?, ?, 'YouTube Music', ?, 'YouTube', ?, 'youtube', ?, 0, 0)");
                 $ins->execute([
                     $title ?: 'YouTube Music Track',
                     $artist ?: 'YouTube Music',
-                    $duration ?: 210,
+                    max(0, $duration),
                     $cover ?: "https://i.ytimg.com/vi/{$ytId}/hqdefault.jpg",
                     $ytId
                 ]);
@@ -468,7 +465,7 @@ if ($action === 'playlist_delete') {
 if ($action === 'playlist_tracks') {
     $plId = intval($_GET['id'] ?? $_POST['id'] ?? 0);
     if ($pdo && $plId > 0) {
-        $stmt = $pdo->prepare("SELECT t.* FROM playlist_tracks pt JOIN tracks t ON pt.track_id = t.id WHERE pt.playlist_id = ? ORDER BY pt.added_at ASC");
+        $stmt = $pdo->prepare("SELECT t.id, t.uuid, t.title, t.artist, t.album, t.genre, t.duration, t.format, t.cover_url, t.audio_url, t.source_type, t.youtube_id FROM playlist_tracks pt JOIN tracks t ON pt.track_id = t.id WHERE pt.playlist_id = ? ORDER BY pt.added_at ASC");
         $stmt->execute([$plId]);
         $tracks = $stmt->fetchAll();
         echo json_encode(['success' => true, 'tracks' => $tracks]);

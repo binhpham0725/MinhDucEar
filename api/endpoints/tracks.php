@@ -6,6 +6,8 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+// Do not block song or lyrics requests while searching the catalog.
+session_write_close();
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
@@ -16,6 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../external/youtube_music.php';
+require_once __DIR__ . '/../external/album_catalog.php';
 
 $rawJsonInput = json_decode(file_get_contents('php://input'), true);
 if (is_array($rawJsonInput)) {
@@ -27,7 +30,7 @@ $db = Database::getInstance();
 $pdo = $db->getConnection();
 $userId = $_SESSION['user']['id'] ?? null;
 $rawUserInput = trim($_REQUEST['user_id'] ?? $_REQUEST['owner_uid'] ?? $_REQUEST['uid'] ?? '');
-if (!$userId && !empty($rawUserInput)) {
+if (!$userId && !empty($rawUserInput) && strtolower($rawUserInput) !== 'guest') {
     if (is_numeric($rawUserInput)) {
         $userId = (int)$rawUserInput;
     } else if (strpos($rawUserInput, 'user_') === 0 && is_numeric(substr($rawUserInput, 5))) {
@@ -46,26 +49,24 @@ if (!$userId && !empty($rawUserInput)) {
  * Helper to cache YouTube track into MySQL database
  */
 function cacheYouTubeTrack($pdo, $t) {
-    if (!$pdo || empty($t['youtube_id'])) return null;
+    if (!$pdo || !preg_match('/^[A-Za-z0-9_-]{11}$/D', $t['youtube_id'] ?? '')) return null;
     try {
-        $chk = $pdo->prepare("SELECT id FROM tracks WHERE youtube_id = ?");
+        $chk = $pdo->prepare("SELECT id FROM tracks WHERE source_type = 'youtube' AND youtube_id = BINARY ? ORDER BY id LIMIT 1");
         $chk->execute([$t['youtube_id']]);
         $existingId = $chk->fetchColumn();
         if ($existingId) {
             return (int)$existingId;
         }
 
-        $ins = $pdo->prepare("INSERT INTO tracks (title, artist, album, duration, format, cover_url, source_type, youtube_id, views_count, is_featured) 
-            VALUES (?, ?, ?, ?, ?, ?, 'youtube', ?, ?, 0)");
+        $ins = $pdo->prepare("INSERT INTO tracks (uuid, title, artist, album, duration, format, cover_url, source_type, youtube_id)
+            VALUES (UUID(), ?, ?, ?, ?, 'YouTube Music', ?, 'youtube', ?)");
         $ins->execute([
             $t['title'] ?? 'YouTube Track',
             $t['artist'] ?? 'YouTube Music',
             $t['album'] ?? 'YouTube Music',
-            $t['duration'] ?? 210,
-            $t['format'] ?? 'YT AUDIO 320k',
+            max(0, (int)($t['duration'] ?? 0)),
             $t['cover_url'] ?? '',
-            $t['youtube_id'],
-            rand(2000, 75000)
+            $t['youtube_id']
         ]);
         return (int)$pdo->lastInsertId();
     } catch (Exception $e) {
@@ -73,167 +74,27 @@ function cacheYouTubeTrack($pdo, $t) {
     }
 }
 
-/**
- * Helper to fetch 3 featured albums (YouTube Trending for Guest, or Google Personalized if Logged in)
- */
-function getFeaturedAlbums($pdo, $userId = null) {
-    if (!$userId && !empty($_SESSION['user']['id'])) {
-        $userId = $_SESSION['user']['id'];
-    }
-    $isLoggedIn = !empty($userId) || !empty($_SESSION['user']);
-
-    if (!$isLoggedIn) {
-        // TOP 3 TRENDING ALBUMS FROM YOUTUBE MUSIC (GUEST)
-        return [
-            'is_personalized' => false,
-            'user' => null,
-            'albums' => [
-                [
-                    'id' => 'yt_trend_alb_1',
-                    'title' => 'Vũ Trụ Cò Bay (Deluxe Edition)',
-                    'artist' => 'Phương Mỹ Chi · DTAP · Resonance Records',
-                    'year' => '2025',
-                    'tracks_count' => '10 TRACKS',
-                    'badge' => 'FLAC 192kHz 24-bit',
-                    'cover_badge' => 'TOP 1 TRENDING',
-                    'tag' => 'FOLK ELECTRONIC',
-                    'rank' => 'TOP 1 TRENDING',
-                    'cover' => 'https://i.ytimg.com/vi/OUSf0CGTaQE/hqdefault.jpg',
-                    'query' => 'Vu Tru Co Bay Phuong My Chi',
-                    'description' => 'Album hiện tượng âm nhạc dân gian đương đại kết hợp electronic bass cực đại, càn quét các bảng xếp hạng YouTube Music.'
-                ],
-                [
-                    'id' => 'yt_trend_alb_2',
-                    'title' => 'Bảo Tàng Của Nuối Tiếc',
-                    'artist' => 'Vũ. · Warner Music Vietnam',
-                    'year' => '2025',
-                    'tracks_count' => '10 TRACKS',
-                    'badge' => 'DSD 2.8MHz 1-bit',
-                    'cover_badge' => 'TOP 2 TRENDING',
-                    'tag' => 'INDIE BALLAD',
-                    'rank' => 'TOP 2 TRENDING',
-                    'cover' => 'https://i.ytimg.com/vi/4Q2LT8X2cM8/hqdefault.jpg',
-                    'query' => 'Bao Tang Cua Nuoi Tiec Vu',
-                    'description' => 'Tuyển tập Indie Ballad tự sự sâu lắng của Hoàng tử Indie Vũ, đạt hàng chục triệu lượt nghe và dẫn đầu xu hướng thịnh hành.'
-                ],
-                [
-                    'id' => 'yt_trend_alb_3',
-                    'title' => 'LoiChoi: The New Era',
-                    'artist' => 'Wren Evans · itsnk',
-                    'year' => '2026',
-                    'tracks_count' => '11 TRACKS',
-                    'badge' => 'HI-RES MASTER 24-bit',
-                    'cover_badge' => 'TOP 3 TRENDING',
-                    'tag' => 'RETRO POP',
-                    'rank' => 'TOP 3 TRENDING',
-                    'cover' => 'https://i.ytimg.com/vi/cjfGeqFsJbQ/hqdefault.jpg',
-                    'query' => 'LoiChoi Wren Evans',
-                    'description' => 'Album phá cách định hình âm thanh thế hệ mới với các bản hit Tò Te Tí, Cầu Vĩnh Tuy, Bé Ơi Từ Từ.'
-                ]
-            ]
-        ];
-    } else {
-        // PERSONALIZED ALBUMS FOR LOGGED IN GOOGLE ACCOUNT (YOUTUBE MUSIC MIX STYLES)
-        $user = $_SESSION['user'] ?? [];
-        if ($userId && $pdo && (empty($user['display_name']) || empty($user['music_taste']))) {
-            try {
-                $stmtU = $pdo->prepare("SELECT id, display_name, username, email, avatar_url, google_picture, music_taste FROM users WHERE id = ?");
-                $stmtU->execute([$userId]);
-                $dbU = $stmtU->fetch(PDO::FETCH_ASSOC);
-                if ($dbU) {
-                    $user = array_merge($user, $dbU);
-                }
-            } catch (Exception $e) {}
+/** Keep the home page usable without another request to the catalog. */
+function getFeaturedAlbums(array $artists = []) {
+    $selection = AlbumCatalog::selection();
+    $preferred = [];
+    foreach ($artists as $artist) {
+        foreach ($selection as $album) {
+            if (mb_strtolower($artist) === mb_strtolower($album['artist'])) {
+                $preferred[$album['id']] = $album;
+            }
         }
-
-        $displayName = !empty($user['display_name']) ? $user['display_name'] : (!empty($user['username']) ? $user['username'] : 'Google User');
-        $userAvatar = !empty($user['google_picture']) ? $user['google_picture'] : (!empty($user['avatar_url']) ? $user['avatar_url'] : 'https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ');
-
-        $userTaste = !empty($user['music_taste']) ? $user['music_taste'] : 'lofi, synthwave, chill';
-        if ($userId && $pdo && empty($user['music_taste'])) {
-            $stmtT = $pdo->prepare("SELECT music_taste FROM users WHERE id = ?");
-            $stmtT->execute([$userId]);
-            $tVal = $stmtT->fetchColumn();
-            if (!empty($tVal)) $userTaste = $tVal;
-        }
-
-        return [
-            'is_google_user' => true,
-            'is_personalized' => true,
-            'user' => [
-                'id' => $user['id'] ?? 1,
-                'display_name' => $displayName,
-                'email' => $user['email'] ?? '',
-                'avatar_url' => $userAvatar,
-                'music_taste' => $userTaste
-            ],
-            'albums' => [
-                [
-                    'id' => 'goog_mix_1',
-                    'title' => 'My Supermix · ' . $displayName,
-                    'artist' => 'YouTube Music Personalized · ' . $displayName,
-                    'year' => '2026',
-                    'tracks_count' => '14 TRACKS',
-                    'badge' => 'YOUTUBE SUPERMIX',
-                    'cover_badge' => 'MY SUPERMIX',
-                    'tag' => 'DÀNH CHO BẠN',
-                    'rank' => 'BẢN PHỐI SIÊU KẾT HỢP',
-                    'cover' => $userAvatar,
-                    'query' => $userTaste . ' best songs official audio',
-                    'description' => 'Bản kết hợp siêu phối cá nhân hóa theo gu nghe nhạc (' . htmlspecialchars($userTaste) . ') của bạn.'
-                ],
-                [
-                    'id' => 'goog_mix_2',
-                    'title' => 'Chill & Relax: Thư Giãn Chiều Mưa',
-                    'artist' => 'YouTube Music Chill Curators',
-                    'year' => '2026',
-                    'tracks_count' => '12 TRACKS',
-                    'badge' => 'CHILL & RELAX',
-                    'cover_badge' => 'CHILL MIX',
-                    'tag' => 'THƯ THÁI TÂM HỒN',
-                    'rank' => 'BẢN PHỐI THƯ GIÃN',
-                    'cover' => 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=600&auto=format&fit=crop&q=80',
-                    'query' => $userTaste . ' chill relax study beats',
-                    'description' => 'Giai điệu thư giãn êm ái giúp xua tan căng thẳng sau một ngày dài.'
-                ],
-                [
-                    'id' => 'goog_mix_3',
-                    'title' => 'Energy & Workout: Bùng Nổ Năng Lượng',
-                    'artist' => 'YouTube Music Workout Curators',
-                    'year' => '2026',
-                    'tracks_count' => '14 TRACKS',
-                    'badge' => 'ENERGY & WORKOUT',
-                    'cover_badge' => 'WORKOUT MIX',
-                    'tag' => 'TIẾP THÊM NĂNG LƯỢNG',
-                    'rank' => 'BẢN PHỐI NĂNG LƯỢNG',
-                    'cover' => 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80',
-                    'query' => $userTaste . ' energy beat workout boost',
-                    'description' => 'Những bản phối năng lượng nhất tiếp lửa cho các hoạt động thể thao và làm việc hết mình.'
-                ]
-            ]
-        ];
     }
+    $user = $_SESSION['user'] ?? null;
+    return [
+        'is_personalized' => !empty($preferred),
+        'user' => $user ? array_intersect_key($user, array_flip(['id', 'display_name', 'email', 'avatar_url', 'music_taste'])) : null,
+        'albums' => array_slice(array_values($preferred + array_column($selection, null, 'id')), 0, 3)
+    ];
 }
-// -------------------------------------------------------------
+
 // History List & Clear Endpoints (Per User Account)
-// -------------------------------------------------------------
-// History List & Clear Endpoints (Per User Account)
-// -------------------------------------------------------------
 if ($action === 'history_list') {
-    if (!$userId && !empty($rawUserInput) && $pdo) {
-        if (is_numeric($rawUserInput)) {
-            $userId = (int)$rawUserInput;
-        } else if (strpos($rawUserInput, 'user_') === 0 && is_numeric(substr($rawUserInput, 5))) {
-            $userId = (int)substr($rawUserInput, 5);
-        } else {
-            $cleanRaw = strtolower($rawUserInput);
-            $cleanEmailDot = str_replace('_', '.', $cleanRaw);
-            $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? OR email = ? OR username = ? OR firebase_uid = ? OR google_id = ? OR uuid = ? OR REPLACE(REPLACE(LOWER(email), '@', '_'), '.', '_') = ? LIMIT 1");
-            $stmt->execute([$rawUserInput, $cleanEmailDot, $rawUserInput, $rawUserInput, $rawUserInput, $rawUserInput, $cleanRaw]);
-            $found = $stmt->fetchColumn();
-            if ($found) $userId = (int)$found;
-        }
-    }
     if (!$userId || !$pdo) {
         echo json_encode(['success' => true, 'history' => []]);
         exit;
@@ -241,7 +102,7 @@ if ($action === 'history_list') {
     $limit = min(60, max(1, intval($_GET['limit'] ?? 30)));
     $stmt = $pdo->prepare("
         SELECT h.id as history_id, h.duration_played, h.played_at, 
-               t.id, t.title, t.artist, t.album, t.cover_url, t.duration, t.format, t.youtube_id,
+               t.id, t.title, t.artist, t.album, t.cover_url, t.duration, t.format, t.youtube_id, t.source_type, t.audio_url,
                UNIX_TIMESTAMP(h.played_at) * 1000 as playedAt
         FROM history h
         JOIN tracks t ON h.track_id = t.id
@@ -258,63 +119,34 @@ if ($action === 'history_list') {
 }
 
 if ($action === 'history_record') {
-    if (!$userId && !empty($rawUserInput) && $pdo) {
-        if (is_numeric($rawUserInput)) {
-            $userId = (int)$rawUserInput;
-        } else if (strpos($rawUserInput, 'user_') === 0 && is_numeric(substr($rawUserInput, 5))) {
-            $userId = (int)substr($rawUserInput, 5);
-        } else {
-            $cleanRaw = strtolower($rawUserInput);
-            $cleanEmailDot = str_replace('_', '.', $cleanRaw);
-            $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? OR email = ? OR username = ? OR firebase_uid = ? OR google_id = ? OR uuid = ? OR REPLACE(REPLACE(LOWER(email), '@', '_'), '.', '_') = ? LIMIT 1");
-            $stmt->execute([$rawUserInput, $cleanEmailDot, $rawUserInput, $rawUserInput, $rawUserInput, $rawUserInput, $cleanRaw]);
-            $found = $stmt->fetchColumn();
-            if ($found) $userId = (int)$found;
-        }
+    if (!$userId || !$pdo) {
+        echo json_encode(['success' => false, 'is_guest' => !$userId]);
+        exit;
     }
 
-    $rawId = $_POST['track_id'] ?? $_GET['track_id'] ?? $_REQUEST['track_id'] ?? '';
-    $trackId = is_numeric($rawId) ? intval($rawId) : 0;
-    $ytId = trim($_POST['youtube_id'] ?? $_GET['youtube_id'] ?? $_REQUEST['youtube_id'] ?? '');
-    $title = trim($_POST['title'] ?? $_GET['title'] ?? $_REQUEST['title'] ?? '');
-    $artist = trim($_POST['artist'] ?? $_GET['artist'] ?? $_REQUEST['artist'] ?? '');
-    $cover = trim($_POST['cover_url'] ?? $_GET['cover_url'] ?? $_REQUEST['cover_url'] ?? '');
-    $duration = intval($_POST['duration'] ?? $_GET['duration'] ?? $_REQUEST['duration'] ?? 210);
+    $rawId = trim((string)($_REQUEST['track_id'] ?? ''));
+    $local = in_array($_REQUEST['source_type'] ?? '', ['database', 'stream', 'firebase'], true);
+    $ytId = $local ? '' : trim($_REQUEST['youtube_id'] ?? '');
+    if (!$local && $ytId === '' && str_starts_with($rawId, 'yt_')) $ytId = substr($rawId, 3);
 
-    if (empty($ytId) && is_string($rawId) && strpos($rawId, 'yt_') === 0) {
-        $ytId = substr($rawId, 3);
+    // A cached numeric id may refer to a previous selection. YouTube ids
+    // are case-sensitive; song titles are not unique recording identifiers.
+    $trackId = 0;
+    if ($ytId !== '') {
+        $trackId = cacheYouTubeTrack($pdo, [
+            'youtube_id' => $ytId,
+            'title' => trim($_REQUEST['title'] ?? '') ?: 'YouTube Track',
+            'artist' => trim($_REQUEST['artist'] ?? '') ?: 'YouTube Music',
+            'cover_url' => trim($_REQUEST['cover_url'] ?? '') ?: "https://i.ytimg.com/vi/{$ytId}/hqdefault.jpg",
+            'duration' => $_REQUEST['duration'] ?? 0
+        ]);
+    } elseif (ctype_digit($rawId) && ($_REQUEST['source_type'] ?? '') !== 'youtube') {
+        $chk = $pdo->prepare("SELECT id FROM tracks WHERE id = ? AND source_type IN ('database', 'stream', 'firebase')");
+        $chk->execute([$rawId]);
+        $trackId = (int)$chk->fetchColumn();
     }
 
-    if ($trackId <= 0 && !empty($ytId) && $pdo) {
-        $chk = $pdo->prepare("SELECT id FROM tracks WHERE youtube_id = ?");
-        $chk->execute([$ytId]);
-        $existingId = $chk->fetchColumn();
-        if ($existingId) {
-            $trackId = (int)$existingId;
-        } else {
-            $ins = $pdo->prepare("INSERT INTO tracks (title, artist, album, duration, format, cover_url, source_type, youtube_id, views_count, is_featured) 
-                VALUES (?, ?, 'YouTube Music', ?, 'YT AUDIO 320k', ?, 'youtube', ?, 1500, 0)");
-            $ins->execute([
-                $title ?: 'YouTube Music Track',
-                $artist ?: 'YouTube Music',
-                $duration ?: 210,
-                $cover ?: "https://i.ytimg.com/vi/{$ytId}/hqdefault.jpg",
-                $ytId
-            ]);
-            $trackId = (int)$pdo->lastInsertId();
-        }
-    }
-
-    if ($trackId <= 0 && !empty($title) && $pdo) {
-        $chkTitle = $pdo->prepare("SELECT id FROM tracks WHERE title = ? AND artist = ? LIMIT 1");
-        $chkTitle->execute([$title, $artist]);
-        $existingTitleId = $chkTitle->fetchColumn();
-        if ($existingTitleId) {
-            $trackId = (int)$existingTitleId;
-        }
-    }
-
-    if ($userId && $trackId > 0 && $pdo) {
+    if ($trackId > 0) {
         // Prevent duplicate spamming when clicking repeatedly within 15 seconds, but update played_at to NOW()
         $chkRecent = $pdo->prepare("SELECT id FROM history WHERE user_id = ? AND track_id = ? AND played_at >= DATE_SUB(NOW(), INTERVAL 15 SECOND) ORDER BY played_at DESC LIMIT 1");
         $chkRecent->execute([$userId, $trackId]);
@@ -332,11 +164,10 @@ if ($action === 'history_record') {
         exit;
     }
 
-    echo json_encode(['success' => true, 'is_guest' => true, 'track_id' => $trackId, 'message' => 'Play recorded']);
+    echo json_encode(['success' => false, 'message' => 'Không xác định được bản thu']);
     exit;
 }
 
-// -------------------------------------------------------------
 // -------------------------------------------------------------
 // Related Tracks / Smart Radio Endpoint (Same Artist & Genre-Matched Peers)
 // -------------------------------------------------------------
@@ -597,86 +428,12 @@ if ($action === 'related_tracks') {
 }
 
 if ($action === 'history_clear') {
-    if (!$userId) {
-        $userId = 7; // Fallback to current active user
-    }
-    if ($pdo) {
-        $pdo->prepare("DELETE FROM history WHERE user_id = ?")->execute([$userId]);
-    }
-    echo json_encode(['success' => true, 'message' => 'Đã xóa lịch sử phát nhạc của tài khoản']);
-    exit;
-}
-
-// -------------------------------------------------------------
-// 0. Resolve Working Alternative Stream for Copyright / Embed Blocked Tracks
-// -------------------------------------------------------------
-if ($action === 'resolve_alternative') {
-    $rawId = $_POST['track_id'] ?? $_GET['track_id'] ?? '';
-    $trackId = is_numeric($rawId) ? intval($rawId) : 0;
-    $excludeYt = trim($_POST['exclude_id'] ?? $_GET['exclude_id'] ?? '');
-    $title = trim($_POST['title'] ?? $_GET['title'] ?? '');
-    $artist = trim($_POST['artist'] ?? $_GET['artist'] ?? '');
-
-    if (empty($excludeYt) && is_string($rawId) && strpos($rawId, 'yt_') === 0) {
-        $excludeYt = substr($rawId, 3);
-    }
-
-    // Try primary search with title and artist, excluding the broken video ID
-    $searchQuery = trim("{$title} {$artist}");
-    $altTracks = [];
-    if (!empty($searchQuery)) {
-        $altTracks = YouTubeMusicService::search($searchQuery, 6, 'all', 0, [$excludeYt]);
-    }
-
-    // Fallback: simplified title query if primary search returned no alternate
-    if (empty($altTracks) && !empty($title)) {
-        $cleanTitle = preg_replace('/[\(\[\{].*?[\)\]\}]|remix|official|audio|mv|video|4k|hd|lyrics/ui', '', $title);
-        $cleanTitle = trim(preg_replace('/\s+/', ' ', $cleanTitle));
-        if (!empty($cleanTitle) && $cleanTitle !== $title) {
-            $altTracks = YouTubeMusicService::search($cleanTitle, 6, 'all', 0, [$excludeYt]);
-        }
-    }
-
-    $foundAlt = null;
-    foreach ($altTracks as $t) {
-        if (!empty($t['youtube_id']) && $t['youtube_id'] !== $excludeYt) {
-            $foundAlt = $t;
-            break;
-        }
-    }
-
-    if ($foundAlt) {
-        // Auto-heal in MySQL database so this track permanently uses the working video ID
-        if ($pdo) {
-            try {
-                if ($trackId > 0) {
-                    $upd = $pdo->prepare("UPDATE tracks SET youtube_id = ?, cover_url = IF(cover_url LIKE '%ytimg%', ?, cover_url) WHERE id = ?");
-                    $upd->execute([$foundAlt['youtube_id'], $foundAlt['cover_url'], $trackId]);
-                } elseif (!empty($excludeYt)) {
-                    $upd = $pdo->prepare("UPDATE tracks SET youtube_id = ?, cover_url = IF(cover_url LIKE '%ytimg%', ?, cover_url) WHERE youtube_id = ?");
-                    $upd->execute([$foundAlt['youtube_id'], $foundAlt['cover_url'], $excludeYt]);
-                }
-            } catch (Exception $e) {}
-        }
-
-        echo json_encode([
-            'success' => true,
-            'resolved' => true,
-            'youtube_id' => $foundAlt['youtube_id'],
-            'title' => $foundAlt['title'] ?? $title,
-            'artist' => $foundAlt['artist'] ?? $artist,
-            'cover_url' => $foundAlt['cover_url'] ?? "https://i.ytimg.com/vi/{$foundAlt['youtube_id']}/hqdefault.jpg",
-            'duration' => $foundAlt['duration'] ?? 210,
-            'message' => 'Đã tự động tìm luồng phát thay thế chuẩn xác từ YouTube Music!'
-        ]);
+    if (!$userId || !$pdo) {
+        echo json_encode(['success' => false, 'is_guest' => !$userId]);
         exit;
     }
-
-    echo json_encode([
-        'success' => false,
-        'resolved' => false,
-        'message' => 'Không tìm thấy video thay thế phù hợp'
-    ]);
+    $pdo->prepare("DELETE FROM history WHERE user_id = ?")->execute([$userId]);
+    echo json_encode(['success' => true, 'message' => 'Đã xóa lịch sử phát nhạc của tài khoản']);
     exit;
 }
 
@@ -684,20 +441,6 @@ if ($action === 'resolve_alternative') {
 // 1. Initial Real Feed & Made For You (YouTube Music Moods & Categories)
 // -------------------------------------------------------------
 if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_you') {
-    if (!$userId && !empty($rawUserInput) && $pdo) {
-        if (is_numeric($rawUserInput)) {
-            $userId = (int)$rawUserInput;
-        } else if (strpos($rawUserInput, 'user_') === 0 && is_numeric(substr($rawUserInput, 5))) {
-            $userId = (int)substr($rawUserInput, 5);
-        } else {
-            $cleanRaw = strtolower($rawUserInput);
-            $cleanEmailDot = str_replace('_', '.', $cleanRaw);
-            $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ? OR email = ? OR username = ? OR firebase_uid = ? OR google_id = ? OR uuid = ? OR REPLACE(REPLACE(LOWER(email), '@', '_'), '.', '_') = ? LIMIT 1");
-            $stmt->execute([$rawUserInput, $cleanEmailDot, $rawUserInput, $rawUserInput, $rawUserInput, $rawUserInput, $cleanRaw]);
-            $found = $stmt->fetchColumn();
-            if ($found) $userId = (int)$found;
-        }
-    }
     $isLoggedIn = !empty($userId) || !empty($_SESSION['user']);
     $category = strtolower(trim($_GET['category'] ?? 'all'));
 
@@ -719,7 +462,7 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
         // 1. History tracks (Nghe lại / Listen Again)
         try {
             $stmtHist = $pdo->prepare("
-                SELECT DISTINCT t.id, t.title, t.artist, t.album, t.cover_url, t.duration, t.format, t.youtube_id,
+                SELECT DISTINCT t.id, t.title, t.artist, t.album, t.cover_url, t.duration, t.format, t.youtube_id, t.source_type, t.audio_url,
                        h.played_at, UNIX_TIMESTAMP(h.played_at) * 1000 as playedAt
                 FROM history h
                 JOIN tracks t ON h.track_id = t.id
@@ -763,7 +506,7 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
         // 3. User favorites
         try {
             $stmtFav = $pdo->prepare("
-                SELECT t.id, t.title, t.artist, t.album, t.duration, t.format, t.cover_url, t.youtube_id,
+                SELECT t.id, t.title, t.artist, t.album, t.duration, t.format, t.cover_url, t.youtube_id, t.source_type, t.audio_url,
                        f.created_at, UNIX_TIMESTAMP(f.created_at) * 1000 as favoritedAt
                 FROM favorites f
                 JOIN tracks t ON f.track_id = t.id
@@ -811,7 +554,7 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
                     $seenYt[$yId] = true;
                     $st['badge'] = 'YÊU THÍCH';
                     $st['tag'] = '[YÊU THÍCH]';
-                    if ($yId) {
+                    if (!empty($st['youtube_id']) && empty($st['cover_url'])) {
                         $st['cover_url'] = "https://i.ytimg.com/vi/{$yId}/hqdefault.jpg";
                         $st['cover'] = "https://i.ytimg.com/vi/{$yId}/hqdefault.jpg";
                     }
@@ -917,7 +660,7 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
             $seenQuick[$yId] = true;
             $sp['badge'] = 'QUICK PICK';
             $sp['tag'] = '[LỰA CHỌN]';
-            if ($yId) {
+            if (!empty($sp['youtube_id'])) {
                 $sp['cover_url'] = $sp['cover_url'] ?: "https://i.ytimg.com/vi/{$yId}/hqdefault.jpg";
                 $sp['cover'] = $sp['cover_url'];
             }
@@ -983,7 +726,7 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
     // Fallback for Listen Again if user has no server history yet:
     if (empty($recentHistoryTracks) && $pdo) {
         try {
-            $stmtPop = $pdo->query("SELECT id, title, artist, album, duration, format, cover_url, source_type, youtube_id, views_count FROM tracks ORDER BY views_count DESC, id DESC LIMIT 8");
+            $stmtPop = $pdo->query("SELECT id, title, artist, album, duration, format, cover_url, source_type, youtube_id, audio_url, views_count FROM tracks ORDER BY views_count DESC, id DESC LIMIT 8");
             $recentHistoryTracks = $stmtPop->fetchAll(PDO::FETCH_ASSOC);
         } catch (Exception $e) {}
     }
@@ -991,7 +734,7 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
     // Existing local DB tracks for player playlist
     $dbTracks = [];
     if ($pdo) {
-        $stmt = $pdo->query("SELECT id, title, artist, album, duration, format, cover_url, source_type, youtube_id, is_featured, views_count FROM tracks ORDER BY id DESC LIMIT 15");
+        $stmt = $pdo->query("SELECT id, title, artist, album, duration, format, cover_url, source_type, youtube_id, audio_url, is_featured, views_count FROM tracks ORDER BY id DESC LIMIT 15");
         $dbTracks = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -1010,7 +753,7 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
         }
     }
 
-    $featuredData = getFeaturedAlbums($pdo, $userId);
+    $featuredData = getFeaturedAlbums($topArtists);
 
     $moodCategories = [
         ['id' => 'all', 'name' => 'Tất cả', 'icon' => 'explore', 'badge' => 'ALL'],
@@ -1047,10 +790,10 @@ if ($action === 'list' || $action === 'initial_feed' || $action === 'made_for_yo
 }
 
 // -------------------------------------------------------------
-// 1.5 Featured Albums Action (Guest: YouTube Trending / Logged in: Google Personalized)
+// 1.5 Featured releases
 // -------------------------------------------------------------
 if ($action === 'featured_albums') {
-    $featuredData = getFeaturedAlbums($pdo);
+    $featuredData = getFeaturedAlbums();
     echo json_encode(array_merge(['success' => true], $featuredData), JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -1066,55 +809,30 @@ if ($action === 'search') {
     $excludeRaw = trim($_GET['exclude'] ?? $_POST['exclude'] ?? '');
     $excludeIds = !empty($excludeRaw) ? array_filter(array_map('trim', explode(',', $excludeRaw))) : [];
 
-    // Fetch extra to guarantee full 8 tracks after DB merge & deduplication
-    $fetchLimit = $limit + 4;
-    $ytResults = YouTubeMusicService::search($q, $fetchLimit, $category, $offset, $excludeIds);
-
-    // Cache newly found tracks into MySQL
-    if ($pdo && !empty($ytResults)) {
-        foreach ($ytResults as &$yt) {
-            $cachedId = cacheYouTubeTrack($pdo, $yt);
-            if ($cachedId) {
-                $yt['db_id'] = $cachedId;
-            }
-        }
-    }
-
-    // Only search local database on page 1 (offset === 0)
-    $dbResults = [];
-    if ($pdo && !empty($q) && $offset === 0) {
-        $stmt = $pdo->prepare("SELECT id, title, artist, album, duration, format, cover_url, source_type, youtube_id, views_count FROM tracks WHERE title LIKE ? OR artist LIKE ? OR album LIKE ? LIMIT 2");
-        $like = "%{$q}%";
+    // Prefer current metadata. Older cached YouTube rows may still contain
+    // placeholder artwork or a video thumbnail instead of the album sleeve.
+    $tracks = YouTubeMusicService::searchPage($q, $category, $limit, $offset, $excludeIds);
+    $local = [];
+    if ($pdo && $q !== '' && $offset === 0) {
+        $stmt = $pdo->prepare("SELECT id, title, artist, album, duration, format, cover_url, source_type, youtube_id, audio_url, views_count
+            FROM tracks WHERE source_type IN ('database', 'stream', 'firebase')
+            AND (title LIKE ? OR artist LIKE ? OR album LIKE ?) LIMIT 2");
+        $like = '%' . addcslashes($q, '%_') . '%';
         $stmt->execute([$like, $like, $like]);
-        $dbResults = $stmt->fetchAll();
-    }
-
-    // Merge results seamlessly with strict deduplication
-    $seenIds = [];
-    $merged = [];
-
-    foreach ($dbResults as $t) {
-        $yId = $t['youtube_id'] ?? $t['id'];
-        if (empty($seenIds[$yId])) {
-            $seenIds[$yId] = true;
-            $merged[] = $t;
+        foreach ($stmt->fetchAll() as $track) {
+            if (preg_match('~/aida-public/|images\.unsplash\.com~i', $track['cover_url'] ?? '')) continue;
+            $local[] = $track;
         }
     }
 
-    foreach ($ytResults as $yt) {
-        if (empty($seenIds[$yt['youtube_id']])) {
-            $seenIds[$yt['youtube_id']] = true;
-            $merged[] = $yt;
-        }
-    }
-
-    // Ensure search tracks count is exactly $limit (8) or multiple of 4 so grid rows are never khuyết!
-    if (count($merged) >= $limit) {
-        $merged = array_slice($merged, 0, $limit);
-    } elseif (count($merged) >= 4) {
-        $fullRowCount = (int)(floor(count($merged) / 4) * 4);
-        if ($fullRowCount > 0) {
-            $merged = array_slice($merged, 0, $fullRowCount);
+    $merged = array_merge($local, $tracks);
+    $hasMore = count($merged) > $limit;
+    $merged = array_slice($merged, 0, $limit);
+    if ($pdo) {
+        foreach ($merged as $i => $track) {
+            if ($track['source_type'] !== 'youtube') continue;
+            $cachedId = cacheYouTubeTrack($pdo, $track);
+            if ($cachedId) $merged[$i]['db_id'] = $cachedId;
         }
     }
 
@@ -1126,7 +844,7 @@ if ($action === 'search') {
         'limit' => $limit,
         'tracks' => $merged,
         'total' => count($merged),
-        'has_more' => count($merged) >= 4
+        'has_more' => $hasMore
     ]);
     exit;
 }
@@ -1168,6 +886,7 @@ if ($action === 'explore') {
                 $yt['db_id'] = $cachedId;
             }
         }
+        unset($yt);
     }
 
     // Ensure explore tracks count is a multiple of 4 so grid rows are never khuyết!
@@ -1194,8 +913,9 @@ if ($action === 'explore') {
 // -------------------------------------------------------------
 if ($action === 'album_tracks') {
     $q = trim($_GET['query'] ?? $_POST['query'] ?? '');
-    $limit = min(25, max(4, intval($_GET['limit'] ?? $_POST['limit'] ?? 10)));
-    $tracks = YouTubeMusicService::getAlbumTracks($q, $limit);
+    $tracks = AlbumCatalog::tracks($q);
+    $limit = (int)($_GET['limit'] ?? $_POST['limit'] ?? 0);
+    if ($limit > 0) $tracks = array_slice($tracks, 0, $limit);
 
     // Cache newly found tracks into MySQL
     if ($pdo && !empty($tracks)) {
@@ -1205,6 +925,7 @@ if ($action === 'album_tracks') {
                 $yt['db_id'] = $cachedId;
             }
         }
+        unset($yt);
     }
 
     echo json_encode([
@@ -1217,701 +938,24 @@ if ($action === 'album_tracks') {
 }
 
 // -------------------------------------------------------------
-// 3.5 More Albums Catalog Action (Infinite Scroll in Albums View)
+// 3.5 Album catalog and album search
 // -------------------------------------------------------------
 if ($action === 'more_albums') {
-    $offset = max(0, intval($_GET['offset'] ?? 0));
-    // Enforce limit to always be a multiple of 4 (default 4) to ensure complete 4-column rows
-    $limit = max(4, intval($_GET['limit'] ?? 4));
-    if ($limit % 4 !== 0) {
-        $limit = (int)(ceil($limit / 4) * 4);
-    }
-
-    $excludeRaw = trim($_GET['exclude'] ?? '');
-    $excludeList = [];
-    if (!empty($excludeRaw)) {
-        $items = explode(',', $excludeRaw);
-        foreach ($items as $it) {
-            $t = trim($it);
-            if (!empty($t)) {
-                $excludeList[mb_strtolower($t, 'UTF-8')] = true;
-            }
-        }
-    }
-
-    $isLoggedIn = !empty($_SESSION['user']);
-    $fullCatalog = [];
-
-    if ($isLoggedIn) {
-        // --- 1. PERSONALIZED ALBUM CATALOG FOR LOGGED-IN GOOGLE ACCOUNT ---
-        $user = $_SESSION['user'];
-        $displayName = !empty($user['display_name']) ? $user['display_name'] : 'Google User';
-        $userAvatar = !empty($user['google_picture']) ? $user['google_picture'] : (!empty($user['avatar_url']) ? $user['avatar_url'] : 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80');
-        $userEmail = $user['email'] ?? '';
-
-        $fullCatalog = [
-            [
-                'id' => 'goog_alb_1',
-                'title' => 'My Supermix · ' . $displayName,
-                'artist' => 'YouTube Music Personalized · ' . $displayName,
-                'year' => '2026',
-                'tracks_count' => '14 TRACKS',
-                'badge' => 'YOUTUBE SUPERMIX',
-                'tag' => 'MY SUPERMIX',
-                'cover' => $userAvatar,
-                'query' => 'thinh hanh nhac tre vpop 2026',
-                'description' => 'Bộ sưu tập âm nhạc siêu phối không giới hạn thể loại cá nhân hóa theo tài khoản Google ' . $userEmail . '.'
-            ],
-            [
-                'id' => 'goog_alb_2',
-                'title' => 'Chill & Relax: Thư Giãn Chiều Mưa',
-                'artist' => 'YouTube Music Chill Curators',
-                'year' => '2026',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'CHILL & RELAX',
-                'tag' => 'CHILL MIX',
-                'cover' => 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&auto=format&fit=crop&q=80',
-                'query' => 'nhac chill thu gian nhe nhang acoustic',
-                'description' => 'Giai điệu acoustic, lo-fi êm ái và nhẹ nhàng giúp xua tan căng thẳng sau một ngày dài.'
-            ],
-            [
-                'id' => 'goog_alb_3',
-                'title' => 'Energy & Workout: Bùng Nổ Năng Lượng',
-                'artist' => 'YouTube Music Workout Curators',
-                'year' => '2026',
-                'tracks_count' => '14 TRACKS',
-                'badge' => 'ENERGY & WORKOUT',
-                'tag' => 'WORKOUT MIX',
-                'cover' => 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=400&auto=format&fit=crop&q=80',
-                'query' => 'nhac tre remix hot trend tiktok 2026 bass cuc cang',
-                'description' => 'Những bản Remix và EDM sôi động nhất tiếp lửa cho buổi tập luyện và bứt phá giới hạn.'
-            ],
-            [
-                'id' => 'goog_alb_4',
-                'title' => 'Deep Focus & Study: Tập Trung Sâu',
-                'artist' => 'Deep Focus Ambient & Piano',
-                'year' => '2026',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'DEEP FOCUS',
-                'tag' => 'FOCUS MIX',
-                'cover' => 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80',
-                'query' => 'deep focus piano beats study work',
-                'description' => 'Âm thanh không lời, sóng alpha và piano kích thích khả năng tập trung cao độ khi làm việc.'
-            ],
-            [
-                'id' => 'goog_alb_5',
-                'title' => 'Tâm Trạng & Ballad: Suy Ngẫm Đêm Khuya',
-                'artist' => 'Melancholy Ballad Curators',
-                'year' => '2026',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'MOOD & BALLAD',
-                'tag' => 'MOOD MIX',
-                'cover' => 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&auto=format&fit=crop&q=80',
-                'query' => 'nhac ballad tam trang buon viet nam 2026',
-                'description' => 'Những nốt nhạc buồn sâu lắng, chạm vào trái tim và xoa dịu những nỗi niềm trăn trở.'
-            ],
-            [
-                'id' => 'goog_alb_6',
-                'title' => 'Bảng Xếp Hạng Top Hits V-Pop',
-                'artist' => 'YouTube Music Charts Việt Nam',
-                'year' => '2026',
-                'tracks_count' => '16 TRACKS',
-                'badge' => 'V-POP CHARTS',
-                'tag' => 'TOP HITS',
-                'cover' => 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&auto=format&fit=crop&q=80',
-                'query' => 'bang xep hang top hits vpop 2026',
-                'description' => 'Top các bài hát được nghe nhiều nhất trên YouTube Music Việt Nam thời điểm hiện tại.'
-            ],
-            [
-                'id' => 'goog_alb_7',
-                'title' => 'Cafe Acoustic Dành Cho ' . $displayName,
-                'artist' => 'Acoustic Live Studio',
-                'year' => '2026',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'FLAC 96kHz 24-bit',
-                'tag' => 'ACOUSTIC CAFE',
-                'cover' => 'https://images.unsplash.com/photo-1445985543470-41fdd6ce388d?w=400&auto=format&fit=crop&q=80',
-                'query' => 'nhac cafe acoustic nhe nhang sau lang',
-                'description' => 'Không gian quán cà phê acoustic ấm cúng với tiếng mộc guitar và giọng ca tình cảm.'
-            ],
-            [
-                'id' => 'goog_alb_8',
-                'title' => 'Không Gian Âm Thanh Hi-Res 3D',
-                'artist' => 'Spatial Audio Lab',
-                'year' => '2026',
-                'tracks_count' => '8 TRACKS',
-                'badge' => 'SUB-20Hz HI-RES',
-                'tag' => 'SPATIAL AUDIO',
-                'cover' => 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&auto=format&fit=crop&q=80',
-                'query' => 'binaural spatial 3d audio test hi res',
-                'description' => 'Định hình chiều sâu âm trường stereo và dải siêu trầm tách bạch từng nhạc cụ.'
-            ],
-            [
-                'id' => 'goog_alb_9',
-                'title' => 'Xu Hướng Mới Dành Cho ' . $displayName,
-                'artist' => 'Google Music Intelligence',
-                'year' => '2026',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'AI RECOMMENDATION',
-                'tag' => 'TRENDING FOR YOU',
-                'cover' => 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&auto=format&fit=crop&q=80',
-                'query' => 'nhac tre vpop moi nhat 2026 thinh hanh',
-                'description' => 'Cập nhật những ca khúc mới phát hành phù hợp nhất với hồ sơ nghe nhạc của bạn.'
-            ],
-            [
-                'id' => 'goog_alb_10',
-                'title' => 'Indie Chill Room: ' . $displayName,
-                'artist' => 'Indie Curator for ' . $displayName,
-                'year' => '2026',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'INDIE FLAC 96k',
-                'tag' => 'INDIE CHILL',
-                'cover' => 'https://images.unsplash.com/photo-1487180144351-b8472da7d491?w=400&auto=format&fit=crop&q=80',
-                'query' => 'indie vietnam acoustic chill acoustic',
-                'description' => 'Không gian âm nhạc nhẹ nhàng thư thái dành riêng cho những buổi chiều thảnh thơi.'
-            ],
-            [
-                'id' => 'goog_alb_11',
-                'title' => 'Giai Điệu Hoài Niệm & Kỷ Niệm',
-                'artist' => 'Memory Soundscapes',
-                'year' => '2026',
-                'tracks_count' => '14 TRACKS',
-                'badge' => 'MASTER 24/96',
-                'tag' => 'NOSTALGIA',
-                'cover' => 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=400&auto=format&fit=crop&q=80',
-                'query' => 'nhac acoustic ballad tinh ca viet',
-                'description' => 'Tìm lại những kỷ niệm đẹp qua những thanh âm quen thuộc.'
-            ],
-            [
-                'id' => 'goog_alb_12',
-                'title' => 'Workout & High Energy Drive',
-                'artist' => 'Electro Rush Beats',
-                'year' => '2026',
-                'tracks_count' => '11 TRACKS',
-                'badge' => 'HIGH-ENERGY 24bit',
-                'tag' => 'ENERGY BOOST',
-                'cover' => 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80',
-                'query' => 'workout motivation music gym beats',
-                'description' => 'Năng lượng bùng nổ nâng cao tinh thần luyện tập và vận động.'
-            ],
-            [
-                'id' => 'goog_alb_13',
-                'title' => 'Acoustic Guitar Live Dành Cho ' . $displayName,
-                'artist' => 'Acoustic Master Collection',
-                'year' => '2026',
-                'tracks_count' => '9 TRACKS',
-                'badge' => 'DIRECT DSD',
-                'tag' => 'ACOUSTIC GUITAR',
-                'cover' => 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=400&auto=format&fit=crop&q=80',
-                'query' => 'fingerstyle acoustic guitar solo master',
-                'description' => 'Tiếng đàn mộc nguyên bản đầy xúc cảm.'
-            ],
-            [
-                'id' => 'goog_alb_14',
-                'title' => 'Đêm Tĩnh Lặng & Giấc Ngủ Sâu',
-                'artist' => 'Ambient Sleep Lab',
-                'year' => '2026',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'SLEEP FLAC',
-                'tag' => 'DEEP SLEEP',
-                'cover' => 'https://images.unsplash.com/photo-1520523839898-507127043818?w=400&auto=format&fit=crop&q=80',
-                'query' => 'peaceful sleep meditation music piano ambient',
-                'description' => 'Thư giãn hoàn toàn hệ thần kinh đưa bạn vào giấc ngủ ngon.'
-            ],
-            [
-                'id' => 'goog_alb_15',
-                'title' => 'Symphony Vũ Trụ: Google Audiophile',
-                'artist' => 'Sawano / HOYO-MiX / Zimmer',
-                'year' => '2026',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'DSD 5.6MHz MASTER',
-                'tag' => 'ORCHESTRAL MASTER',
-                'cover' => 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Interstellar Hans Zimmer soundtrack full',
-                'description' => 'Đỉnh cao giao hưởng vũ trụ không gian ba chiều với dải động âm thanh tuyệt mỹ.'
-            ],
-            [
-                'id' => 'goog_alb_16',
-                'title' => 'Jazz Midnight Lounge: ' . $displayName,
-                'artist' => 'Blue Note Jazz Club',
-                'year' => '2026',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'STUDIO MASTER 24/192',
-                'tag' => 'JAZZ LOUNGE',
-                'cover' => 'https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=400&auto=format&fit=crop&q=80',
-                'query' => 'audiophile jazz saxophone live recording',
-                'description' => 'Không gian quán rượu Jazz nửa đêm với tiếng saxophone ngọt ngào quyến rũ.'
-            ]
-        ];
-    } else {
-        // --- 2. 24 CURATED AUDIOPHILE & TRENDING ALBUMS FOR GUEST ---
-        $fullCatalog = [
-            [
-                'id' => 'alb_1',
-                'title' => 'Farewell of Voyager Star',
-                'artist' => '鸣潮先约电台 / Emi Evans',
-                'year' => '2026',
-                'tracks_count' => '8 TRACKS',
-                'badge' => 'FLAC 192k 24-bit',
-                'tag' => 'RESONANCE',
-                'cover' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuCgjdnQliGTIf0xhiSBiil6TjgxEyH-8kQe5jsjqUJcIoqDI6clB-BoBSHKTbfVdIR_QTsOGyz6EzPiDzPj_xokHC5mihJPToNI7WdUEOmvosxtpGV05W9A53x_BSXqJgIyCcZS2dlJDSHzI27eD-giTKzPOcPzdRvcQs7YvtYYlUMOZfbvBy3B3T9-qON25NtTHDPx0gujBhT2ZEpMzW8xHAaM_pWS4G_tvbkMFVRS55WsCylqR_4EQQ',
-                'query' => 'Farewell of Voyager Star Emi Evans',
-                'description' => 'Tuyển tập nhạc phẩm đỉnh cao kết hợp giữa giao hưởng hiện đại và giai điệu huyền bí của Tarokiki & Emi Evans.'
-            ],
-            [
-                'id' => 'alb_2',
-                'title' => 'Midnight Cyber Resonance',
-                'artist' => 'Emily & Synthwave Orchestra',
-                'year' => '2025',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'FLAC 96k 24-bit',
-                'tag' => 'CYBERPUNK',
-                'cover' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuBW7YpaBTLlX_unVrvCPKWyGgYjEWgRxvke5rASbhq_kp8bX3Ln5aFsSpEoEUyot0g6E4LbwGe49Oc_Sm0yv4n2A-FuzejDqMP7VcolTtBwSHrbIG079p8YdtQrAiOsTSc8xmFO--ctMJfLeDJCMdwx9mXh0VWbbGwI8ZhX7fP7CuWL5yY-bq3XprUZJx_ILW3pM3RhILmAlkjbRb03ywm-PoxBexYk89zDGYLPSugIcxRkWBLXrPnHAw',
-                'query' => 'Midnight Cyber Resonance Synthwave',
-                'description' => 'Không gian âm thanh Retrowave & Synthwave tràn ngập ánh đèn neon giữa đêm muộn.'
-            ],
-            [
-                'id' => 'alb_3',
-                'title' => 'Symphony No. 9 Aurora',
-                'artist' => 'Hiroyuki Sawano',
-                'year' => '2024',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'DSD 2.8MHz 1-bit',
-                'tag' => 'DSD MASTER',
-                'cover' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuANK028RCNQkaFbYpXj_3Wx2Sy92pt35RUqhOQsieW6qbi-d44bjuasKepQIxXNYjRzEzrR1Zn3UwojRhoH83Wa8_lq2gNMoX2McoK2lWS0v0JHk7XXH7xFY9gOCBIZr5t4Rv68_Y8Zg6AeUgCOYMZRDdc08mjOTcw_oFwqmqHVyT48SflkLemHhcu2HEqIkmxk2iRwUsoTt8CJS-Z72H2CoGLRDx0nufCuXmK1oCmdHMerHm_jaPXk5g',
-                'query' => 'Symphony No. 9 Aurora Hiroyuki Sawano',
-                'description' => 'Bản giao hưởng hùng tráng mang phong cách đặc trưng của Hiroyuki Sawano với dải động âm thanh cực đại.'
-            ],
-            [
-                'id' => 'alb_4',
-                'title' => 'Subsurface Protocol',
-                'artist' => 'Mineradio Acoustic',
-                'year' => '2025',
-                'tracks_count' => '6 TRACKS',
-                'badge' => 'SUB-20Hz HI-RES',
-                'tag' => 'SUB-BASS',
-                'cover' => 'https://lh3.googleusercontent.com/aida-public/AB6AXuCw56xdATpUuXj8D44rlW0EgCsJqad104kUI3Asz8xp0YGFKa9sihkOU0xXW_z2Hhb5bxG0H8ZBZRZ8GXg2ylkNOZWYHh34yfClNXZTwj2jpVPxtnP-c26EkLvRjHv9fT_hjYGQj5WXaLzjCdsgSutjiXBSPKVEvEqfTcTWU36Vj7kIuMLn82fodmKNjk7ia2gCjC2wVmZCQ8CbkHkXP1yyvD_HqCeUi4dBckigJdHg_9O5FVcg-R-63Q',
-                'query' => 'Subsurface Protocol Mineradio Acoustic',
-                'description' => 'Trải nghiệm dải trầm sâu thẳm xuống dưới 20Hz được tinh chỉnh chuẩn phòng thu chuyên nghiệp.'
-            ],
-            [
-                'id' => 'alb_5',
-                'title' => 'Chúng Ta Của Hiện Tại (Deluxe)',
-                'artist' => 'Sơn Tùng M-TP',
-                'year' => '2024',
-                'tracks_count' => '8 TRACKS',
-                'badge' => 'MASTER AUDIO 24/96',
-                'tag' => 'V-POP HIT',
-                'cover' => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Son Tung MTP Chung Ta Cua Hien Tai album',
-                'description' => 'Bản ghi âm chất lượng cao Master Audio tái hiện không gian hoài niệm sâu lắng của Sơn Tùng M-TP.'
-            ],
-            [
-                'id' => 'alb_6',
-                'title' => '2 A.M Study Session',
-                'artist' => 'Lofi Girl / ChilledCow',
-                'year' => '2025',
-                'tracks_count' => '14 TRACKS',
-                'badge' => 'LOFI CHILL 96k',
-                'tag' => 'LO-FI STUDY',
-                'cover' => 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Lofi Girl 2 AM Study Session',
-                'description' => 'Tuyển tập Lofi Hip-hop nhẹ nhàng giúp tập trung học tập và làm việc suốt đêm.'
-            ],
-            [
-                'id' => 'alb_7',
-                'title' => 'Cyberpunk: Edgerunners Hits',
-                'artist' => 'Various Artists / Studio Trigger',
-                'year' => '2024',
-                'tracks_count' => '11 TRACKS',
-                'badge' => 'HI-RES 24-bit',
-                'tag' => 'EDGERUNNERS',
-                'cover' => 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Cyberpunk Edgerunners soundtrack album',
-                'description' => 'Album nhạc phim chấn động mang âm hưởng Night City đầy khát vọng và bi tráng.'
-            ],
-            [
-                'id' => 'alb_8',
-                'title' => 'Một Vạn Năm',
-                'artist' => 'Vũ.',
-                'year' => '2024',
-                'tracks_count' => '9 TRACKS',
-                'badge' => 'INDIE FLAC 96k',
-                'tag' => 'VIET INDIE',
-                'cover' => 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Mot Van Nam Vu album',
-                'description' => 'Album phòng thu thứ 2 của Hoàng tử Indie Vũ. với chất giọng trầm ấm đặc trưng.'
-            ],
-            [
-                'id' => 'alb_9',
-                'title' => 'Random Access Memories',
-                'artist' => 'Daft Punk',
-                'year' => '2023',
-                'tracks_count' => '13 TRACKS',
-                'badge' => 'STUDIO MASTER 24/96',
-                'tag' => 'DISCO FUNK',
-                'cover' => 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Daft Punk Random Access Memories full album',
-                'description' => 'Kiệt tác Disco & Funk từng đoạt giải Grammy Album of the Year với chất lượng thu âm chuẩn mực.'
-            ],
-            [
-                'id' => 'alb_10',
-                'title' => 'Interstellar OST (Expanded)',
-                'artist' => 'Hans Zimmer',
-                'year' => '2024',
-                'tracks_count' => '16 TRACKS',
-                'badge' => 'DSD 5.6MHz MASTER',
-                'tag' => 'ORCHESTRAL',
-                'cover' => 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Interstellar Hans Zimmer soundtrack full',
-                'description' => 'Giai điệu đàn ống và giao hưởng vũ trụ bất hủ của Hans Zimmer chạm tới tận cùng cảm xúc.'
-            ],
-            [
-                'id' => 'alb_11',
-                'title' => '99% (Album)',
-                'artist' => 'MCK',
-                'year' => '2025',
-                'tracks_count' => '16 TRACKS',
-                'badge' => 'HIP-HOP HI-RES',
-                'tag' => 'RAP VIET',
-                'cover' => 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&auto=format&fit=crop&q=80',
-                'query' => 'MCK 99 album official',
-                'description' => 'Album hiện tượng của MCK khẳng định vị thế dẫn đầu thế hệ nghệ sĩ trẻ Việt Nam.'
-            ],
-            [
-                'id' => 'alb_12',
-                'title' => 'Ái (Album)',
-                'artist' => 'tlinh',
-                'year' => '2025',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'R&B MASTER',
-                'tag' => 'R&B / SOUL',
-                'cover' => 'https://images.unsplash.com/photo-1487180144351-b8472da7d491?w=400&auto=format&fit=crop&q=80',
-                'query' => 'tlinh Ai album official',
-                'description' => 'Khám phá thế giới tình yêu đa sắc thái của tlinh qua những giai điệu R&B hiện đại.'
-            ],
-            [
-                'id' => 'alb_13',
-                'title' => 'Vũ Trụ Cò Bay',
-                'artist' => 'Phương Mỹ Chi · DTAP',
-                'year' => '2024',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'FLAC 192k 24-bit',
-                'tag' => 'FOLK TRONIC',
-                'cover' => 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Phuong My Chi Vu Tru Co Bay album',
-                'description' => 'Sự kết hợp xuất sắc giữa âm nhạc dân gian văn học Việt Nam và âm hưởng điện tử đương đại.'
-            ],
-            [
-                'id' => 'alb_14',
-                'title' => 'Bảo Tàng Của Nuối Tiếc',
-                'artist' => 'Vũ.',
-                'year' => '2025',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'FLAC 96k 24-bit',
-                'tag' => 'INDIE BALLAD',
-                'cover' => 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Vu Bao Tang Cua Nuoi Tiec album',
-                'description' => 'Những câu chuyện nuối tiếc được gói gọn trong tiếng guitar mộc và dàn dây du dương.'
-            ],
-            [
-                'id' => 'alb_15',
-                'title' => 'LoiChoi: The New Era',
-                'artist' => 'Wren Evans',
-                'year' => '2025',
-                'tracks_count' => '11 TRACKS',
-                'badge' => 'ELECTRO HI-RES',
-                'tag' => 'POP EXPERIMENTAL',
-                'cover' => 'https://images.unsplash.com/photo-1520523839898-507127043818?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Wren Evans LoiChoi album official',
-                'description' => 'Album bùng nổ của Wren Evans với phong cách sản xuất âm nhạc quốc tế đầy sáng tạo.'
-            ],
-            [
-                'id' => 'alb_16',
-                'title' => 'Kha Tàng (Album)',
-                'artist' => 'Kha',
-                'year' => '2024',
-                'tracks_count' => '8 TRACKS',
-                'badge' => 'CHILL R&B',
-                'tag' => 'LO-FI POP',
-                'cover' => 'https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Kha Loi Yeu album official',
-                'description' => 'Những giai điệu ngọt ngào, thư thái tựa như cơn mưa rào mùa hạ.'
-            ],
-            [
-                'id' => 'alb_17',
-                'title' => 'Hop On Da Show',
-                'artist' => 'Low G',
-                'year' => '2025',
-                'tracks_count' => '8 TRACKS',
-                'badge' => 'RAP MASTER 24/96',
-                'tag' => 'BOOM BAP TRAP',
-                'cover' => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Low G Hop On Da Show official',
-                'description' => 'Kỹ năng flow thượng thừa và chất giọng hài hước, sắc sảo trứ danh của Low G.'
-            ],
-            [
-                'id' => 'alb_18',
-                'title' => 'Giao Lộ 04:00',
-                'artist' => 'Tuimi',
-                'year' => '2024',
-                'tracks_count' => '7 TRACKS',
-                'badge' => 'NEO R&B HI-RES',
-                'tag' => 'URBAN NIGHT',
-                'cover' => 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Tuimi Giao Lo 0400 album',
-                'description' => 'Chuyến xe âm nhạc chạy qua các cung đường đêm tĩnh mịch với âm hưởng R&B phương Tây.'
-            ],
-            [
-                'id' => 'alb_19',
-                'title' => 'Dấu Chân Địa Đàng',
-                'artist' => 'Khánh Ly · Trịnh Công Sơn',
-                'year' => '2024',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'ANALOG DSD 5.6M',
-                'tag' => 'TRINH CONTEMPORARY',
-                'cover' => 'https://images.unsplash.com/photo-1445985543470-41fdd6ce388d?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Khanh Ly Trinh Cong Son Dau Chan Dia Dang',
-                'description' => 'Bản số hóa trực tiếp từ băng cối Master Tape 1970 lưu giữ trọn vẹn hồn cốt nhạc Trịnh.'
-            ],
-            [
-                'id' => 'alb_20',
-                'title' => 'Bạch Nhật Mộng',
-                'artist' => 'Hải Bột (Quái Vật Tí Hon)',
-                'year' => '2024',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'ACOUSTIC MASTER',
-                'tag' => 'POST ROCK',
-                'cover' => 'https://images.unsplash.com/photo-1487180144351-b8472da7d491?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Hai Bot Quai Vat Ti Hon Bach Nhat Mong',
-                'description' => 'Tác phẩm để đời của Rock Việt với những ca từ triết lý và âm thanh mộc mạc nguyên bản.'
-            ],
-            [
-                'id' => 'alb_21',
-                'title' => 'The Dark Side of the Moon',
-                'artist' => 'Pink Floyd',
-                'year' => '2023',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'FLAC 192k 24-bit',
-                'tag' => 'PROG ROCK',
-                'cover' => 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Pink Floyd The Dark Side of the Moon 50th',
-                'description' => 'Kỷ niệm 50 năm kiệt tác vĩ đại nhất lịch sử Progressive Rock qua bản Remaster 24-bit.'
-            ],
-            [
-                'id' => 'alb_22',
-                'title' => 'Hoàng (Deluxe Edition)',
-                'artist' => 'Hoàng Thùy Linh',
-                'year' => '2024',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'ELECTRO FOLK HI-RES',
-                'tag' => 'VIETNAMESE FOLK',
-                'cover' => 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Hoang Thuy Linh Hoang album full',
-                'description' => 'Cột mốc lịch sử của nhạc đương đại Việt Nam đưa âm hưởng dân gian lên tầm cao thế giới.'
-            ],
-            [
-                'id' => 'alb_23',
-                'title' => 'Endless Stellar Journey',
-                'artist' => 'HOYO-MiX',
-                'year' => '2026',
-                'tracks_count' => '14 TRACKS',
-                'badge' => 'SYMPHONIC MASTER',
-                'tag' => 'ASTRAL EXPRESS',
-                'cover' => 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Honkai Star Rail HOYO-MiX album official',
-                'description' => 'Bản giao hưởng khám phá các vì sao đưa trí tưởng tượng bay xa qua những thanh âm tráng lệ.'
-            ],
-            [
-                'id' => 'alb_24',
-                'title' => 'Khung Trời Bình Yên',
-                'artist' => 'Đan Trường & Cẩm Ly',
-                'year' => '2024',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'REMASTERED 24/96',
-                'tag' => 'GOLDEN HITS',
-                'cover' => 'https://images.unsplash.com/photo-1445985543470-41fdd6ce388d?w=400&auto=format&fit=crop&q=80',
-                'query' => 'Dan Truong Cam Ly Khung Troi Binh Yen',
-                'description' => 'Bộ đôi vàng của nhạc Việt với những ca khúc đi cùng năm tháng được nâng cấp chuẩn Hi-Res.'
-            ],
-            // Extended 12 fresh albums for guest when scrolling past 24:
-            [
-                'id' => 'alb_25',
-                'title' => 'Indie V-Pop Chill Selection',
-                'artist' => 'Various Indie Artists',
-                'year' => '2026',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'FLAC 96k 24-bit',
-                'tag' => 'INDIE CHILL',
-                'cover' => 'https://images.unsplash.com/photo-1487180144351-b8472da7d491?w=400&auto=format&fit=crop&q=80',
-                'query' => 'vpop indie acoustic chill 2026',
-                'description' => 'Giai điệu Indie sâu lắng và mộc mạc từ những tài năng trẻ Việt Nam.'
-            ],
-            [
-                'id' => 'alb_26',
-                'title' => 'Midnight Lo-Fi Tokyo Session',
-                'artist' => 'ChilledCow & Lofi Records',
-                'year' => '2026',
-                'tracks_count' => '14 TRACKS',
-                'badge' => 'LOFI 24/96',
-                'tag' => 'MIDNIGHT LOFI',
-                'cover' => 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&auto=format&fit=crop&q=80',
-                'query' => 'lofi hip hop radio beats to relax study to',
-                'description' => 'Âm sắc ấm áp như tiếng đĩa than giữa đêm muộn tĩnh lặng.'
-            ],
-            [
-                'id' => 'alb_27',
-                'title' => 'Cyber City Neon Drift',
-                'artist' => 'Synthwave Collective',
-                'year' => '2026',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'DSD 2.8MHz',
-                'tag' => 'SYNTH RETRO',
-                'cover' => 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=400&auto=format&fit=crop&q=80',
-                'query' => 'synthwave retrowave electronic music cyberpunk',
-                'description' => 'Đắm chìm vào thành phố tương lai rực rỡ sắc tím neon và tiếng synth dày dặn.'
-            ],
-            [
-                'id' => 'alb_28',
-                'title' => 'Anime Symphony Orchestra Hits',
-                'artist' => 'Tokyo Philharmonic / Sawano',
-                'year' => '2026',
-                'tracks_count' => '15 TRACKS',
-                'badge' => 'HI-RES MASTER',
-                'tag' => 'ANIME OST',
-                'cover' => 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&auto=format&fit=crop&q=80',
-                'query' => 'anime orchestral soundtrack epic sawano',
-                'description' => 'Bản hòa âm dàn nhạc hoành tráng tái hiện những phân cảnh phim anime bất hủ.'
-            ],
-            [
-                'id' => 'alb_29',
-                'title' => 'Audiophile Jazz Club Live',
-                'artist' => 'Blue Note Session Trio',
-                'year' => '2026',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'STUDIO MASTER 24/192',
-                'tag' => 'JAZZ AUDIOPHILE',
-                'cover' => 'https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=400&auto=format&fit=crop&q=80',
-                'query' => 'audiophile jazz saxophone live recording',
-                'description' => 'Độ động cực lớn thu âm trực tiếp tiếng saxophone mượt mà và tiếng contrabass uy lực.'
-            ],
-            [
-                'id' => 'alb_30',
-                'title' => 'Piano Solitude & Peaceful Night',
-                'artist' => 'Yiruma & Classical Masters',
-                'year' => '2026',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'FLAC 192k 24-bit',
-                'tag' => 'SOLO PIANO',
-                'cover' => 'https://images.unsplash.com/photo-1520523839898-507127043818?w=400&auto=format&fit=crop&q=80',
-                'query' => 'peaceful piano music relaxation meditation',
-                'description' => 'Từng phím đàn dương cầm trong trẻo đưa tâm hồn vào giấc ngủ bình yên.'
-            ],
-            [
-                'id' => 'alb_31',
-                'title' => 'Acoustic Guitar Masterclass',
-                'artist' => 'Sungha Jung & Tommy Emmanuel',
-                'year' => '2026',
-                'tracks_count' => '11 TRACKS',
-                'badge' => 'DIRECT DSD',
-                'tag' => 'FINGERSTYLE',
-                'cover' => 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=400&auto=format&fit=crop&q=80',
-                'query' => 'fingerstyle acoustic guitar solo master',
-                'description' => 'Kỹ thuật gảy ngón điêu luyện với tiếng thùng đàn mộc rền ấm.'
-            ],
-            [
-                'id' => 'alb_32',
-                'title' => 'Cinema Epic Trailer Soundtracks',
-                'artist' => 'Two Steps From Hell / Zimmer',
-                'year' => '2026',
-                'tracks_count' => '14 TRACKS',
-                'badge' => 'DSD 5.6MHz',
-                'tag' => 'CINEMATIC',
-                'cover' => 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=400&auto=format&fit=crop&q=80',
-                'query' => 'epic orchestral cinematic trailer music',
-                'description' => 'Trống trận dồn dập cùng dàn hợp xướng vang dội rung chuyển không gian.'
-            ],
-            [
-                'id' => 'alb_33',
-                'title' => 'R&B Soul Late Night Grooves',
-                'artist' => 'Neo Soul Collective',
-                'year' => '2026',
-                'tracks_count' => '10 TRACKS',
-                'badge' => 'FLAC 96k 24-bit',
-                'tag' => 'R&B SOUL',
-                'cover' => 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&auto=format&fit=crop&q=80',
-                'query' => 'smooth r&b soul chill music',
-                'description' => 'Giai điệu R&B quyến rũ với nhịp bass trầm bổng cuốn hút.'
-            ],
-            [
-                'id' => 'alb_34',
-                'title' => 'Deep Focus Binaural Ambient',
-                'artist' => 'Brainwave Research Studio',
-                'year' => '2026',
-                'tracks_count' => '8 TRACKS',
-                'badge' => 'ALPHA WAVE 24/96',
-                'tag' => 'AMBIENT FOCUS',
-                'cover' => 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400&auto=format&fit=crop&q=80',
-                'query' => 'deep focus ambient study music binaural beats',
-                'description' => 'Tần số sóng não giúp tăng cường khả năng tiếp thu và tập trung đỉnh cao.'
-            ],
-            [
-                'id' => 'alb_35',
-                'title' => 'Cello & String Chamber Ensembles',
-                'artist' => 'Berlin Chamber Strings',
-                'year' => '2026',
-                'tracks_count' => '12 TRACKS',
-                'badge' => 'STUDIO MASTER 24/192',
-                'tag' => 'CHAMBER STRINGS',
-                'cover' => 'https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=400&auto=format&fit=crop&q=80',
-                'query' => 'cello string quartet classical music',
-                'description' => 'Tiếng vĩ cầm và trung cầm hòa quyện trong không gian nhà hát danh tiếng.'
-            ],
-            [
-                'id' => 'alb_36',
-                'title' => 'Vietnamese Golden Ballad Remasters',
-                'artist' => 'Various Vietnamese Divas',
-                'year' => '2026',
-                'tracks_count' => '14 TRACKS',
-                'badge' => 'REMASTERED 24/96',
-                'tag' => 'GOLDEN BALLAD',
-                'cover' => 'https://images.unsplash.com/photo-1445985543470-41fdd6ce388d?w=400&auto=format&fit=crop&q=80',
-                'query' => 'nhac tru tinh viet nam hay nhat lossless',
-                'description' => 'Tuyển tập những bản tình ca vượt thời gian được phục hồi chất âm độ phân giải cao.'
-            ]
-        ];
-    }
-
-    $totalCatalog = count($fullCatalog);
-    $resultAlbums = [];
-    $seenInBatch = [];
-
-    // Strict non-repeating pagination starting from $offset
-    for ($i = $offset; $i < $totalCatalog && count($resultAlbums) < $limit; $i++) {
-        $item = $fullCatalog[$i];
-        $normTitle = mb_strtolower(trim($item['title']), 'UTF-8');
-        $normId = mb_strtolower(trim($item['id']), 'UTF-8');
-
-        // Check if excluded by client or already seen in current batch
-        if (isset($excludeList[$normTitle]) || isset($excludeList[$normId]) || isset($seenInBatch[$normTitle])) {
-            continue;
-        }
-
-        $seenInBatch[$normTitle] = true;
-        $resultAlbums[] = $item;
-    }
-
-    $hasMore = ($offset + count($resultAlbums)) < $totalCatalog;
-
+    $offset = max(0, (int)($_GET['offset'] ?? 0));
+    $limit = min(40, max(1, (int)($_GET['limit'] ?? 12)));
+    $q = mb_substr(trim($_GET['q'] ?? ''), 0, 160);
+    $catalog = AlbumCatalog::search($q);
+    $total = count($catalog);
+    $albums = array_slice($catalog, $offset, $limit);
     echo json_encode([
         'success' => true,
-        'is_personalized' => $isLoggedIn,
+        'is_personalized' => false,
         'offset' => $offset,
         'limit' => $limit,
-        'albums' => $resultAlbums,
-        'total' => $totalCatalog,
-        'has_more' => $hasMore
-    ]);
+        'albums' => $albums,
+        'total' => $total,
+        'has_more' => $offset + count($albums) < $total
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
@@ -1924,12 +968,12 @@ if ($action === 'add_to_playlist') {
     $youtubeId = trim($input['youtube_id'] ?? '');
 
     if ($pdo && $playlistId > 0) {
-        // If track_id not provided but youtube_id is, find or create track
-        if ($trackId <= 0 && !empty($youtubeId)) {
+        // Resolve the selected recording even if a cached numeric id was sent.
+        if ($youtubeId !== '') {
             $title = trim($input['title'] ?? 'YouTube Track');
             $artist = trim($input['artist'] ?? 'YouTube Music');
             $cover = trim($input['cover_url'] ?? '');
-            $duration = intval($input['duration'] ?? 210);
+            $duration = intval($input['duration'] ?? 0);
 
             $trackId = cacheYouTubeTrack($pdo, [
                 'youtube_id' => $youtubeId,

@@ -93,6 +93,37 @@ async function loadFirebaseModules() {
   }
 }
 
+// Favorites and history must describe the same recording after a cloud round trip.
+function recordingMetadata(track) {
+  const id = String(track.id || track.db_id || '').trim();
+  const local = ['database', 'stream', 'firebase'].includes(track.source_type)
+    || (track.audio_url && track.source_type !== 'youtube');
+  const video = local ? '' : String(track.youtube_id || (id.startsWith('yt_') ? id.slice(3) : '')).trim();
+  if (video && !/^[\w-]{11}$/.test(video)) return null;
+  if (!video && (!id || id === 'yt_' || track.source_type === 'youtube')) return null;
+  const dbId = [track.db_id, track.id].find(v => /^[1-9]\d*$/.test(v));
+  const audioUrl = video ? '' : track.audio_url || '';
+  return {
+    id: video ? 'yt_' + video : id,
+    db_id: dbId || null,
+    youtube_id: video,
+    source_type: video ? 'youtube' : track.source_type || (audioUrl ? 'stream' : 'database'),
+    audio_url: audioUrl,
+    title: track.title || 'Bản nhạc',
+    artist: track.artist || 'Nghệ sĩ',
+    album: track.album || '',
+    cover_url: track.cover_url || track.cover || '',
+    duration: Math.max(0, parseInt(track.duration, 10) || 0),
+    format: video ? 'YouTube Music' : track.format || ''
+  };
+}
+
+function sameFavorite(recording, document) {
+  const saved = recordingMetadata(document.data());
+  if (saved) return saved.id === recording.id;
+  return document.id === recording.id || document.id === recording.youtube_id;
+}
+
 class FirebaseService {
   constructor() {
     this.currentUser = null;
@@ -494,42 +525,11 @@ class FirebaseService {
       const cleanUid = String(uid).replace(/[\/\.]/g, '_');
       const { collection, getDocs, deleteDoc } = modules.firestoreMethods;
 
-      const ytId = (track.youtube_id || (typeof track.id === 'string' && track.id.startsWith('yt_') ? track.id.substring(3) : '')).trim().toLowerCase();
-      const rawTitle = (track.title || '').trim().toLowerCase();
-      const trkId = String(track.id || track.db_id || '').trim().toLowerCase();
-
-      const uidsToClear = [cleanUid];
-      if (cleanUid.includes('hirasakai0725')) {
-        uidsToClear.push('goog_115424860304779353235', '6400');
-      }
-
-      for (const targetUid of uidsToClear) {
-        try {
-          const snap = await getDocs(collection(modules.db, `users/${targetUid}/favorites`));
-          const deletes = [];
-          snap.docs.forEach(d => {
-            const data = d.data();
-            const docIdLower = d.id.toLowerCase();
-            const docYtId = String(data.youtube_id || '').trim().toLowerCase();
-            const docTitle = String(data.title || '').trim().toLowerCase();
-            const docTrkId = String(data.id || data.db_id || '').trim().toLowerCase();
-
-            const cleanYt = ytId ? ytId.replace(/[^a-z0-9]/g, '') : '';
-            const cleanDocYt = docYtId ? docYtId.replace(/[^a-z0-9]/g, '') : '';
-            const cleanDocId = docIdLower ? docIdLower.replace(/[^a-z0-9]/g, '') : '';
-
-            const matches = 
-              (ytId && (docYtId === ytId || docIdLower === ytId || docIdLower === 'yt_' + ytId || (cleanYt && (cleanDocYt === cleanYt || cleanDocId === cleanYt || cleanDocId === 'yt' + cleanYt)))) ||
-              (rawTitle && (docTitle === rawTitle || (rawTitle.length > 5 && docTitle.includes(rawTitle)) || (docTitle.length > 5 && rawTitle.includes(docTitle)))) ||
-              (trkId && (docTrkId === trkId || docIdLower === trkId));
-
-            if (matches) {
-              deletes.push(deleteDoc(d.ref));
-            }
-          });
-          await Promise.all(deletes);
-        } catch (_) {}
-      }
+      const recording = recordingMetadata(track);
+      if (!recording) return false;
+      const snap = await getDocs(collection(modules.db, 'users/' + cleanUid + '/favorites'));
+      const matches = snap.docs.filter(item => sameFavorite(recording, item));
+      await Promise.all(matches.map(item => deleteDoc(item.ref)));
       return { success: true, isFavorite: false };
     } catch (e) {
       console.warn('[Firebase] removeFavorite error:', e);
@@ -542,45 +542,16 @@ class FirebaseService {
       const modules = await loadFirebaseModules();
       if (!modules || !uid || !track) return false;
       const cleanUid = String(uid).replace(/[\/\.]/g, '_');
-      const { collection, doc, getDocs, setDoc, serverTimestamp } = modules.firestoreMethods;
-
-      const ytId = (track.youtube_id || (typeof track.id === 'string' && track.id.startsWith('yt_') ? track.id.substring(3) : '')).trim().toLowerCase();
-      const rawTitle = (track.title || '').trim().toLowerCase();
-
-      // Check if it already exists
-      const snap = await getDocs(collection(modules.db, `users/${cleanUid}/favorites`));
-      let alreadyFavorited = false;
-      snap.docs.forEach(d => {
-        const data = d.data();
-        const docYtId = String(data.youtube_id || '').trim().toLowerCase();
-        const docTitle = String(data.title || '').trim().toLowerCase();
-        const docIdLower = d.id.toLowerCase();
-        if ((ytId && (docYtId === ytId || docIdLower === ytId)) || (rawTitle && docTitle === rawTitle)) {
-          alreadyFavorited = true;
-        }
-      });
-
-      if (alreadyFavorited) {
-        await this.removeFavorite(uid, track);
+      const { collection, getDocs, deleteDoc } = modules.firestoreMethods;
+      const recording = recordingMetadata(track);
+      if (!recording) return false;
+      const snap = await getDocs(collection(modules.db, 'users/' + cleanUid + '/favorites'));
+      const matches = snap.docs.filter(item => sameFavorite(recording, item));
+      if (matches.length) {
+        await Promise.all(matches.map(item => deleteDoc(item.ref)));
         return { isFavorite: false };
-      } else {
-        const rawKey = track.youtube_id || track.id || ('track_' + Date.now());
-        const trackKey = String(rawKey).replace(/[\/\.]/g, '_');
-        const favRef = doc(modules.db, `users/${cleanUid}/favorites`, trackKey);
-        const payload = {
-          id: track.id || track.db_id || ('yt_' + (track.youtube_id || '')),
-          db_id: track.db_id || track.id || null,
-          youtube_id: track.youtube_id || '',
-          title: track.title || 'Unknown Title',
-          artist: track.artist || 'Unknown Artist',
-          cover_url: track.cover_url || track.cover || '',
-          duration: track.duration || 210,
-          format: track.format || 'YT AUDIO 320k',
-          addedAt: serverTimestamp()
-        };
-        await setDoc(favRef, payload);
-        return { isFavorite: true };
       }
+      return await this.saveFavorite(uid, recording) ? { isFavorite: true } : false;
     } catch (err) {
       console.warn('[Firebase] toggleFavorite error:', err);
       return false;
@@ -592,21 +563,12 @@ class FirebaseService {
       const modules = await loadFirebaseModules();
       if (!modules || !uid || !track) return false;
       const cleanUid = String(uid).replace(/[\/\.]/g, '_');
-      const rawKey = track.youtube_id || track.id || ('track_' + Date.now());
-      const trackKey = String(rawKey).replace(/[\/\.]/g, '_');
+      const recording = recordingMetadata(track);
+      if (!recording) return false;
+      const trackKey = (recording.youtube_id || recording.id).replace(/[/.]/g, '_');
       const { doc, setDoc, serverTimestamp } = modules.firestoreMethods;
-      const favRef = doc(modules.db, `users/${cleanUid}/favorites`, trackKey);
-      const payload = {
-        id: track.id || track.db_id || ('yt_' + track.youtube_id),
-        db_id: track.db_id || track.id || null,
-        youtube_id: track.youtube_id || '',
-        title: track.title || 'Unknown Title',
-        artist: track.artist || 'Unknown Artist',
-        cover_url: track.cover_url || track.cover || '',
-        duration: track.duration || 210,
-        format: track.format || 'YT AUDIO 320k',
-        addedAt: serverTimestamp()
-      };
+      const favRef = doc(modules.db, 'users/' + cleanUid + '/favorites', trackKey);
+      const payload = { ...recording, addedAt: serverTimestamp() };
       await setDoc(favRef, payload, { merge: true });
       return true;
     } catch (err) {
@@ -624,16 +586,8 @@ class FirebaseService {
       if (!modules || !uid || !track) return;
       const cleanUid = String(uid).replace(/[\/\.]/g, '_');
       const { collection, addDoc, serverTimestamp } = modules.firestoreMethods;
-      const cleanTrack = {
-        id: track.id || track.db_id || ('yt_' + track.youtube_id),
-        db_id: track.db_id || track.id || null,
-        youtube_id: track.youtube_id || '',
-        title: track.title || 'Unknown Title',
-        artist: track.artist || 'Unknown Artist',
-        cover_url: track.cover_url || track.cover || '',
-        duration: track.duration || 210,
-        format: track.format || 'YT 320k'
-      };
+      const cleanTrack = recordingMetadata(track);
+      if (!cleanTrack || cleanUid.toLowerCase() === 'guest') return;
       await addDoc(collection(modules.db, `users/${cleanUid}/history`), {
         track: cleanTrack,
         durationPlayed,
@@ -671,18 +625,9 @@ class FirebaseService {
       const cleanUid = String(uid).replace(/[\/\.]/g, '_');
       const { collection, getDocs, deleteDoc } = modules.firestoreMethods;
 
-      const uidsToClear = [cleanUid];
-      if (cleanUid.includes('hirasakai0725')) {
-        uidsToClear.push('goog_115424860304779353235', '6400');
-      }
-
-      for (const targetUid of uidsToClear) {
-        try {
-          const snap = await getDocs(collection(modules.db, `users/${targetUid}/history`));
-          const deletes = snap.docs.map(d => deleteDoc(d.ref));
-          await Promise.all(deletes);
-        } catch (_) {}
-      }
+      if (cleanUid.toLowerCase() === 'guest') return false;
+      const snap = await getDocs(collection(modules.db, 'users/' + cleanUid + '/history'));
+      await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
       return true;
     } catch (e) {
       console.warn('[Firebase] clearHistory error:', e);

@@ -9,12 +9,72 @@ class YouTubeMusicService {
     private static $cacheDir = __DIR__ . '/../../logs/yt_cache';
 
     /**
-     * Search tracks exclusively from YouTube Music (Songs, Official MVs, Audio)
-     * @param string $query User keyword
-     * @param int $limit Number of tracks to return (e.g. 8 or 12)
-     * @param string $category 'all' | 'vpop' | 'lofi' | 'synthwave' | 'anime' | 'audiophile'
-     * @param int $offset Pagination offset (0, 8, 16...)
+     * The search screen needs matching releases, not the recommendations
+     * supplied by the general feed when a keyword has no results.
      */
+    public static function searchPage($query, $category, $limit, $offset, $excludeIds) {
+        $query = trim($query);
+        if ($query === '') {
+            $term = self::getQueryForOffset('', $category, $offset, $limit);
+            $tracks = self::searchYouTubeMusic($term);
+        } else {
+            $styles = [
+                'chill' => 'chill', 'energy' => 'remix', 'mood' => 'ballad',
+                'focus' => 'instrumental', 'vpop' => 'vpop', 'retro' => 'retro',
+                'audiophile' => 'acoustic'
+            ];
+            $term = isset($styles[$category]) ? $query . ' ' . $styles[$category] : $query;
+            $tracks = self::searchYouTubeMusic($term);
+            if (!$tracks) {
+                $tracks = self::searchDirectMusicFiltered($term);
+            }
+
+            // The provider may return recommendations for a nonsense query.
+            // Check titles, credited artists and album names without Vietnamese accents.
+            $words = array_diff(array_unique(explode(' ', self::searchText($query))), ['', 'album']);
+            if (!$words) return [];
+            $exact = [];
+            $partial = [];
+            foreach ($tracks as $track) {
+                $text = self::searchText($track['title'] . ' ' . $track['artist'] . ' ' . ($track['album'] ?? ''));
+                $matches = 0;
+                foreach ($words as $word) {
+                    if (str_contains(' ' . $text . ' ', ' ' . $word . (mb_strlen($word) < 3 ? ' ' : ''))) {
+                        $matches++;
+                    }
+                }
+                if ($matches === count($words)) {
+                    $exact[] = $track;
+                } elseif ($matches >= ceil(count($words) * 0.75)) {
+                    $partial[] = $track;
+                }
+            }
+            $tracks = $exact ?: $partial;
+        }
+
+        // Multiple uploads of one recording can have different video IDs.
+        // Deduplicate before excluding previous pages so duplicates stay hidden.
+        $unique = [];
+        foreach ($tracks as $track) {
+            $key = mb_strtolower(implode('|', [$track['title'], $track['artist'], $track['album'] ?? '']), 'UTF-8');
+            $unique[$key] ??= $track;
+        }
+        $seen = array_flip($excludeIds);
+        $tracks = array_filter($unique, static function ($track) use ($seen) {
+            return !isset($seen[$track['youtube_id']]);
+        });
+        return array_slice(array_values($tracks), $query !== '' && !$excludeIds ? $offset : 0, $limit + 1);
+    }
+
+    public static function searchText(string $value): string {
+        $value = preg_replace([
+            '/[àáảãạăằắẳẵặâầấẩẫậ]/u', '/[èéẻẽẹêềếểễệ]/u', '/[ìíỉĩị]/u',
+            '/[òóỏõọôồốổỗộơờớởỡợ]/u', '/[ùúủũụưừứửữự]/u', '/[ỳýỷỹỵ]/u', '/đ/u',
+            '/\p{M}+/u', '/[^\p{L}\p{N}]+/u'
+        ], ['a', 'e', 'i', 'o', 'u', 'y', 'd', '', ' '], mb_strtolower($value, 'UTF-8'));
+        return trim($value ?? '');
+    }
+
     /**
      * Search tracks exclusively from YouTube Music (Songs, Official MVs, Audio)
      * @param string $query User keyword
@@ -63,11 +123,6 @@ class YouTubeMusicService {
 
         if (!empty($allTracks)) {
             return array_slice($allTracks, 0, $limit);
-        }
-
-        // Curated fallback only when no specific keyword was searched
-        if (!$isSpecificKeyword) {
-            return array_slice(self::getCuratedCatalog(), $offset % 12, $limit);
         }
 
         return [];
@@ -300,7 +355,7 @@ class YouTubeMusicService {
 
                 $durationText = '';
                 foreach (($item['lengthText']['runs'] ?? []) as $r) $durationText .= $r['text'] ?? '';
-                $durationText = trim($durationText) ?: '03:30';
+                $durationText = trim($durationText);
                 $durationSeconds = self::parseDurationSeconds($durationText);
 
                 if (empty($title) || self::isNonMusicTitle($title, $artist)) continue;
@@ -322,7 +377,7 @@ class YouTubeMusicService {
                     'duration_str' => $durationText,
                     'cover_url' => $cover,
                     'source_type' => 'youtube',
-                    'format' => 'YT AUDIO 320k'
+                    'format' => 'YouTube Music'
                 ];
                 $seen[$videoId] = true;
                 if (count($results) >= 24) break;
@@ -357,7 +412,7 @@ class YouTubeMusicService {
             @mkdir(self::$cacheDir, 0777, true);
         }
 
-        $cacheKey = md5('ytm_' . strtolower(trim($query)));
+        $cacheKey = md5('ytm_metadata_v3_' . strtolower(trim($query)));
         $cacheFile = self::$cacheDir . "/yt_{$cacheKey}.json";
 
         // 15-minute disk cache validation
@@ -422,37 +477,26 @@ class YouTubeMusicService {
                 // Non-music filter: skip gaming streams, vlogs, long videos
                 if (self::isNonMusicTitle($title)) continue;
 
-                // Artist & Duration in flexColumns & Accessibility Label
+                // Preserve the credits and album supplied by the music catalog.
+                // Splitting the play button label on a dash corrupts many titles.
                 $subRuns = $item['flexColumns'][1]['musicResponsiveListItemFlexColumnRenderer']['text']['runs'] ?? [];
-                $artist = '';
+                $artists = [];
+                $album = '';
                 $durationText = '';
-                $durationSeconds = 210;
-
-                // Priority 1: Check Play Button accessibility label (e.g. "Phát [Title] - [Artist]")
-                $playLabel = $item['overlay']['musicItemThumbnailOverlayRenderer']['content']['musicPlayButtonRenderer']['accessibilityPlayData']['accessibilityData']['label'] ?? '';
-                if ($playLabel) {
-                    $parts = explode(' - ', $playLabel, 2);
-                    if (count($parts) === 2 && !empty(trim($parts[1]))) {
-                        $artist = trim($parts[1]);
+                foreach ($subRuns as $run) {
+                    $text = trim($run['text'] ?? '');
+                    $type = $run['navigationEndpoint']['browseEndpoint']['browseEndpointContextSupportedConfigs']['browseEndpointContextMusicConfig']['pageType'] ?? '';
+                    if ($text === '') continue;
+                    if (in_array($type, ['MUSIC_PAGE_TYPE_ARTIST', 'MUSIC_PAGE_TYPE_USER_CHANNEL'], true)) {
+                        $artists[] = $text;
+                    } elseif ($type === 'MUSIC_PAGE_TYPE_ALBUM') {
+                        $album = $text;
+                    } elseif (preg_match('/^\d+:\d+(?::\d+)?$/', $text)) {
+                        $durationText = $text;
                     }
                 }
-
-                // Priority 2: Extract duration & secondary artist from subRuns
-                foreach ($subRuns as $r) {
-                    $t = trim($r['text'] ?? '');
-                    if (empty($t) || $t === '•') continue;
-                    if (preg_match('/^(\d+):(\d+)(?::(\d+))?$/', $t)) {
-                        $durationText = $t;
-                        $durationSeconds = self::parseDurationSeconds($t);
-                    } elseif (empty($artist) && !str_contains($t, 'lượt xem') && !str_contains($t, 'views') && !str_contains($t, 'Video') && !str_contains($t, 'Bài hát') && !str_contains($t, 'Song') && !str_contains($t, 'Năm')) {
-                        if (!preg_match('/^\d+$/', $t)) {
-                            $artist = $t;
-                        }
-                    }
-                }
-                if (empty($artist)) {
-                    $artist = 'Nghệ sĩ YouTube';
-                }
+                $artist = implode(', ', array_unique($artists)) ?: ($subRuns[0]['text'] ?? 'YouTube Music');
+                $durationSeconds = self::parseDurationSeconds($durationText);
 
                 // Non-music filter: skip gaming streams, vlogs, audiobooks, drama, dharma talks
                 if (self::isNonMusicTitle($title, $artist)) {
@@ -467,8 +511,11 @@ class YouTubeMusicService {
 
                 $thumbs = $item['thumbnail']['musicThumbnailRenderer']['thumbnail']['thumbnails'] ?? [];
                 $cover = !empty($thumbs) ? end($thumbs)['url'] : '';
-                if (empty($cover) || strpos($cover, 'googleusercontent') !== false || strpos($cover, 'sqp=') !== false) {
+                if (empty($cover) || str_contains($cover, 'sqp=')) {
                     $cover = "https://i.ytimg.com/vi/{$videoId}/hqdefault.jpg";
+                } elseif (str_contains($cover, 'googleusercontent.com/')) {
+                    // Use the same square artwork at shelf resolution on desktop.
+                    $cover = preg_replace('/=w\d+-h\d+/', '=w544-h544', $cover);
                 }
 
                 $results[] = [
@@ -476,12 +523,12 @@ class YouTubeMusicService {
                     'youtube_id' => $videoId,
                     'title' => $title,
                     'artist' => $artist,
-                    'album' => 'YouTube Music',
+                    'album' => $album,
                     'duration' => $durationSeconds,
-                    'duration_str' => $durationText ?: self::formatDurationString($durationSeconds),
+                    'duration_str' => $durationText,
                     'cover_url' => $cover,
                     'source_type' => 'youtube',
-                    'format' => 'YT AUDIO 320k'
+                    'format' => 'YouTube Music'
                 ];
                 $seen[$videoId] = true;
             }
@@ -571,7 +618,7 @@ class YouTubeMusicService {
                                     'duration_str' => $durationText,
                                     'cover_url' => $thumb,
                                     'source_type' => 'youtube',
-                                    'format' => 'YT AUDIO 320k'
+                                    'format' => 'YouTube Music'
                                 ];
                             }
                         }
@@ -671,14 +718,14 @@ class YouTubeMusicService {
      * Helper to parse "3:45" or "1:02:30" into integer seconds
      */
     private static function parseDurationSeconds($str) {
-        if (empty($str)) return 210;
+        if (empty($str)) return 0;
         $parts = array_map('intval', explode(':', $str));
         if (count($parts) === 3) {
             return $parts[0] * 3600 + $parts[1] * 60 + $parts[2];
         } elseif (count($parts) === 2) {
             return $parts[0] * 60 + $parts[1];
         }
-        return 210;
+        return 0;
     }
 
     /**
@@ -693,109 +740,5 @@ class YouTubeMusicService {
             return sprintf('%d:%02d:%02d', $h, $m, $s);
         }
         return sprintf('%02d:%02d', $m, $s);
-    }
-
-    /**
-     * Curated catalog for initial feed or explore view
-     */
-    public static function getCuratedCatalog() {
-        return [
-            [
-                'id' => 'yt_SlQR9iu09bQ',
-                'youtube_id' => 'SlQR9iu09bQ',
-                'title' => 'COME MY WAY (Official Music Video)',
-                'artist' => 'Sơn Tùng M-TP x Tyga',
-                'album' => 'M-TP Entertainment',
-                'duration' => 208,
-                'duration_str' => '03:28',
-                'cover_url' => 'https://i.ytimg.com/vi/SlQR9iu09bQ/hqdefault.jpg',
-                'source_type' => 'youtube',
-                'format' => 'FLAC 192k 24-bit'
-            ],
-            [
-                'id' => 'yt_2WWYO8Kd5Gc',
-                'youtube_id' => '2WWYO8Kd5Gc',
-                'title' => 'Đừng Làm Trái Tim Anh Đau',
-                'artist' => 'Sơn Tùng M-TP',
-                'album' => 'M-TP Records',
-                'duration' => 334,
-                'duration_str' => '05:34',
-                'cover_url' => 'https://i.ytimg.com/vi/2WWYO8Kd5Gc/hqdefault.jpg',
-                'source_type' => 'youtube',
-                'format' => 'FLAC 96k 24-bit'
-            ],
-            [
-                'id' => 'yt_jfKfPfyJRdk',
-                'youtube_id' => 'jfKfPfyJRdk',
-                'title' => 'lofi hip hop radio - beats to relax/study to',
-                'artist' => 'Lofi Girl',
-                'album' => 'ChilledCow Records',
-                'duration' => 360,
-                'duration_str' => '06:00',
-                'cover_url' => 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
-                'source_type' => 'youtube',
-                'format' => 'VINYL LO-FI'
-            ],
-            [
-                'id' => 'yt_MVPTGNGiI-4',
-                'youtube_id' => 'MVPTGNGiI-4',
-                'title' => 'Synthwave Radio - Chill synth / retro beats',
-                'artist' => 'Lofi Girl Synthwave',
-                'album' => 'Retro Cyberpunk',
-                'duration' => 360,
-                'duration_str' => '06:00',
-                'cover_url' => 'https://i.ytimg.com/vi/MVPTGNGiI-4/hqdefault.jpg',
-                'source_type' => 'youtube',
-                'format' => 'DSD 2.8M'
-            ],
-            [
-                'id' => 'yt_N29Tsihv998',
-                'youtube_id' => 'N29Tsihv998',
-                'title' => 'Chúng Ta Của Tương Lai',
-                'artist' => 'Sơn Tùng M-TP',
-                'album' => 'M-TP Entertainment',
-                'duration' => 252,
-                'duration_str' => '04:12',
-                'cover_url' => 'https://i.ytimg.com/vi/N29Tsihv998/hqdefault.jpg',
-                'source_type' => 'youtube',
-                'format' => 'V-POP MASTER'
-            ],
-            [
-                'id' => 'yt_G7KNmW9a75Y',
-                'youtube_id' => 'G7KNmW9a75Y',
-                'title' => 'Nấu Ăn Cho Em',
-                'artist' => 'Đen ft. PiaLinh',
-                'album' => 'Đen Vâu Official',
-                'duration' => 280,
-                'duration_str' => '04:40',
-                'cover_url' => 'https://i.ytimg.com/vi/G7KNmW9a75Y/hqdefault.jpg',
-                'source_type' => 'youtube',
-                'format' => 'ACOUSTIC 24b'
-            ],
-            [
-                'id' => 'yt_488ceQWoGGw',
-                'youtube_id' => '488ceQWoGGw',
-                'title' => 'Có Chắc Yêu Là Đây',
-                'artist' => 'Sơn Tùng M-TP',
-                'album' => 'M-TP Records',
-                'duration' => 202,
-                'duration_str' => '03:22',
-                'cover_url' => 'https://i.ytimg.com/vi/488ceQWoGGw/hqdefault.jpg',
-                'source_type' => 'youtube',
-                'format' => 'V-POP MASTER'
-            ],
-            [
-                'id' => 'yt_J2U_5x6NcrM',
-                'youtube_id' => 'J2U_5x6NcrM',
-                'title' => 'Lạ Lùng',
-                'artist' => 'Vũ.',
-                'album' => 'Vũ. Official',
-                'duration' => 264,
-                'duration_str' => '04:24',
-                'cover_url' => 'https://i.ytimg.com/vi/J2U_5x6NcrM/hqdefault.jpg',
-                'source_type' => 'youtube',
-                'format' => 'INDIE FLAC'
-            ]
-        ];
     }
 }

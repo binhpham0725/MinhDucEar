@@ -6,6 +6,8 @@
  * - Weighted Taste Ranking & Artist Diversity Interleaving
  */
 
+import albumSelection from './external/albums.json' with { type: 'json' };
+
 const historyCache = new Map(); // key: userId -> array of history items
 
 const FIREBASE_CONFIG = {
@@ -84,6 +86,33 @@ function fromFirestoreFields(fields = {}) {
   return obj;
 }
 
+// Keep the recording id case-sensitive across Firestore and the memory cache.
+function historyTrack(track) {
+  const rawId = String(track.id || track.track_id || track.db_id || '').trim();
+  const local = ['database', 'stream', 'firebase'].includes(track.source_type)
+    || (track.audio_url && track.source_type !== 'youtube');
+  const video = local ? '' : String(track.youtube_id || (rawId.startsWith('yt_') ? rawId.slice(3) : '')).trim();
+  if (video && !/^[\w-]{11}$/.test(video)) return null;
+  if (!video && (!rawId || rawId === 'yt_' || track.source_type === 'youtube')) return null;
+  const id = video ? 'yt_' + video : rawId;
+  const dbId = [track.db_id, track.track_id, track.id].find(v => /^[1-9]\d*$/.test(v));
+  const audioUrl = video ? '' : String(track.audio_url || '');
+  return {
+    id,
+    db_id: dbId || null,
+    track_id: dbId || id,
+    youtube_id: video,
+    source_type: video ? 'youtube' : track.source_type || (audioUrl ? 'stream' : 'database'),
+    audio_url: audioUrl,
+    title: track.title || 'Bản nhạc',
+    artist: track.artist || 'Nghệ sĩ',
+    album: track.album || '',
+    cover_url: track.cover_url || (video ? 'https://i.ytimg.com/vi/' + video + '/hqdefault.jpg' : ''),
+    duration: Math.max(0, parseInt(track.duration, 10) || 0),
+    format: video ? 'YouTube Music' : track.format || ''
+  };
+}
+
 async function getFirestoreHistory(uid, limitCount = 50) {
   try {
     const cleanUid = cleanId(uid);
@@ -94,20 +123,11 @@ async function getFirestoreHistory(uid, limitCount = 50) {
     if (!data || !data.documents) return [];
     return data.documents.map(d => {
       const parsed = fromFirestoreFields(d.fields);
-      const tr = parsed.track || parsed;
-      return {
-        id: tr.id || ('yt_' + tr.youtube_id),
-        track_id: tr.db_id || tr.track_id || null,
-        youtube_id: tr.youtube_id || '',
-        title: tr.title || 'Bản nhạc',
-        artist: tr.artist || 'Nghệ sĩ',
-        cover_url: tr.cover_url || (tr.youtube_id ? `https://i.ytimg.com/vi/${tr.youtube_id}/hqdefault.jpg` : ''),
-        duration: tr.duration || 210,
-        format: tr.format || 'YT 320k',
-        played_at: parsed.played_at || (parsed.playedAt ? new Date(parsed.playedAt).toISOString() : new Date().toISOString()),
-        playedAt: parsed.playedAt || (d.createTime ? new Date(d.createTime).getTime() : Date.now())
-      };
-    }).filter(h => h && h.title && h.title !== 'Bài hát' && (h.youtube_id || (h.id && h.id !== 'yt_')));
+      const track = historyTrack(parsed.track || parsed);
+      if (!track) return null;
+      const playedAt = new Date(parsed.playedAt || parsed.played_at || d.createTime).getTime() || 0;
+      return { ...track, playedAt, played_at: new Date(playedAt).toISOString() };
+    }).filter(Boolean);
   } catch (e) {
     return [];
   }
@@ -116,7 +136,7 @@ async function getFirestoreHistory(uid, limitCount = 50) {
 async function saveFirestoreHistory(uid, trackKey, historyData) {
   try {
     const cleanUid = cleanId(uid);
-    const cleanKey = cleanId(trackKey);
+    const cleanKey = encodeURIComponent(trackKey.replace(/[/.]/g, '_'));
     const url = `${FIRESTORE_BASE_URL}/users/${cleanUid}/history/${cleanKey}?key=${FIREBASE_CONFIG.apiKey}`;
     await fetch(url, {
       method: 'PATCH',
@@ -129,24 +149,13 @@ async function saveFirestoreHistory(uid, trackKey, historyData) {
 async function deleteFirestoreHistory(uid) {
   try {
     const cleanUid = cleanId(uid);
-    const uids = [cleanUid];
-    if (cleanUid.includes('hirasakai0725')) {
-      uids.push('goog_115424860304779353235', '6400');
-    }
-    for (const targetUid of uids) {
-      try {
-        const url = `${FIRESTORE_BASE_URL}/users/${targetUid}/history?key=${FIREBASE_CONFIG.apiKey}&pageSize=100`;
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        const data = await res.json();
-        if (Array.isArray(data.documents)) {
-          const deletePromises = data.documents.map(d =>
-            fetch(`https://firestore.googleapis.com/v1/${d.name}?key=${FIREBASE_CONFIG.apiKey}`, { method: 'DELETE' })
-          );
-          await Promise.all(deletePromises);
-        }
-      } catch (_) {}
-    }
+    const url = FIRESTORE_BASE_URL + '/users/' + cleanUid + '/history?key=' + FIREBASE_CONFIG.apiKey + '&pageSize=100';
+    const response = await fetch(url);
+    if (!response.ok) return;
+    const data = await response.json();
+    await Promise.all((data.documents || []).map(d =>
+      fetch("https://firestore.googleapis.com/v1/" + d.name + "?key=" + FIREBASE_CONFIG.apiKey, { method: 'DELETE' })
+    ));
   } catch (e) {
     console.warn('[Firestore] deleteHistory error:', e);
   }
@@ -257,10 +266,10 @@ function isNonMusic(title = '', artist = '') {
 
 function parseDurationSeconds(durationStr = '') {
   const parts = String(durationStr || '').split(':').map(Number);
-  if (parts.some(Number.isNaN)) return 210;
+  if (parts.some(Number.isNaN)) return 0;
   if (parts.length === 2) return parts[0] * 60 + parts[1];
   if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-  return 210;
+  return 0;
 }
 
 function extractItemsRecursively(obj, out = [], rendererKey = 'musicResponsiveListItemRenderer') {
@@ -323,40 +332,34 @@ async function searchYouTubeMusic(query, songsOnly = true, maxDuration = 720) {
       const title = titleRuns.map(r => r.text || '').join('').trim();
       if (!title || isNonMusic(title)) continue;
 
-      let artist = '';
-      let durationSeconds = 210;
-      let durationText = '03:30';
-
-      const playLabel = item.overlay?.musicItemThumbnailOverlayRenderer?.content?.musicPlayButtonRenderer?.accessibilityPlayData?.accessibilityData?.label || '';
-      if (playLabel) {
-        const parts = playLabel.split(' - ');
-        if (parts.length === 2 && parts[1].trim()) {
-          artist = parts[1].trim();
-        }
-      }
-
       const subRuns = item.flexColumns?.[1]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
-      for (const r of subRuns) {
-        const t = (r.text || '').trim();
-        if (!t || t === '•') continue;
-        if (/^(\d+):(\d+)(?::(\d+))?$/.test(t)) {
-          durationText = t;
-          durationSeconds = parseDurationSeconds(t);
-        } else if (!artist && !t.includes('lượt xem') && !t.includes('views') && !t.includes('Video') && !t.includes('Bài hát') && !t.includes('Song')) {
-          if (!/^\d+$/.test(t)) {
-            artist = t;
-          }
+      const artists = new Set();
+      let album = '';
+      let durationText = '';
+      for (const run of subRuns) {
+        const text = (run.text || '').trim();
+        const type = run.navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType;
+        if (!text) continue;
+        if (type === 'MUSIC_PAGE_TYPE_ARTIST' || type === 'MUSIC_PAGE_TYPE_USER_CHANNEL') {
+          artists.add(text);
+        } else if (type === 'MUSIC_PAGE_TYPE_ALBUM') {
+          album = text;
+        } else if (/^\d+:\d+(?::\d+)?$/.test(text)) {
+          durationText = text;
         }
       }
-
-      if (!artist) artist = 'Nghệ sĩ YouTube';
+      if (!durationText) continue;
+      const artist = [...artists].join(', ') || subRuns[0]?.text || 'YouTube Music';
+      const durationSeconds = parseDurationSeconds(durationText);
       if (isNonMusic(title, artist)) continue;
       if (durationSeconds < 45 || durationSeconds > maxDuration) continue;
 
       const thumbs = item.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails || [];
-      let cover = thumbs.length ? thumbs[thumbs.length - 1].url : `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-      if (!cover || cover.includes('googleusercontent') || cover.includes('sqp=')) {
-        cover = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+      let cover = thumbs.at(-1)?.url;
+      if (!cover || cover.includes('sqp=')) {
+        cover = 'https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg';
+      } else if (cover.includes('googleusercontent.com/')) {
+        cover = cover.replace(/=w\d+-h\d+/, '=w544-h544');
       }
 
       seen.add(videoId);
@@ -365,14 +368,13 @@ async function searchYouTubeMusic(query, songsOnly = true, maxDuration = 720) {
         youtube_id: videoId,
         title,
         artist,
-        album: 'YouTube Music',
+        album,
         duration: durationSeconds,
         duration_text: durationText,
-        format: 'YT AUDIO 320k',
+        format: 'YouTube Music',
         cover_url: cover,
         source_type: 'youtube',
-        _origin: 'ytm_songs_search',
-        views_count: Math.floor(Math.random() * 50000) + 5000
+        _origin: 'ytm_songs_search'
       });
     }
     return tracks;
@@ -440,7 +442,7 @@ async function fetchYouTubeMusicRadio(seedVideoId, limit = 15) {
 
       const title = (item.title?.runs || []).map(r => r.text || '').join('').trim();
       const artist = (item.shortBylineText?.runs || []).map(r => r.text || '').join('').trim() || 'YouTube Music';
-      const durationText = (item.lengthText?.runs || []).map(r => r.text || '').join('').trim() || '03:30';
+      const durationText = (item.lengthText?.runs || []).map(r => r.text || '').join('').trim();
       const durationSeconds = parseDurationSeconds(durationText);
 
       if (!title || isNonMusic(title, artist)) continue;
@@ -461,7 +463,7 @@ async function fetchYouTubeMusicRadio(seedVideoId, limit = 15) {
         album: 'YouTube Music Radio',
         duration: durationSeconds,
         duration_text: durationText,
-        format: 'YT AUDIO 320k',
+        format: 'YouTube Music',
         cover_url: cover,
         source_type: 'youtube',
         _origin: 'ytm_radio',
@@ -520,7 +522,7 @@ function rankAndDiversifyTracks(candidates, options = {}) {
     if (artistMatched) score += 40;
 
     // Gentle boost for standard song length (2m - 6m)
-    const dur = Number(t.duration) || 210;
+    const dur = Number(t.duration) || 0;
     if (dur >= 120 && dur <= 360) score += 12;
 
     // Mild jitter for freshness across refreshes
@@ -569,6 +571,108 @@ function rankAndDiversifyTracks(candidates, options = {}) {
   return final;
 }
 
+// Album browse IDs select an exact release. Never rebuild its tracks with a song search.
+const albumIdPattern = /^MPRE[a-zA-Z0-9_-]{8,64}$/;
+const albumFilter = 'EgWKAQIYAWoKEAMQCRAFEAoQBA%3D%3D';
+
+function albumText(text) {
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function albumColumn(row, index) {
+  const runs = row.flexColumns?.[index]?.musicResponsiveListItemFlexColumnRenderer?.text?.runs || [];
+  return runs.map(r => r.text).join('').replace(/\s+/g, ' ').trim();
+}
+
+async function albumMetadata(method, params) {
+  try {
+    const client = { clientName: 'WEB_REMIX', clientVersion: '1.20240401.01.00', hl: 'vi', gl: 'VN' };
+    const response = await fetch('https://music.youtube.com/youtubei/v1/' + method, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Referer: 'https://music.youtube.com/' },
+      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({ context: { client }, ...params })
+    });
+    return response.ok ? await response.json() : {};
+  } catch {
+    return {};
+  }
+}
+
+async function findAlbums(query) {
+  if (!query) return albumSelection;
+  const words = albumText(query).split(' ').filter(word => word && word !== 'album');
+  if (!words.length) return [];
+  const data = await albumMetadata('search', { query, params: albumFilter });
+  const tab = data.contents?.tabbedSearchResultsRenderer?.tabs?.[0]?.tabRenderer;
+  const sections = tab?.content?.sectionListRenderer?.contents || [];
+  const candidates = [];
+  for (const section of sections) {
+    for (const entry of section.musicShelfRenderer?.contents || []) {
+      const row = entry.musicResponsiveListItemRenderer;
+      const id = row?.navigationEndpoint?.browseEndpoint?.browseId;
+      if (!albumIdPattern.test(id)) continue;
+      const [kind, artist, year] = albumColumn(row, 1).split(' • ');
+      if (!artist || kind === 'Đĩa đơn' || kind === 'Single') continue;
+      const title = albumColumn(row, 0);
+      const cover = row.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.at(-1)?.url;
+      if (title && cover?.startsWith('https://')) {
+        candidates.push({ id, query: id, title, artist, cover, year: /^\d{4}$/.test(year) ? year : '' });
+      }
+    }
+  }
+  const seen = new Set();
+  return candidates.concat(albumSelection).filter(album => {
+    const name = ' ' + albumText(album.title + ' ' + album.artist) + ' ';
+    if (seen.has(name) || seen.has(album.id)) return false;
+    if (!words.every(word => name.includes(' ' + word + (word.length < 3 ? ' ' : '')))) return false;
+    seen.add(name);
+    seen.add(album.id);
+    return true;
+  });
+}
+
+async function getAlbumTracks(query) {
+  let browseId = query;
+  if (!albumIdPattern.test(browseId)) {
+    // Older favorites contained a text query instead of a browse ID.
+    const key = albumText(query).replaceAll(' ', '');
+    browseId = albumSelection.find(album => {
+      const title = albumText(album.title).replaceAll(' ', '');
+      const artist = albumText(album.artist).replaceAll(' ', '');
+      return key.startsWith(title) && (title + artist).startsWith(key);
+    })?.id;
+    if (!browseId) return [];
+  }
+  const data = await albumMetadata('browse', { browseId });
+  const page = data.contents?.twoColumnBrowseResultsRenderer;
+  const header = page?.tabs?.[0]?.tabRenderer?.content?.sectionListRenderer?.contents?.[0]?.musicResponsiveHeaderRenderer;
+  const meta = data.microformat?.microformatDataRenderer;
+  const album = meta?.title || header?.title?.runs?.[0]?.text || '';
+  const cover = meta?.thumbnail?.thumbnails?.at(-1)?.url
+    || header?.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.at(-1)?.url || '';
+  const artist = header?.straplineTextOne?.runs?.map(r => r.text).join('') || '';
+  const sections = page?.secondaryContents?.sectionListRenderer?.contents || [];
+  const shelf = sections.find(section => section.musicShelfRenderer)?.musicShelfRenderer;
+  const tracks = [];
+  for (const entry of shelf?.contents || []) {
+    const row = entry.musicResponsiveListItemRenderer;
+    const video = row?.playlistItemData?.videoId;
+    if (!/^[a-zA-Z0-9_-]{11}$/.test(video)) continue;
+    const title = albumColumn(row, 0);
+    if (!title) continue;
+    const time = row.fixedColumns?.[0]?.musicResponsiveListItemFixedColumnRenderer?.text?.runs?.[0]?.text || '';
+    tracks.push({
+      id: 'yt_' + video, youtube_id: video, title, album, artist: albumColumn(row, 1) || artist,
+      duration: time ? parseDurationSeconds(time) : 0, duration_str: time,
+      cover_url: cover, source_type: 'youtube', format: 'YouTube Music'
+    });
+  }
+  return tracks;
+}
+
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -576,7 +680,10 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const bodyObj = (typeof req.body === 'object' && req.body !== null) ? req.body : {};
+  let bodyObj = (typeof req.body === 'object' && req.body !== null) ? req.body : {};
+  if (typeof req.body === 'string') {
+    try { bodyObj = JSON.parse(req.body) || {}; } catch {}
+  }
   const action = url.searchParams.get('action') || bodyObj.action || 'initial_feed';
   const category = (url.searchParams.get('category') || bodyObj.category || 'all').toLowerCase();
   const limit = Math.min(parseInt(url.searchParams.get('limit') || bodyObj.limit || '8', 10), 30);
@@ -592,7 +699,7 @@ export default async function handler(req, res) {
   const rawGenres = url.searchParams.get('taste_genres') || bodyObj.taste_genres || '';
   const tasteGenres = rawGenres ? rawGenres.split(',').map(s => s.trim()).filter(Boolean) : [];
   const tasteSource = (url.searchParams.get('taste_source') || bodyObj.taste_source || '').trim();
-  const userIdParam = (url.searchParams.get('user_id') || bodyObj.user_id || '').trim();
+  const userIdParam = String(url.searchParams.get('user_id') || bodyObj.user_id || '').trim();
 
   try {
     // 1. INITIAL FEED / MADE FOR YOU (Google-Account Personalized Songs-Only Engine)
@@ -747,18 +854,38 @@ export default async function handler(req, res) {
 
     // 3. SEARCH (Strict Songs-Only)
     if (action === 'search') {
-      let searchQuery = query;
-      if (!searchQuery) {
-        const catQueries = CATEGORY_QUERIES[category] || CATEGORY_QUERIES.all;
-        const page = Math.floor(offset / Math.max(1, limit));
-        searchQuery = catQueries[page % catQueries.length];
+      const styles = {
+        chill: 'chill', energy: 'remix', mood: 'ballad', focus: 'instrumental',
+        vpop: 'vpop', retro: 'retro', audiophile: 'acoustic'
+      };
+      const topic = CATEGORY_QUERIES[category] || CATEGORY_QUERIES.all;
+      const page = Math.floor(offset / Math.max(1, limit));
+      const term = query ? [query, styles[category]].filter(Boolean).join(' ') : topic[page % topic.length];
+      const tracks = await searchYouTubeMusic(term, true, 900);
+      const words = [...new Set(albumText(query).split(' ').filter(w => w && w !== 'album'))];
+      const unique = new Set();
+      const exact = [];
+      const partial = [];
+      for (const track of tracks) {
+        const key = [track.title, track.artist, track.album].join('|').toLowerCase();
+        if (unique.has(key)) continue;
+        unique.add(key);
+        if (!query) {
+          exact.push(track);
+          continue;
+        }
+        if (!words.length) continue;
+        const text = ' ' + albumText(key) + ' ';
+        const matched = words.filter(w => text.includes(' ' + w + (w.length < 3 ? ' ' : ''))).length;
+        if (matched === words.length) exact.push(track);
+        else if (matched >= Math.ceil(words.length * 0.75)) partial.push(track);
       }
-      const tracks = await searchYouTubeMusic(searchQuery, true, 900);
-      const filtered = tracks.filter(t => !excludeIds.has(t.youtube_id)).slice(0, limit);
+      const matches = (exact.length ? exact : partial).filter(t => !excludeIds.has(t.youtube_id));
+      const start = query && !excludeIds.size ? offset : 0;
       return res.status(200).json({
         success: true,
-        tracks: filtered,
-        has_more: filtered.length >= limit
+        tracks: matches.slice(start, start + limit),
+        has_more: matches.length > start + limit
       });
     }
 
@@ -782,203 +909,67 @@ export default async function handler(req, res) {
       });
     }
 
-    // 5. FEATURED ALBUMS
-    if (action === 'featured_albums' || action === 'more_albums') {
-      const albums = [
-        {
-          id: 'alb_vpop_trending',
-          title: 'Top Hits V-Pop 2026 Thịnh Hành',
-          artist: 'MinhDucEar Curated',
-          cover_url: 'https://i.ytimg.com/vi/4xDzrJKXOOY/hqdefault.jpg',
-          tracks_count: 12,
-          year: 2026,
-          query: 'top nhac tre vpop thinh hanh nhat'
-        },
-        {
-          id: 'alb_chill_acoustic',
-          title: 'Coffee Shop Acoustic & Chill',
-          artist: 'V-Acoustic Studio',
-          cover_url: 'https://i.ytimg.com/vi/5qap5aO4i9A/hqdefault.jpg',
-          tracks_count: 10,
-          year: 2026,
-          query: 'coffee shop acoustic chill viet nam'
-        },
-        {
-          id: 'alb_remix_bass',
-          title: 'Vinahouse & TikTok Remix Căng Đét',
-          artist: 'Việt Mix TV',
-          cover_url: 'https://i.ytimg.com/vi/jfKfPfyJRdk/hqdefault.jpg',
-          tracks_count: 14,
-          year: 2026,
-          query: 'nhac tre remix hot trend 2026'
-        },
-        {
-          id: 'alb_retro_synth',
-          title: 'Cyberpunk Neon & Retro Synthwave',
-          artist: 'Antigravity Sound',
-          cover_url: 'https://i.ytimg.com/vi/rRrIQmz4nYA/hqdefault.jpg',
-          tracks_count: 10,
-          year: 2026,
-          query: 'synthwave cyberpunk retro chill'
-        }
-      ];
+    // 5. FEATURED RELEASES AND ALBUM SEARCH
+    if (action === 'featured_albums') {
+      return res.status(200).json({ success: true, albums: albumSelection.slice(0, 3), is_personalized: false, user: null });
+    }
+    if (action === 'more_albums') {
+      const start = Math.max(0, offset || 0);
+      const size = Math.min(40, Math.max(1, parseInt(url.searchParams.get('limit') || bodyObj.limit || '12', 10) || 12));
+      const albums = await findAlbums(query.slice(0, 160));
       return res.status(200).json({
-        success: true,
-        albums: albums.slice(offset, offset + limit),
-        has_more: offset + limit < albums.length
+        success: true, is_personalized: false, offset: start, limit: size, total: albums.length,
+        albums: albums.slice(start, start + size),
+        has_more: start + size < albums.length
       });
     }
 
     // 6. ALBUM TRACKS
     if (action === 'album_tracks') {
-      const albumQuery = query || 'nhac tre vpop moi nhat';
-      const tracks = await searchYouTubeMusic(albumQuery, true, 720);
-      return res.status(200).json({
-        success: true,
-        tracks: tracks.slice(0, 12)
-      });
+      const token = query || String(bodyObj.query || '').trim();
+      const size = parseInt(url.searchParams.get('limit') || bodyObj.limit || '0', 10);
+      const list = await getAlbumTracks(token);
+      const tracks = size > 0 ? list.slice(0, size) : list;
+      return res.status(200).json({ success: true, query: token, tracks, total: tracks.length });
     }
 
-    // 7. RESOLVE ALTERNATIVE (Self-Healing Stream)
-    if (action === 'resolve_alternative') {
-      const title = url.searchParams.get('title') || bodyObj.title || '';
-      const artist = url.searchParams.get('artist') || bodyObj.artist || '';
-      const failedId = url.searchParams.get('failed_id') || bodyObj.failed_id || '';
 
-      const altQuery = `${title} ${artist} official audio`;
-      const candidates = await searchYouTubeMusic(altQuery, true, 720);
-      const alternative = candidates.find(c => c.youtube_id && c.youtube_id !== failedId);
+    const userKey = cleanId(userIdParam);
+    const guest = !userKey || userKey === 'guest' || userKey === '0';
 
-      if (alternative) {
-        return res.status(200).json({
-          success: true,
-          resolved: true,
-          original_failed_id: failedId,
-          alternative_id: alternative.youtube_id,
-          title: alternative.title,
-          artist: alternative.artist,
-          cover_url: alternative.cover_url
-        });
-      }
-
-      return res.status(200).json({
-        success: false,
-        resolved: false,
-        message: 'Không tìm thấy bản thay thế phù hợp'
-      });
-    }
-
-    // 8. HISTORY RECORD (Vercel Serverless & Cloud Firestore)
     if (action === 'history_record') {
-      let body = {};
-      if (typeof req.body === 'object' && req.body !== null) {
-        body = req.body;
-      } else if (typeof req.body === 'string') {
-        try { body = JSON.parse(req.body); } catch (e) {}
-      }
+      if (guest) return res.status(200).json({ success: false, is_guest: true });
+      const track = historyTrack({ ...Object.fromEntries(url.searchParams), ...bodyObj });
+      if (!track) return res.status(400).json({ success: false, message: 'Không xác định được bản thu' });
 
-      const userId = url.searchParams.get('user_id') || body.user_id || 'guest';
-      const trackId = url.searchParams.get('track_id') || body.track_id || '';
-      const ytId = url.searchParams.get('youtube_id') || body.youtube_id || '';
-      const title = (url.searchParams.get('title') || body.title || '').trim();
-      const artist = (url.searchParams.get('artist') || body.artist || 'Nghệ sĩ').trim();
-      const coverUrl = url.searchParams.get('cover_url') || body.cover_url || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : '');
-      const duration = parseInt(url.searchParams.get('duration') || body.duration || '210', 10);
-
-      if (!ytId && (!title || title === 'Bài hát')) {
-        return res.status(400).json({ success: false, message: 'Dữ liệu không hợp lệ' });
-      }
-
-      const userKey = cleanId(userId);
-      let list = (historyCache.get(userKey) || []).filter(h => h && h.title && h.title !== 'Bài hát' && (h.youtube_id || (h.id && h.id !== 'yt_')));
-      list = list.filter(h => (!ytId || h.youtube_id !== ytId) && (!trackId || trackId === 'yt_' || h.id != trackId) && (!title || h.title.toLowerCase() !== title.toLowerCase()));
-
-      const validId = (trackId && trackId !== 'yt_') ? trackId : ('yt_' + ytId);
-      const newHistoryItem = {
-        id: validId,
-        track_id: (trackId && trackId !== 'yt_') ? trackId : null,
-        youtube_id: ytId,
-        title: title || 'Bản nhạc',
-        artist,
-        cover_url: coverUrl,
-        duration,
-        format: 'YT 320k',
-        played_at: new Date().toISOString(),
-        playedAt: Date.now()
-      };
-      list.unshift(newHistoryItem);
-      if (list.length > 60) list = list.slice(0, 60);
-      historyCache.set(userKey, list);
-
-      if (userKey !== 'guest') {
-        const trackKey = ytId || validId;
-        const histPayload = {
-          track: {
-            id: validId,
-            db_id: (trackId && trackId !== 'yt_') ? trackId : null,
-            youtube_id: ytId,
-            title: title || 'Bản nhạc',
-            artist,
-            cover_url: coverUrl,
-            duration,
-            format: 'YT 320k'
-          },
-          playedAt: Date.now(),
-          played_at: new Date().toISOString()
-        };
-        saveFirestoreHistory(userKey, trackKey, histPayload).catch(() => {});
-      }
-
-      return res.status(200).json({
-        success: true,
-        track_id: validId,
-        message: 'Đã lưu lịch sử phát nhạc'
-      });
+      const playedAt = Date.now();
+      const event = { playedAt, played_at: new Date(playedAt).toISOString() };
+      const others = (historyCache.get(userKey) || []).filter(item => item.id !== track.id);
+      historyCache.set(userKey, [{ ...track, ...event }, ...others].slice(0, 60));
+      await saveFirestoreHistory(userKey, track.id, { track, ...event });
+      return res.status(200).json({ success: true, track_id: track.track_id });
     }
 
-    // 9. HISTORY LIST
     if (action === 'history_list') {
-      const userId = url.searchParams.get('user_id') || bodyObj.user_id || 'guest';
+      if (guest) return res.status(200).json({ success: true, history: [] });
       const reqLimit = Math.min(60, Math.max(1, parseInt(url.searchParams.get('limit') || '50', 10)));
-      const userKey = cleanId(userId);
-      let list = (historyCache.get(userKey) || []).filter(h => h && h.title && h.title !== 'Bài hát' && (h.youtube_id || (h.id && h.id !== 'yt_')));
-
-      if (userKey !== 'guest') {
-        const remoteHist = await getFirestoreHistory(userKey, reqLimit);
-        if (Array.isArray(remoteHist) && remoteHist.length > 0) {
-          const seen = new Set();
-          const merged = [];
-          [...remoteHist, ...list].forEach(item => {
-            const k = item.youtube_id || item.title;
-            if (k && !seen.has(k)) {
-              seen.add(k);
-              merged.push(item);
-            }
-          });
-          list = merged;
-          historyCache.set(userKey, list);
-        }
-      }
-
-      return res.status(200).json({
-        success: true,
-        history: list.slice(0, reqLimit)
+      const remote = await getFirestoreHistory(userKey, reqLimit);
+      const all = [...(historyCache.get(userKey) || []), ...remote].sort((a, b) => b.playedAt - a.playedAt);
+      const seen = new Set();
+      const history = all.filter(item => {
+        if (seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
       });
+      historyCache.set(userKey, history.slice(0, 60));
+      return res.status(200).json({ success: true, history: history.slice(0, reqLimit) });
     }
 
-    // 10. HISTORY CLEAR
     if (action === 'history_clear') {
-      const userId = url.searchParams.get('user_id') || bodyObj.user_id || 'guest';
-      const userKey = cleanId(userId);
+      if (guest) return res.status(200).json({ success: false, is_guest: true });
       historyCache.delete(userKey);
-      historyCache.delete(String(userId));
-      if (userKey !== 'guest') {
-        await deleteFirestoreHistory(userKey);
-      }
-      return res.status(200).json({
-        success: true,
-        message: 'Đã xóa toàn bộ lịch sử nghe nhạc!'
-      });
+      await deleteFirestoreHistory(userKey);
+      return res.status(200).json({ success: true, message: 'Đã xóa toàn bộ lịch sử nghe nhạc!' });
     }
 
     return res.status(400).json({ success: false, message: `Unknown action: ${action}` });
